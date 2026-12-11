@@ -35,7 +35,8 @@ final class QualityGate
         }
 
         // Cleanup must run after both inherited and profile-specific checks.
-        $required = $inherited + $required;
+        // The registry orders builds before consumers of generated frontend declarations.
+        $required = array_intersect_key($checks, $inherited + $required);
         if (isset($required['environment.down'])) {
             $cleanup = $required['environment.down'];
             unset($required['environment.down']);

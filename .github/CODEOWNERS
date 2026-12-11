@@ -1,0 +1,16 @@
+/.github/ @pxianyu
+/.agents/ @pxianyu
+/.claude/ @pxianyu
+/AGENTS.md @pxianyu
+/DESIGN.md @pxianyu
+/harness/ @pxianyu
+/specs/ @pxianyu
+/backend/tests/ @pxianyu
+/backend/config/ @pxianyu
+/backend/phpstan*.neon @pxianyu
+/backend/phpunit*.xml* @pxianyu
+/backend/composer.* @pxianyu
+/web/**/e2e/ @pxianyu
+/web/**/playwright*.ts @pxianyu
+/web/**/package.json @pxianyu
+/web/**/pnpm-lock.yaml @pxianyu

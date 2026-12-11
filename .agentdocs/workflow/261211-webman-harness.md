@@ -96,7 +96,8 @@ try {
 - GitHub 分支保护 REST API 的只读查询实际返回 403，提示该私有仓库需 GitHub Pro 才能启用。仓库可见性保持 private。当前 Actions 能报告检查结果，GitHub 端仍允许直接推送与无审批合并，因此 Gate 尚非强制边界。
 - PR #4 已合并为 `50bd30aec83028882d9b8a3d95ccd29678ee0741`。Composer 锁更新后 Composer audit 无 advisories，PHPUnit 702 项、5,144 断言通过。
 - `main` 的 Release Actions `48788771106` 在提交 `a95feef` 干净签出运行。24 项通过，`pc.audit` 与 `h5.audit` 失败。PC 审计报告 2 个 critical、100 个 high。H5 审计报告 14 个 critical、176 个 high，原报告被 1 MiB 日志上限截断。以进程运行器直接重跑 H5 审计得到 1,757,624 字节完整 JSON，确认截断是证据采集限制。
-- GitHub #6 跟踪 Gate 接线和完整证据。当前 PR `fix/6-quality-gate-evidence` 增加 4 MiB 有界日志采集、Gate 对截断报告的拒绝，以及在 Actions 中调用 `harness/env/ci.ps1`。
+- GitHub #6 跟踪 Gate 接线和完整证据。PR #7 为日志采集扩为 4 MiB 有界、Gate 拒绝截断报告，并让 Actions 调用 `harness/env/ci.ps1`。PR 的 trusted-base 检查成功识别并拦截其 5 个 protected paths，按维护者授权已合并为 `058433bfa6f8cf7d2d6bb0f472104ae0f6aa407d`。合并后的 `main` Release Actions `48795033995` 在干净提交上通过 24 项中的 22 项，报告哈希、全部原始证据和 Gate 绑定均通过核验。仅 PC/H5 audit 红灯，容器最终清理成功。该 run 证实 GitHub 合并后 Release Gate 可执行且 fail-closed。
+- 从 PC audit 当前 lockfile 创建中的修复将 critical 从 2 降至 0，high 从 100 降至 27，moderate 从 64 降至 8，lockfile audit JSON 从 405,805 降至 33,750 字节。PC build、typecheck、ESLint、冻结安装通过。残余 27 个 high 包含 2 个 xlsx 公告；npm 官方源实际不存在公告所称的 `xlsx@0.19.3`/`0.20.2`，`pnpm add xlsx@0.20.2` 实测返回 no matching version。残余其它风险包括 tar、tmp、vue-i18n、lodash 与 Vue SSR。不能据此将 PC audit 标记为通过。
 - GitHub #5 跟踪采购单 PDF / 图片识别到代客下单，按 V3.7 的角色、试算及订单快照实测。
 
 ## P5 尚未开始

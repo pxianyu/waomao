@@ -105,3 +105,10 @@ try {
 ## P5 尚未开始
 
 候选复用项目为 `H:/code/new_live/webman_live`。只做了只读结构核查，当前为 Webman 2.2、PHP 8.3、Eloquent/Illuminate 13，PHPUnit 配置只列 `tests/Unit` 与 `tests/Feature`。工作树包含大量用户未跟踪文件，未修改该仓库。由于文档要求严格按 P0～P5 顺序，P4 的两项依赖审计仍失败且 GitHub 私有仓库无法启用强制分支保护，目前未开始提取或修改第二项目。
+
+### P4 Docker 资源占用整改（Issue #10）
+
+- WSL Docker 实际检查没有运行或停止的 Harness 容器；但存在 30 个按 Run ID 命名的 Webman 镜像标签。每个镜像显示 1.18 GB，镜像共享大部分基础层。另有约 1.99 GB BuildKit 构建缓存，Compose 所需的 MySQL 与 Redis 官方镜像各只有一份。
+- 按用户要求，移除了 30 个带 `waimao-harness-` 仓库名前缀、且不被任何容器引用的 Webman 镜像。复查该前缀的镜像数为 0，Harness 容器数为 0。没有触碰 MySQL、Redis 镜像、未标记构建缓存、其他 Docker 镜像或证据文件。
+- Issue #10 的修复将 Webman 固定镜像设为 `waimao-harness-webman:latest`，并用 GitHub workflow 全仓库并发组串行检查。`cancel-in-progress: false` 保留正在运行的验证，GitHub Actions 的单 pending 语义让较新的提交替代过期待运行检查。Webman/MySQL/Redis 三个服务仍构成隔离验收环境。
+- 待完成：Compose YAML 实解析、main 分支真实 Release 的镜像/容器数量及清理证据、PR 合并与 Issue 关闭。

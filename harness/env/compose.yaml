@@ -23,6 +23,7 @@ services:
       retries: 15
     networks: [isolated]
   webman:
+    image: waimao-harness-webman:latest
     build:
       context: ../..
       dockerfile: harness/env/backend.Dockerfile

@@ -41,7 +41,7 @@ final class ProcessRunner
         }
         $argv[0] = $executable ?? $argv[0];
         $process = new Process($argv, $cwd, $environment, null, $timeout);
-        $remaining = 1024 * 1024;
+        $remaining = 4 * 1024 * 1024;
         try {
             $code = $process->run(static function (string $type, string $chunk) use ($file, $process, &$remaining): void {
                 $process->clearOutput();

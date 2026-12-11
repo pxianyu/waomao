@@ -60,6 +60,7 @@ final class QualityGate
             $id = $result['id'];
             $check = $checks[$id];
             if ($result['status'] !== 'PASS' || $result['exitCode'] !== 0 || $result['reason'] !== null
+                || ($result['outputTruncated'] ?? true)
                 || !is_int($result['durationMs']) || $result['durationMs'] < 0 || $result['durationMs'] > $check['timeout'] * 1000
                 || ($result['cwd'] ?? null) !== $check['cwd']) {
                 throw new RuntimeException('Required check did not pass: ' . $id);

@@ -37,4 +37,29 @@ final class HarnessProcessRunnerTest extends TestCase
             rmdir($directory);
         }
     }
+
+    public function testProcessOutputRemainsBounded(): void
+    {
+        $directory = sys_get_temp_dir() . '/harness-runner-output-test-' . bin2hex(random_bytes(8));
+        mkdir($directory, 0700);
+        $log = $directory . '/output.log';
+
+        try {
+            $result = (new ProcessRunner())->run(
+                [PHP_BINARY, '-r', 'fwrite(STDOUT, str_repeat("x", 5 * 1024 * 1024));'],
+                $directory,
+                10,
+                $log,
+            );
+
+            self::assertSame('EXECUTED', $result['status']);
+            self::assertTrue($result['outputTruncated']);
+            self::assertSame(4 * 1024 * 1024, filesize($log));
+        } finally {
+            if (is_file($log)) {
+                unlink($log);
+            }
+            rmdir($directory);
+        }
+    }
 }

@@ -22,6 +22,7 @@ final class HarnessQualityGateTest extends TestCase
             'all cases skipped' => ['skipped', 'Test did not execute successfully'],
             'zero executed' => ['empty', 'Empty suite'],
             'timeout with zero exit code' => ['timeout', 'Required check did not pass'],
+            'truncated output' => ['truncated-output', 'Required check did not pass'],
             'raw evidence deleted' => ['missing-file', 'Missing or unsafe evidence path'],
             'raw evidence edited' => ['edited-file', 'Evidence hash or size differs'],
             'wrong commit' => ['commit', 'Report binding differs: commit'],
@@ -46,6 +47,7 @@ final class HarnessQualityGateTest extends TestCase
             $check = [
                 'id' => 'laws.critical', 'cwd' => '.', 'status' => 'PASS', 'exitCode' => 0,
                 'reason' => $scenario === 'timeout' ? 'timeout' : null, 'durationMs' => 12,
+                'outputTruncated' => $scenario === 'truncated-output',
                 'statistics' => ['tests' => 1, 'failures' => 0, 'errors' => 0, 'skipped' => (int)($scenario === 'skipped')],
                 'evidence' => $scenario === 'fake' ? [] : [Evidence::file($directory, basename($log)), Evidence::file($directory, 'laws.xml')],
             ];

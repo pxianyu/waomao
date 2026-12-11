@@ -16,16 +16,11 @@
     "lint:stylelint": "stylelint  \"**/*.{css,scss,vue}\" --fix",
     "lint:lint-staged": "lint-staged",
     "prepare": "husky",
-    "commit": "git-cz",
+    "commit": "czg",
     "clean:dev": "tsx scripts/clean-dev.ts",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:smoke": "playwright test --grep @smoke"
-  },
-  "config": {
-    "commitizen": {
-      "path": "node_modules/cz-git"
-    }
   },
   "lint-staged": {
     "*.{js,ts,mjs,mts,tsx}": [
@@ -57,7 +52,7 @@
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
     "@iconify/vue": "^5.0.0",
-    "@tailwindcss/vite": "^4.1.14",
+    "@tailwindcss/vite": "^4.3.5",
     "@vue/reactivity": "^3.5.22",
     "@vueuse/core": "^13.9.0",
     "@wangeditor/editor": "^5.1.23",
@@ -74,13 +69,13 @@
     "pinia": "^3.0.3",
     "pinia-plugin-persistedstate": "^4.5.0",
     "qrcode.vue": "^3.6.0",
-    "tailwindcss": "^4.1.14",
-    "vue": "^3.5.22",
+    "tailwindcss": "^4.3.5",
+    "vue": "3.5.42",
     "vue-draggable-plus": "^0.6.0",
-    "vue-i18n": "^9.14.4",
+    "vue-i18n": "^11.4.22",
     "vue-router": "^4.5.1",
     "xgplayer": "^3.0.23",
-    "xlsx": "^0.18.5"
+    "xlsx": "npm:@e965/xlsx@^0.20.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",
@@ -89,12 +84,11 @@
     "@eslint/js": "^9.36.0",
     "@playwright/test": "^1.62.1",
     "@types/node": "^24.8.1",
-    "@typescript-eslint/eslint-plugin": "^8.44.1",
-    "@typescript-eslint/parser": "^8.44.1",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "@vitejs/plugin-vue": "^6.0.1",
-    "@vue/compiler-sfc": "^3.5.22",
-    "commitizen": "^4.3.1",
-    "cz-git": "^1.12.0",
+    "@vue/compiler-sfc": "3.5.42",
+    "czg": "1.14.1",
     "eslint": "^9.36.0",
     "eslint-config-prettier": "^9.1.2",
     "eslint-plugin-prettier": "^5.5.4",
@@ -114,7 +108,7 @@
     "terser": "^5.51.4",
     "tsx": "^4.20.6",
     "typescript": "~5.6.3",
-    "typescript-eslint": "^8.44.1",
+    "typescript-eslint": "^8.75.0",
     "unplugin-auto-import": "^20.2.0",
     "unplugin-element-plus": "^0.10.0",
     "unplugin-vue-components": "^29.1.0",
@@ -122,7 +116,7 @@
     "vite-plugin-compression": "^0.5.1",
     "vite-plugin-vue-devtools": "^7.7.7",
     "vue-demi": "^0.14.10",
-    "vue-img-cutter": "^3.0.7",
+    "vue-img-cutter": "^3.1.1",
     "vue-tsc": "~2.1.10"
   }
 }

@@ -1,0 +1,112 @@
+/* V2.6 — Aqua Ledger. Mobile only. Reference: ScreenBench Aqua Fintech tokens.
+   Cyan is a highlight; darker teal is used for accessible interactive text. */
+body.mobile20{--bg-page:#f3f7f9;--canvas:#f3f7f9;--bg-card:#fff;--bg-hover:#edf5f7;--surface-alt:#e8f2f5;--line:#e1ebee;--text-primary:#151c22;--text-secondary:#53636e;--ink-main:#151c22;--ink-quiet:#53636e;--muted:#53636e;--blue:#087b8b;--color-cta:#087b8b;--button-fill:#087b8b;--button-hover:#076675;--brand-dark:#19262e;--accent-soft:#e0f5f7;--m24-blue:#087b8b;--m24-navy:#15242d;--m24-paper:#fff;--m24-mint:#e0f5ed;--m24-amber:#fff0dc;--m24-slate:#e8eef2;--ice:#18b5c8;--console:#18252e;--console-end:#101b22;--console-muted:#bfdae0;--tab-selected:#dff4f5;--font-number:'Avenir Next','DIN Alternate','Segoe UI',Arial,sans-serif;--m26-shadow:0 8px 24px -18px #153a4f36}
+:root[data-theme=dark] body.mobile20{--bg-page:#111b21;--canvas:#111b21;--bg-card:#1c2931;--bg-hover:#24363e;--surface-alt:#24363e;--line:#31434b;--text-primary:#ecf4f6;--text-secondary:#b4c9d0;--ink-main:#ecf4f6;--ink-quiet:#b4c9d0;--muted:#b4c9d0;--blue:#77dce6;--color-cta:#77dce6;--button-fill:#087b8b;--button-hover:#0a92a2;--brand-dark:#ecf4f6;--accent-soft:#203c43;--m24-blue:#77dce6;--m24-navy:#15242d;--m24-paper:#1c2931;--m24-mint:#20423c;--m24-amber:#413429;--m24-slate:#293b45;--tab-selected:#23444c;--m26-shadow:none}
+body.mobile20 .m24-phone{border-color:#c7dce0!important;background:linear-gradient(180deg,#d3f3f7 0,#e8f7f8 130px,#f3f7f9 355px)!important}
+:root[data-theme=dark] body.mobile20 .m24-phone{background:linear-gradient(180deg,#193b43,#111b21 350px)!important;border-color:#34464e!important}
+body.mobile20 .m24-phone .mheader{background:transparent!important;height:60px!important;padding:8px 16px!important;gap:8px!important}
+body.mobile20 .m24-phone .mheader h3{font-size:20px!important;font-weight:730!important;letter-spacing:-.035em}
+body.mobile20 .m24-phone .mheader button{background:var(--bg-card)!important;border:1px solid var(--line)!important;box-shadow:0 2px 5px #173c4910!important;border-radius:14px!important}
+body.mobile20 .m24-phone .mscroll{background:transparent!important;padding:8px 16px 20px!important;gap:12px!important}
+body.mobile20 .m24-logo{background:#17262d!important;transform:none;border-radius:10px}.m24-logo i:nth-child(2){background:#6edce5}
+body.mobile20 .m24-greeting h1{font-size:27px!important;line-height:36px!important;letter-spacing:-.05em}.m24-greeting{padding:0 0 4px}
+body.mobile20 .m24-smallavatar,body.mobile20 .m24-avatar,body.mobile20 .m24-clienticon{background:var(--accent-soft)!important;color:var(--blue)!important;border:1px solid var(--line)!important}
+body.mobile20 .m24-role{background:var(--accent-soft)!important;color:var(--blue)!important}
+/* Distinct roles: trading console, purchasing portal, quiet list surfaces. */
+body.mobile20 .m24-performance,body.mobile20 .m24-wallet,body.mobile20 .p25-hero{background:linear-gradient(125deg,var(--console),var(--console-end))!important;border-radius:22px!important;padding:18px!important;border:1px solid #2e424b!important;box-shadow:0 12px 26px -16px #071e3166!important;color:white!important;isolation:isolate;position:relative}
+body.mobile20 .m24-performance:before,body.mobile20 .m24-wallet:before,body.mobile20 .p25-hero:after{content:'';position:absolute;z-index:-1;right:-30px;top:-75px;width:200px;height:200px;border-radius:50%;border:1px solid #8ce6ef22;box-shadow:0 0 0 20px #94e7ef0b,0 0 0 40px #94e7ef08;background:transparent!important}
+body.mobile20 .m24-phone :is(.m24-performance,.m24-wallet,.p25-hero) :is(.p25-hero-label>span:first-child,.m24-performance-head>span,.m24-wallettop>span,.p25-hero>small,.p25-profile-income small){color:var(--console-muted)!important;opacity:1!important}
+body.mobile20 .m24-phone :is(.m24-number,.p25-big,.p25-profile-income strong){font-size:clamp(26px,8.8vw,36px)!important;font-weight:700!important;letter-spacing:-.05em!important;font-variant-numeric:tabular-nums;line-height:1.18!important;white-space:normal!important;overflow-wrap:anywhere;color:#fff!important}
+body.mobile20 .m24-phone .p25-big{margin:7px 0 6px}
+body.mobile20 .m24-phone .p25-hero-mark{background:#75dfe51e!important;color:#8cebf1!important;border:1px solid #80dbe32d}.p25-hero-mark svg{stroke:#b5f4f6!important}
+body.mobile20 .m24-phone .m26-tiles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;border:0!important;margin-top:16px!important;padding:0!important}
+body.mobile20 .m24-phone .m26-tiles>div,body.mobile20 .m24-phone .m26-tiles>button{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:5px!important;background:#f7fcfc!important;border:0!important;border-radius:12px!important;padding:11px 12px!important;min-width:0;min-height:67px!important;text-align:left;box-shadow:none!important}
+body.mobile20 .m24-phone .m26-tiles>div>span,body.mobile20 .m24-phone .m26-tiles>div>small,body.mobile20 .m24-phone .m26-tiles>button>small{color:#52646d!important;font-size:12px!important;line-height:17px!important;opacity:1!important}
+body.mobile20 .m24-phone .m26-tiles b{font-size:17px!important;line-height:23px!important;color:#16272e!important;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;font-weight:720!important}
+body.mobile20 .m24-phone .m24-mini-chart span{background:#5dc4d1!important}.m24-mini-chart span:last-child{background:#a3f0e5!important}
+body.mobile20 .m24-phone .m24-period select{border:1px solid #ffffff30!important;background:#fff1!important;color:white!important}
+body.mobile20 .m24-phone .m24-target>span i{background:#73d8df!important}
+body.mobile20 .m24-phone .m24-purchase{background:linear-gradient(125deg,#c6f1f2,#e9fbfa)!important;border:1px solid #bde6e9!important;border-radius:22px!important;padding:18px!important;min-height:172px;box-shadow:var(--m26-shadow)}
+body.mobile20 .m24-phone .m24-purchase h2{color:#15313a!important;font-size:26px!important;line-height:34px!important}.m24-purchasecopy>span{color:#345d65!important}.m24-purchasecopy .m24-white{background:#182b33!important;color:#fff!important;border-radius:11px!important}
+body.mobile20 .m24-phone .m24-package-scene>span{background:#729da44a!important}.m24-pack.two{background:#7ccbd0!important;border-color:#3b9eaa!important}.m24-pack.three{background:#f1fcfc!important;border-color:#90d3d7!important}.m24-pack.one{background:#e9d9b7!important;border-color:#d4b984!important}
+/* Surfaces: consistent, with less nested framing. */
+body.mobile20 .m24-phone :is(.m24-block,.m24-reorder,.m24-billstrip,.p25-section,.p25-record,.m24-clientcard,.m24-ordercard,.p25-profile-id,.section20,.mcard){background:var(--bg-card)!important;border:1px solid var(--line)!important;border-radius:17px!important;box-shadow:var(--m26-shadow)!important;min-width:0}
+body.mobile20 .m24-phone :is(.m24-block,.p25-section,.mcard,.section20){padding:14px!important}
+body.mobile20 .m24-phone :is(.m24-blockhead h3,.p25-section-title h3,.sectiontitle20,.mcard h3){font-size:16px!important;font-weight:720!important;letter-spacing:-.02em}
+body.mobile20 .m24-phone .m24-home,body.mobile20 .m24-phone .m24-profile{gap:12px!important}
+body.mobile20 .m24-phone :is(.m24-minicon,.m24-taskicon,.serviceicon20,.p25-service-icon,.p25-rank){background:var(--accent-soft)!important;color:var(--blue)!important;border-radius:13px!important}
+body.mobile20 .m24-phone :is(.m24-minicon.amber,.m24-taskicon.amber,.p25-service-icon.amber){background:var(--m24-amber)!important;color:#925116!important}
+body.mobile20 .m24-phone :is(.m24-minicon.mint,.m24-taskicon.mint,.p25-service-icon.mint){background:var(--m24-mint)!important;color:#147961!important}
+body.mobile20 .m24-phone :is(.m24-minicon.slate,.m24-taskicon.slate){background:var(--m24-slate)!important;color:var(--text-secondary)!important}
+:root[data-theme=dark] body.mobile20 .m24-phone :is(.m24-minicon.amber,.m24-taskicon.amber,.p25-service-icon.amber){color:#f7cb94!important}
+:root[data-theme=dark] body.mobile20 .m24-phone :is(.m24-minicon.mint,.m24-taskicon.mint,.p25-service-icon.mint){color:#9ee1cc!important}
+body.mobile20 .m24-phone .m24-minicon{width:43px;height:43px}.m24-mini{min-height:66px!important;gap:6px!important}
+body.mobile20 .m24-phone .m24-taskicon{width:36px;height:36px}.m24-task{min-height:55px!important}.m24-task>strong{font-size:21px!important}
+/* Personal center: identity directly on mist, account console below, services on paper. */
+body.mobile20 .m24-phone .p25-profile-id{background:transparent!important;box-shadow:none!important;border:0!important;padding:6px 2px 0!important}
+body.mobile20 .m24-phone .p25-profile-org{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:10px 12px!important;margin-top:2px}
+body.mobile20 .m24-phone .p25-profile-id .m24-identity{background:transparent!important;border:0!important;box-shadow:none!important;min-height:78px}
+body.mobile20 .m24-phone .p25-profile .m24-avatar{width:60px;height:60px;border-radius:20px!important}
+body.mobile20 .m24-phone .m24-identity .m24-idname{font-size:25px!important;letter-spacing:-.035em}
+body.mobile20 .m24-phone .m24-profile .m24-wallet{margin-top:1px}
+body.mobile20 .m24-phone .p25-profile .section20 .service20{min-height:52px!important}
+/* Period selectors and list filters: small native segmented controls. */
+body.mobile20 .m24-phone .p25-head{padding:0 2px!important}.p25-head p{margin:0!important;font-size:13px!important;color:var(--text-secondary)!important}
+body.mobile20 .m24-phone .p25-head h2{font-size:24px!important}
+body.mobile20 .m24-phone .p25-period{border:1px solid var(--line);border-radius:13px;background:var(--bg-card);padding:6px 12px;gap:10px;min-height:52px}
+body.mobile20 .m24-phone .p25-period select{background:var(--surface-alt)!important;min-height:38px!important;padding:7px 9px!important}
+body.mobile20 .m24-phone :is(.p25-search,.m24-search){border-radius:13px!important;background:var(--surface-alt)!important;border:1px solid var(--line)!important;padding:2px 10px!important}
+body.mobile20 .m24-phone :is(.p25-tabs,.m24-chips){gap:6px!important}
+body.mobile20 .m24-phone :is(.p25-tabs,.m24-chips) button{border:1px solid var(--line)!important;background:var(--bg-card)!important;border-radius:9px!important;color:var(--text-secondary)!important;min-height:38px!important}
+body.mobile20 .m24-phone :is(.p25-tabs,.m24-chips) button.on{background:var(--console)!important;color:white!important;border-color:var(--console)!important}
+body.mobile20 .m24-phone .p25-tabs button.on span{color:#b5eef1!important}
+body.mobile20 .m24-phone :is(.p25-details,.m24-clientmetrics,.m24-orderitems){background:var(--bg-hover)!important;border-radius:11px!important;border:0!important}
+body.mobile20 .m24-phone .p25-record{gap:10px!important;padding:14px!important}
+body.mobile20 .m24-phone .p25-record-top>strong{font-size:19px!important;letter-spacing:-.025em}
+body.mobile20 .m24-phone .p25-record-foot{border-top:1px solid var(--line);padding-top:9px!important}
+body.mobile20 .m24-phone .p25-record-foot .p25-btn{min-height:40px!important;border-radius:10px!important}
+body.mobile20 .m24-phone .p25-details>div{min-height:22px!important}
+body.mobile20 .m24-phone .p25-pos{color:#16765f!important}.p25-neg{color:#b64c43!important}
+:root[data-theme=dark] body.mobile20 .m24-phone .p25-pos{color:#9ee1cc!important}:root[data-theme=dark] body.mobile20 .m24-phone .p25-neg{color:#ffb2a8!important}
+body.mobile20 .m24-phone .p25-queue{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+body.mobile20 .m24-phone .p25-queue button{grid-template-columns:1fr!important;justify-items:start!important;padding:10px 8px!important;gap:6px!important;min-height:99px!important;border-radius:14px!important}
+body.mobile20 .m24-phone .p25-queue button.on{background:var(--console)!important;border-color:var(--console)!important;color:white!important}
+body.mobile20 .m24-phone .p25-queue svg{grid-row:auto!important;width:18px;height:18px}.p25-queue strong{font-size:25px!important;letter-spacing:-.05em}.p25-queue span{font-size:11px!important;white-space:nowrap}
+body.mobile20 .m24-phone .p25-queue button.on :is(span,strong,svg){color:#fff!important}
+body.mobile20 .m24-phone .p25-queue button.on svg{color:#8ce6ef!important}
+/* Chart, financial details and list controls. */
+.m26-chart{display:block;width:100%;height:auto;overflow:visible;max-height:180px;--chart-color:#13a9bb;--chart-grid:var(--line);--chart-text:var(--text-secondary)}
+.m26-chart text{font-family:inherit;font-size:10px;fill:var(--chart-text)}.m26-chart .m26-gridline{stroke:var(--chart-grid);stroke-dasharray:4 4;stroke-width:1}.m26-chart .m26-trace{stroke:var(--chart-color);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.m26-chart .m26-dot{stroke:var(--chart-color);stroke-width:2;fill:var(--bg-card)}.m26-chart .m26-area{fill:#18b5c814}.m26-chart .m26-amount{fill:var(--text-primary);font-weight:650;font-size:11px}
+body.mobile20 .m24-phone .p25-progress{background:var(--accent-soft)!important;height:6px!important}.p25-progress i{background:#18a8b9!important}
+.m26-income-bar{display:flex;height:10px;border-radius:8px;overflow:hidden;gap:3px;margin:1px 0 3px}.m26-income-bar>span:first-child{background:#182b33}.m26-income-bar>span:last-child{background:#18b5c8}.m26-income-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin:0 0 7px}.m26-income-legend span{display:flex;gap:5px;align-items:center}.m26-income-legend i{width:8px;height:8px;border-radius:2px;background:#182b33}.m26-income-legend span+span i{background:#18b5c8}:root[data-theme=dark] .m26-income-bar>span:first-child,:root[data-theme=dark] .m26-income-legend i{background:#a9bfc7}
+body.mobile20 .m24-phone .p25-pager{padding:8px 2px 12px!important;gap:8px!important}body.mobile20 .m24-phone .p25-controls button{background:var(--bg-card)!important;border-color:var(--line)!important;min-height:44px!important}
+body.mobile20 .m24-phone .p25-controls select{background:var(--surface-alt)!important;border-color:var(--line)!important}
+/* Catalog and transactional forms. */
+body.mobile20 .m24-phone .catalog18{background:transparent!important;border:0!important;gap:6px!important}
+body.mobile20 .m24-phone .catalog18 .catalogRail19{background:var(--surface-alt)!important;border-radius:12px!important}
+body.mobile20 .m24-phone .catalog18 .catalogRail19 button.active{background:var(--bg-card)!important;color:var(--blue)!important;border-left:3px solid var(--ice)!important}
+body.mobile20 .m24-phone .catalog18 section{background:var(--bg-card)!important;border-radius:13px!important}
+body.mobile20 .m24-phone .catalog18 .m24-sku{border-bottom:1px solid var(--line)!important;background:var(--bg-card)!important}
+body.mobile20 .m24-phone .catalog18 .step18 button:last-child{background:var(--button-fill)!important;color:white!important}
+body.mobile20 .m24-phone .sticky18{background:var(--console)!important;border-radius:15px!important;color:white!important;padding:9px 10px!important;box-shadow:0 8px 18px -10px #163a4b60!important}
+body.mobile20 .m24-phone .sticky18 :is(.price,strong,b,small){color:white!important}.sticky18 small{opacity:.85}
+body.mobile20 .m24-phone .sticky18 button{background:#90e6e9!important;color:#163039!important;border:0!important;font-weight:700!important}
+body.mobile20 .m24-phone .m24-step.on i,body.mobile20 .m24-phone .m24-step.done i{background:var(--button-fill)!important;color:white!important}
+body.mobile20 .m24-phone .m24-step.on{color:var(--blue)!important}
+body.mobile20 .m24-phone .m24-step{font-size:13px!important}
+body.mobile20 .m24-phone .mcard .listrow{border-color:var(--line)!important}
+body.mobile20 :is(.m24-phone,.mobileback19) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border:1px solid var(--line)!important;border-radius:11px!important;background:var(--bg-hover)!important;color:var(--text-primary)!important}
+body.mobile20 :is(.m24-phone,.mobileback19) :is(input,select,textarea):focus-visible{outline:2px solid var(--ice)!important;outline-offset:1px}
+body.mobile20 .m24-phone .m24-period select{background:#ffffff14!important;color:white!important;border-color:#ffffff30!important}
+body.mobile20 .m24-phone :is(.m24-search,.p25-search) input{background:transparent!important;border:0!important}
+body.mobile20 :is(.m24-phone,.mobileback19) :is(.primary,.m24-button,.p25-primary){background:var(--button-fill)!important;color:white!important;border-color:var(--button-fill)!important;border-radius:11px!important}
+body.mobile20 .m24-phone .m24-white{background:#182b33!important;color:white!important}
+/* Tab bar: no imitation of desktop sidebar; native bottom navigation. */
+body.mobile20 .m24-phone .mtabs{background:var(--bg-card)!important;border-top:1px solid var(--line)!important;box-shadow:0 -4px 16px #173b4908!important;padding-top:5px!important}
+body.mobile20 .m24-phone .mtabs button.active{color:var(--blue)!important}
+body.mobile20 .m24-phone .mtabs button.active .tabicon20{background:var(--tab-selected)!important;color:var(--blue)!important;border-radius:13px!important}
+body.mobile20 .m24-phone .mtabs .create20 .createicon20{background:var(--console)!important;color:#9cedf0!important;border:3px solid var(--bg-card)!important;box-shadow:0 5px 12px #18364328!important;border-radius:16px!important}
+body.mobile20 .m24-phone button:focus-visible{outline:2px solid var(--ice)!important;outline-offset:2px}
+body.mobile20 .m24-phone button:not(:disabled){transition:background-color .18s,border-color .18s,transform .18s,color .18s!important}
+@media(max-width:350px){body.mobile20 .m24-phone .mscroll{padding-left:12px!important;padding-right:12px!important}body.mobile20 .m24-phone .p25-queue button{padding:9px 6px!important}body.mobile20 .m24-phone .p25-queue span{font-size:10px!important}body.mobile20 .m24-phone .m26-tiles b{font-size:15px!important}body.mobile20 .m24-phone .m26-tiles>div{padding:9px!important}}
+@media(prefers-reduced-motion:reduce){body.mobile20 .m24-phone *,body.mobile20 .mobileback19 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

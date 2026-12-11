@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "dealer.checkout",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": ["AUTH-001", "ORDER-001", "PRICE-001", "STOCK-001"],
+  "uiChecks": [{
+    "id": "dealer.checkout.browser",
+    "status": "active",
+    "test": "web/art-design-pro/e2e/harness/dealer-checkout.spec.ts",
+    "runner": "web/art-design-pro/playwright.harness.config.ts",
+    "viewports": ["1440x900 desktop", "Pixel 7 mobile emulation"],
+    "cases": [
+      "desktop:dealer-checkout.spec.ts::dealer confirms the updated price and creates one order from the saved address",
+      "mobile:dealer-checkout.spec.ts::dealer confirms the updated price and creates one order from the saved address"
+    ],
+    "designReference": "DESIGN.md",
+    "visualBaseline": "approved"
+  }],
+  "lawFile": "specs/laws/dealer.checkout.json",
+  "routes": [
+    "POST /api/dealer/orders/preview",
+    "POST /api/dealer/orders/submit"
+  ],
+  "pages": [
+    {"frontend": "h5", "route": "/pages/dealer/checkout", "roles": ["dealer"]}
+  ],
+  "paths": [
+    "backend/app/dealer/route.php",
+    "backend/app/dealer/controller/api/DealerOrderController.php",
+    "backend/app/dealer/dto/DealerOrderDTO.php",
+    "backend/app/dealer/validate/DealerOrderValidate.php",
+    "backend/app/dealer/middleware/DealerTokenAuthMiddleware.php",
+    "backend/app/dealer/service/auth/DealerAccountService.php",
+    "backend/app/dealer/service/crm/DealerPricingService.php",
+    "backend/app/dealer/service/finance/DealerCreditService.php",
+    "backend/app/dealer/service/sales/DealerOrderService.php",
+    "backend/app/dealer/service/sales/DealerFulfillmentService.php",
+    "backend/app/merchant/model/SalesOrder.php",
+    "backend/app/merchant/model/StockLedger.php",
+    "backend/app/database/tables/SalesOrdersDataBase.php",
+    "backend/app/database/tables/SalesOrderItemsDataBase.php",
+    "web/h5/src/api/dealer.ts",
+    "web/h5/src/pages/dealer/checkout.vue"
+  ],
+  "checks": [
+    {"id": "dealer.checkout.access", "case": "catalog-only", "test": "Tests\\Harness\\DealerCheckoutLawTest::testCatalogOnlyMemberCannotCreateOrder"},
+    {"id": "dealer.checkout.idempotency", "case": "duplicate-submit", "test": "Tests\\Harness\\DealerCheckoutLawTest::testRepeatedRequestCommitsOnce"},
+    {"id": "dealer.checkout.snapshot", "case": "stale-preview", "test": "Tests\\Harness\\DealerCheckoutLawTest::testNewPriceRequiresPreviewAndKeepsExistingSnapshot"},
+    {"id": "dealer.checkout.stock-concurrency", "case": "warehouse-stock-contention", "test": "Tests\\Integration\\WarehouseStockConcurrencyTest::testStockTransactionsLockOnlyAffectedProducts"}
+  ]
+}

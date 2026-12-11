@@ -1,0 +1,54 @@
+[
+  {
+    "name": "阶梯价新增/门槛/过期",
+    "ok": true
+  },
+  {
+    "name": "区域商品限制",
+    "ok": true
+  },
+  {
+    "name": "快速订货合并并加入购物车",
+    "ok": true
+  },
+  {
+    "name": "RFQ 议价及转单",
+    "ok": true
+  },
+  {
+    "name": "授信额度校验",
+    "ok": true
+  },
+  {
+    "name": "PDF及EML附件",
+    "ok": true
+  },
+  {
+    "name": "采购清单",
+    "ok": true
+  },
+  {
+    "name": "拜访跟进及任务",
+    "ok": true
+  },
+  {
+    "name": "自定义属性",
+    "ok": true
+  },
+  {
+    "name": "国际地址与商品翻译",
+    "ok": true
+  },
+  {
+    "name": "形式发票快照",
+    "ok": true
+  },
+  {
+    "name": "真实XLSX读取",
+    "ok": true
+  },
+  {
+    "name": "旧购物车回归",
+    "ok": true
+  }
+]

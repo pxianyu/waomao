@@ -1,0 +1,1074 @@
+[
+  {
+    "mode": "pc",
+    "page": "dashboard",
+    "title": "经营工作台",
+    "path": "pages/pc/home.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "customers",
+    "title": "经销商管理",
+    "path": "pages/pc/customers.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "stores",
+    "title": "门店 / 渠道",
+    "path": "pages/pc/stores.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "follow",
+    "title": "客户跟进",
+    "path": "pages/pc/follow.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "products",
+    "title": "商品中心",
+    "path": "pages/pc/products.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "categories17",
+    "title": "商品分类",
+    "path": "pages/pc/categories.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "brands17",
+    "title": "商品品牌",
+    "path": "pages/pc/brands.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "templates18",
+    "title": "规格模板",
+    "path": "pages/pc/spec-templates.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "prices",
+    "title": "经销商价格",
+    "path": "pages/pc/dealer-prices.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "quotes",
+    "title": "报价管理",
+    "path": "pages/pc/quotes.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "quoteTemplates30",
+    "title": "报价单模板",
+    "path": "pages/pc/quote-templates.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "orders",
+    "title": "销售订单",
+    "path": "pages/pc/orders.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "afters",
+    "title": "售后管理",
+    "path": "pages/pc/after-sales.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "replenishments",
+    "title": "门店补货",
+    "path": "pages/pc/replenishment.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "inventory",
+    "title": "库存管理",
+    "path": "pages/pc/inventory.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "shipments",
+    "title": "发货工作台",
+    "path": "pages/pc/fulfillment.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "warehouses",
+    "title": "仓库管理",
+    "path": "pages/pc/warehouses.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "receivables",
+    "title": "应收与账款",
+    "path": "pages/pc/receivables.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "payments",
+    "title": "收款登记",
+    "path": "pages/pc/payments.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "payables",
+    "title": "门店应付",
+    "path": "pages/pc/payables.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "reports",
+    "title": "经营分析",
+    "path": "pages/pc/reports.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "employees",
+    "title": "员工管理",
+    "path": "pages/pc/employees.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "commissions",
+    "title": "提成明细",
+    "path": "pages/pc/commissions.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "salarySummary",
+    "title": "月度薪酬统计",
+    "path": "pages/pc/salary.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "accounts",
+    "title": "员工账号",
+    "path": "pages/pc/accounts.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "departments",
+    "title": "部门管理",
+    "path": "pages/pc/departments.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "permissions",
+    "title": "角色权限",
+    "path": "pages/pc/roles.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "dataPermissions",
+    "title": "数据权限",
+    "path": "pages/pc/data-permissions.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "customerSources19",
+    "title": "客户来源",
+    "path": "pages/pc/customer-sources.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "customerTypes19",
+    "title": "客户类型",
+    "path": "pages/pc/customer-types.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "levels",
+    "title": "客户等级",
+    "path": "pages/pc/customer-levels.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "settlements19",
+    "title": "结算方式",
+    "path": "pages/pc/settlement.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "settings",
+    "title": "业务配置",
+    "path": "pages/pc/settings.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "audit16",
+    "title": "操作记录",
+    "path": "pages/pc/audit.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "tasks",
+    "title": "工作任务",
+    "path": "pages/pc/tasks.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "promo18",
+    "title": "订货优惠",
+    "path": "pages/pc/promotions.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "rebate18",
+    "title": "经销商返利",
+    "path": "pages/pc/rebates.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "ai18",
+    "title": "辅助录单",
+    "path": "pages/pc/assistant-order.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "customers",
+    "title": "新增经销商",
+    "path": "pages/pc/customer-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "customers",
+    "title": "客户经营中心",
+    "path": "pages/pc/customer-detail.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "products",
+    "title": "新增商品",
+    "path": "pages/pc/product-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "products",
+    "title": "编辑商品",
+    "path": "pages/pc/product-edit.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "prices",
+    "title": "专属价格设置",
+    "path": "pages/pc/price-edit.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "quotes",
+    "title": "新建报价",
+    "path": "pages/pc/quote-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "orders",
+    "title": "新建订单",
+    "path": "pages/pc/order-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "orders",
+    "title": "订单详情",
+    "path": "pages/pc/order-detail.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "afters",
+    "title": "新增售后",
+    "path": "pages/pc/after-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "platform",
+    "page": "platformDashboard",
+    "title": "平台工作台",
+    "path": "pages/platform/home.html",
+    "variant": ""
+  },
+  {
+    "mode": "platform",
+    "page": "platformTenants",
+    "title": "商户 / 租户管理",
+    "path": "pages/platform/tenants.html",
+    "variant": ""
+  },
+  {
+    "mode": "platform",
+    "page": "platformPlans",
+    "title": "套餐管理",
+    "path": "pages/platform/plans.html",
+    "variant": ""
+  },
+  {
+    "mode": "platform",
+    "page": "platformAudit",
+    "title": "平台审计",
+    "path": "pages/platform/audit.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dhome",
+    "title": "采购首页",
+    "path": "pages/dealer/home.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dgoods",
+    "title": "商品订货",
+    "path": "pages/dealer/catalog.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dcart",
+    "title": "订货车",
+    "path": "pages/dealer/cart.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dorders",
+    "title": "我的订单",
+    "path": "pages/dealer/orders.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dme",
+    "title": "我的",
+    "path": "pages/dealer/profile.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dquotes",
+    "title": "我的报价",
+    "path": "pages/dealer/quotes.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dbills",
+    "title": "账款中心",
+    "path": "pages/dealer/bills.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dafter",
+    "title": "售后记录",
+    "path": "pages/dealer/after-sales.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dmembers",
+    "title": "员工账号",
+    "path": "pages/dealer/members.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "daddress",
+    "title": "收货地址",
+    "path": "pages/dealer/addresses.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dstat",
+    "title": "采购统计",
+    "path": "pages/dealer/statistics.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dnotice",
+    "title": "消息公告",
+    "path": "pages/dealer/notices.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dchannels20",
+    "title": "业务账户",
+    "path": "pages/dealer/business-accounts.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dprofile20",
+    "title": "个人资料",
+    "path": "pages/dealer/personal-info.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dsettings20",
+    "title": "设置",
+    "path": "pages/dealer/settings.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dhelp20",
+    "title": "联系业务员",
+    "path": "pages/dealer/contact.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dorders",
+    "title": "订单详情",
+    "path": "pages/dealer/order-detail.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "daddress",
+    "title": "新增收货地址",
+    "path": "pages/dealer/address-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dmembers",
+    "title": "新增子账号",
+    "path": "pages/dealer/member-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "shome",
+    "title": "销售工作台",
+    "path": "pages/staff/home.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "shome",
+    "title": "管理员工作台",
+    "path": "pages/staff/admin-home.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "shome",
+    "title": "仓库工作台",
+    "path": "pages/staff/warehouse-home.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "shome",
+    "title": "财务工作台",
+    "path": "pages/staff/finance-home.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "scustomers",
+    "title": "我的经销商",
+    "path": "pages/staff/customers.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sorders",
+    "title": "销售订单",
+    "path": "pages/staff/orders.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sme",
+    "title": "我的",
+    "path": "pages/staff/profile.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sperformance",
+    "title": "我的业绩",
+    "path": "pages/staff/performance.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "scommissions",
+    "title": "我的提成",
+    "path": "pages/staff/commissions.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "ssalary",
+    "title": "我的收入",
+    "path": "pages/staff/income.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "squotes",
+    "title": "报价记录",
+    "path": "pages/staff/quotes.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sfollow",
+    "title": "客户跟进",
+    "path": "pages/staff/follow.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "stasks",
+    "title": "工作任务",
+    "path": "pages/staff/tasks.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sship17",
+    "title": "发货工作台",
+    "path": "pages/staff/fulfillment.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "spayments17",
+    "title": "收款登记",
+    "path": "pages/staff/payments.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sbills17",
+    "title": "应收账款",
+    "path": "pages/staff/receivables.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "safter17",
+    "title": "售后管理",
+    "path": "pages/staff/after-sales.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sreplen",
+    "title": "门店补货",
+    "path": "pages/staff/replenishment.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sprofile20",
+    "title": "个人资料",
+    "path": "pages/staff/personal-info.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "saccess20",
+    "title": "我的权限",
+    "path": "pages/staff/access.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "ssettings20",
+    "title": "设置",
+    "path": "pages/staff/settings.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "shome",
+    "title": "移动代客下单",
+    "path": "pages/staff/order-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "scustomers",
+    "title": "新增经销商",
+    "path": "pages/staff/customer-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "squotes",
+    "title": "移动新建报价",
+    "path": "pages/staff/quote-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "scustomers",
+    "title": "客户经营中心",
+    "path": "pages/staff/customer-detail.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sorders",
+    "title": "订单详情",
+    "path": "pages/staff/order-detail.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dme",
+    "title": "经销商我的 · 经营摘要型",
+    "path": ".superdesign/design_iterations/dealer_profile_1.html",
+    "variant": "1"
+  },
+  {
+    "mode": "dealer",
+    "page": "dme",
+    "title": "经销商我的 · 身份优先型",
+    "path": ".superdesign/design_iterations/dealer_profile_2.html",
+    "variant": "2"
+  },
+  {
+    "mode": "dealer",
+    "page": "dme",
+    "title": "经销商我的 · 紧凑服务型",
+    "path": ".superdesign/design_iterations/dealer_profile_3.html",
+    "variant": "3"
+  },
+  {
+    "mode": "staff",
+    "page": "sme",
+    "title": "员工我的 · 经营摘要型",
+    "path": ".superdesign/design_iterations/staff_profile_1.html",
+    "variant": "1"
+  },
+  {
+    "mode": "staff",
+    "page": "sme",
+    "title": "员工我的 · 身份优先型",
+    "path": ".superdesign/design_iterations/staff_profile_2.html",
+    "variant": "2"
+  },
+  {
+    "mode": "staff",
+    "page": "sme",
+    "title": "员工我的 · 紧凑服务型",
+    "path": ".superdesign/design_iterations/staff_profile_3.html",
+    "variant": "3"
+  },
+  {
+    "mode": "dealer",
+    "page": "dgoods",
+    "title": "商品详情",
+    "path": "pages/dealer/product-detail.html",
+    "variant": "",
+    "action": "productDetail"
+  },
+  {
+    "mode": "dealer",
+    "page": "dquotes",
+    "title": "报价详情",
+    "path": "pages/dealer/quote-detail.html",
+    "variant": "",
+    "action": "quoteDetail"
+  },
+  {
+    "mode": "staff",
+    "page": "squotes",
+    "title": "报价详情",
+    "path": "pages/staff/quote-detail.html",
+    "variant": "",
+    "action": "quoteDetail"
+  },
+  {
+    "mode": "staff",
+    "page": "safter17",
+    "title": "售后详情",
+    "path": "pages/staff/after-detail.html",
+    "variant": "",
+    "action": "afterDetail"
+  },
+  {
+    "mode": "dealer",
+    "page": "dafter",
+    "title": "售后详情",
+    "path": "pages/dealer/after-detail.html",
+    "variant": "",
+    "action": "afterDetail"
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dhome",
+    "title": "PC 采购首页",
+    "path": "pages/dealer-pc/home.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dgoods",
+    "title": "PC 商品订货",
+    "path": "pages/dealer-pc/catalog.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dcart",
+    "title": "PC 订货车",
+    "path": "pages/dealer-pc/cart.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dorders",
+    "title": "PC 我的订单",
+    "path": "pages/dealer-pc/orders.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dme",
+    "title": "PC 我的",
+    "path": "pages/dealer-pc/profile.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dquotes",
+    "title": "PC 我的报价",
+    "path": "pages/dealer-pc/quotes.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dbills",
+    "title": "PC 账款中心",
+    "path": "pages/dealer-pc/bills.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dafter",
+    "title": "PC 售后记录",
+    "path": "pages/dealer-pc/after-sales.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dmembers",
+    "title": "PC 员工账号",
+    "path": "pages/dealer-pc/members.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "daddress",
+    "title": "PC 收货地址",
+    "path": "pages/dealer-pc/addresses.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dstat",
+    "title": "PC 采购统计",
+    "path": "pages/dealer-pc/statistics.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dnotice",
+    "title": "PC 消息公告",
+    "path": "pages/dealer-pc/notices.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dprofile20",
+    "title": "PC 个人资料",
+    "path": "pages/dealer-pc/personal-info.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dsettings20",
+    "title": "PC 设置",
+    "path": "pages/dealer-pc/settings.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dhelp20",
+    "title": "PC 联系业务员",
+    "path": "pages/dealer-pc/contact.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dorders",
+    "title": "PC 订单详情",
+    "path": "pages/dealer-pc/order-detail.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "daddress",
+    "title": "PC 新增收货地址",
+    "path": "pages/dealer-pc/address-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dmembers",
+    "title": "PC 新增子账号",
+    "path": "pages/dealer-pc/member-create.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dme",
+    "title": "PC 经销商我的 · 经营摘要型",
+    "path": "pages/dealer-pc/dealer_profile_1.html",
+    "variant": "1"
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dme",
+    "title": "PC 经销商我的 · 身份优先型",
+    "path": "pages/dealer-pc/dealer_profile_2.html",
+    "variant": "2"
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dme",
+    "title": "PC 经销商我的 · 紧凑服务型",
+    "path": "pages/dealer-pc/dealer_profile_3.html",
+    "variant": "3"
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dgoods",
+    "title": "PC 商品详情",
+    "path": "pages/dealer-pc/product-detail.html",
+    "variant": "",
+    "action": "productDetail"
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dquotes",
+    "title": "PC 报价详情",
+    "path": "pages/dealer-pc/quote-detail.html",
+    "variant": "",
+    "action": "quoteDetail"
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dafter",
+    "title": "PC 售后详情",
+    "path": "pages/dealer-pc/after-detail.html",
+    "variant": "",
+    "action": "afterDetail"
+  },
+  {
+    "mode": "pc",
+    "page": "rfq32",
+    "title": "询价中心",
+    "path": "pages/pc/rfq.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "digital32",
+    "title": "商品目录",
+    "path": "pages/pc/digital-catalog.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "credit32",
+    "title": "客户授信",
+    "path": "pages/pc/credit.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "docs32",
+    "title": "国际商务单据",
+    "path": "pages/pc/trade-documents.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "import32",
+    "title": "采购单识别",
+    "path": "pages/pc/order-import.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "attrs32",
+    "title": "商品自定义属性",
+    "path": "pages/pc/product-attributes.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "srfq32",
+    "title": "询价中心",
+    "path": "pages/staff/rfq.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sdigital32",
+    "title": "商品目录",
+    "path": "pages/staff/digital-catalog.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "simport32",
+    "title": "采购单识别",
+    "path": "pages/staff/order-import.html",
+    "variant": ""
+  },
+  {
+    "mode": "staff",
+    "page": "sdocs32",
+    "title": "国际商务单据",
+    "path": "pages/staff/trade-documents.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "drfq32",
+    "title": "我的询价",
+    "path": "pages/dealer/rfq.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dquick32",
+    "title": "快速订货",
+    "path": "pages/dealer/quick-order.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "dlists32",
+    "title": "采购清单",
+    "path": "pages/dealer/purchase-lists.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "ddigital32",
+    "title": "商品目录",
+    "path": "pages/dealer/digital-catalog.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer",
+    "page": "ddocs32",
+    "title": "商务单据",
+    "path": "pages/dealer/trade-documents.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "drfq32",
+    "title": "我的询价",
+    "path": "pages/dealer-pc/rfq.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dquick32",
+    "title": "快速订货",
+    "path": "pages/dealer-pc/quick-order.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "dlists32",
+    "title": "采购清单",
+    "path": "pages/dealer-pc/purchase-lists.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "ddigital32",
+    "title": "商品目录",
+    "path": "pages/dealer-pc/digital-catalog.html",
+    "variant": ""
+  },
+  {
+    "mode": "dealer-pc",
+    "page": "ddocs32",
+    "title": "商务单据",
+    "path": "pages/dealer-pc/trade-documents.html",
+    "variant": ""
+  },
+  {
+    "mode": "pc",
+    "page": "catTemplates34",
+    "title": "商品目录模板",
+    "path": "pages/pc/catalog-templates.html",
+    "variant": ""
+  }
+]

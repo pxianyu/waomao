@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CLI Arguments" tests="1" assertions="13" errors="0" failures="1" skipped="0" time="0.243620">
+    <testsuite name="Tests\Harness\DealerCheckoutLawTest" file="/app/backend/tests/Harness/DealerCheckoutLawTest.php" tests="1" assertions="13" errors="0" failures="1" skipped="0" time="0.243620">
+      <testcase name="testRepeatedRequestCommitsOnce" file="/app/backend/tests/Harness/DealerCheckoutLawTest.php" line="43" class="Tests\Harness\DealerCheckoutLawTest" classname="Tests.Harness.DealerCheckoutLawTest" assertions="13" time="0.243620">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Harness\DealerCheckoutLawTest::testRepeatedRequestCommitsOnce
+Failed asserting that 3 is identical to 2.
+
+/app/backend/tests/Harness/DealerCheckoutLawTest.php:50</failure>
+      </testcase>
+    </testsuite>
+  </testsuite>
+</testsuites>

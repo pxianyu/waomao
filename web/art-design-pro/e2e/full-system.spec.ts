@@ -1,0 +1,330 @@
+import { expect, type Page, type TestInfo, test } from '@playwright/test'
+
+type MenuNode = {
+  path?: string
+  component?: string
+  children?: MenuNode[]
+  meta?: { title?: string }
+}
+
+type MenuRoute = {
+  path: string
+  title: string
+}
+
+type RuntimeProblems = {
+  consoleErrors: string[]
+  pageErrors: string[]
+  serverErrors: string[]
+}
+
+const backendUrl = process.env.E2E_BACKEND_URL || 'http://127.0.0.1:8787'
+
+function requiredEnvironment(name: string): string {
+  const value = process.env[name]?.trim()
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`)
+  }
+  return value
+}
+
+function monitorRuntime(page: Page): RuntimeProblems {
+  const problems: RuntimeProblems = { consoleErrors: [], pageErrors: [], serverErrors: [] }
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.consoleErrors.push(message.text())
+  })
+  page.on('pageerror', (error) => problems.pageErrors.push(error.message))
+  page.on('response', (response) => {
+    if (response.status() >= 500) {
+      problems.serverErrors.push(
+        `${response.status()} ${response.request().method()} ${response.url()}`
+      )
+    }
+  })
+  return problems
+}
+
+async function resetAndLogin(page: Page): Promise<void> {
+  await page.goto('/#/auth/login')
+  await page.evaluate(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+  await page.reload()
+
+  await page
+    .getByPlaceholder(/账号|用户名|username/i)
+    .fill(requiredEnvironment('E2E_PLATFORM_USERNAME'))
+  await page.locator('input[type="password"]').fill(requiredEnvironment('E2E_PLATFORM_PASSWORD'))
+  await page.getByRole('button', { name: /登录|login/i, exact: true }).click()
+  await expect(page).toHaveURL(/#\/platform\/selector/, { timeout: 60_000 })
+  await expect(page.locator('#app-content').getByText('选择商户', { exact: true })).toBeVisible()
+}
+
+async function navigateHash(page: Page, path: string, expectedTitle = ''): Promise<void> {
+  const target = path.startsWith('/') ? path : `/${path}`
+  await page.evaluate((route) => {
+    window.location.hash = `#${route}`
+  }, target)
+  await expect.poll(() => new URL(page.url()).hash).toBe(`#${target}`)
+  if (expectedTitle !== '') {
+    await expect.poll(() => page.title(), { timeout: 30_000 }).toContain(expectedTitle)
+  }
+  await expect(page).not.toHaveURL(/#\/(?:403|500)(?:\?|$)/)
+  await waitForSurfaceReady(page)
+}
+
+async function waitForSurfaceReady(page: Page): Promise<void> {
+  await expect(page.locator('#app-content')).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(250)
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll<HTMLElement>('.el-loading-mask')].every((element) => {
+        const style = getComputedStyle(element)
+        const bounds = element.getBoundingClientRect()
+        return (
+          style.display === 'none' ||
+          style.visibility === 'hidden' ||
+          Number(style.opacity) === 0 ||
+          bounds.width === 0 ||
+          bounds.height === 0
+        )
+      }),
+    undefined,
+    { timeout: 30_000 }
+  )
+}
+
+function unwrapMenus(payload: unknown): MenuNode[] {
+  if (Array.isArray(payload)) return payload as MenuNode[]
+  if (!payload || typeof payload !== 'object') return []
+  const record = payload as Record<string, unknown>
+  for (const key of ['data', 'menus', 'records']) {
+    const value = record[key]
+    if (Array.isArray(value)) return value as MenuNode[]
+    if (value && typeof value === 'object') {
+      const nested = unwrapMenus(value)
+      if (nested.length > 0) return nested
+    }
+  }
+  return []
+}
+
+function fullPath(path: string, parent: string): string {
+  if (!path) return ''
+  if (path.startsWith('/')) return path
+  if (!parent) return `/${path}`
+  return `${parent.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
+}
+
+function leafRoutes(nodes: MenuNode[], parent = ''): MenuRoute[] {
+  const routes: MenuRoute[] = []
+  for (const node of nodes) {
+    const path = fullPath(node.path || '', parent)
+    const children = Array.isArray(node.children) ? node.children : []
+    if (children.length > 0) routes.push(...leafRoutes(children, path))
+    if (children.length === 0 && path && node.component && !/^https?:/i.test(path))
+      routes.push({ path, title: String(node.meta?.title || '') })
+  }
+  return [...new Map(routes.map((route) => [route.path, route])).values()]
+}
+
+async function currentAccessToken(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const findToken = (value: unknown): string => {
+      if (!value || typeof value !== 'object') return ''
+      const record = value as Record<string, unknown>
+      if (typeof record.accessToken === 'string' && record.accessToken) return record.accessToken
+      for (const nested of Object.values(record)) {
+        const token = findToken(nested)
+        if (token) return token
+      }
+      return ''
+    }
+
+    for (const value of Object.values(localStorage)) {
+      let parsed: unknown = null
+      try {
+        parsed = JSON.parse(value)
+      } catch {
+        parsed = null
+      }
+      const token = findToken(parsed)
+      if (token) return token
+    }
+    return ''
+  })
+}
+
+async function attachProblems(
+  testInfo: TestInfo,
+  problems: RuntimeProblems,
+  visited: string[]
+): Promise<void> {
+  await testInfo.attach('full-system-results.json', {
+    body: Buffer.from(JSON.stringify({ visited, ...problems }, null, 2)),
+    contentType: 'application/json'
+  })
+}
+
+test.describe.configure({ mode: 'serial' })
+
+test('@smoke every public static page renders', async ({ page }, testInfo) => {
+  const problems = monitorRuntime(page)
+  const routes = [
+    { path: '/auth/login', marker: /登录|login/i },
+    { path: '/auth/register', marker: /注册体验账号/ },
+    { path: '/403', marker: /没有权限访问该页面/ },
+    { path: '/500', marker: /服务器发生错误/ }
+  ]
+
+  for (const route of routes) {
+    await page.goto(`/#${route.path}`)
+    await expect.poll(() => new URL(page.url()).hash).toBe(`#${route.path}`)
+    await expect(page.locator('#app')).toContainText(route.marker)
+  }
+
+  await page.goto('/#/__e2e_missing_page__')
+  await expect
+    .poll(() => new URL(page.url()).hash)
+    .toBe('#/auth/login?redirect=/__e2e_missing_page__')
+
+  await resetAndLogin(page)
+  await page.evaluate(() => {
+    window.location.hash = '#/__e2e_missing_page__'
+  })
+  await expect(page.locator('#app')).toContainText(/访问的页面不存在/)
+
+  await testInfo.attach('public-static-results.json', {
+    body: Buffer.from(
+      JSON.stringify(
+        {
+          visited: [
+            ...routes.map((route) => route.path),
+            'unauthenticated:/__e2e_missing_page__',
+            'authenticated:/__e2e_missing_page__'
+          ],
+          ...problems
+        },
+        null,
+        2
+      )
+    ),
+    contentType: 'application/json'
+  })
+  expect(problems.consoleErrors).toEqual([])
+  expect(problems.pageErrors).toEqual([])
+  expect(problems.serverErrors).toEqual([])
+})
+
+test('@smoke platform login and readonly navigation', async ({ page }) => {
+  const problems = monitorRuntime(page)
+  await resetAndLogin(page)
+
+  for (const route of [
+    { path: '/platform/dashboard', title: '平台首页' },
+    { path: '/platform/tenants', title: '租户管理' },
+    { path: '/platform/packages', title: '套餐管理' },
+    { path: '/platform/settings', title: '系统设置' },
+    { path: '/platform/maintenance', title: '运维工具' },
+    { path: '/platform/operation-log', title: '操作日志' }
+  ]) {
+    await navigateHash(page, route.path, route.title)
+  }
+
+  expect(problems.pageErrors).toEqual([])
+  expect(problems.serverErrors).toEqual([])
+})
+
+test('@full platform, merchant full menu and mobile acceptance', async ({ page }, testInfo) => {
+  const problems = monitorRuntime(page)
+  const visited: string[] = []
+  await resetAndLogin(page)
+
+  const platformToken = await currentAccessToken(page)
+  expect(platformToken).not.toBe('')
+  const platformOnMerchantApi = await page.request.get(`${backendUrl}/api/user/info`, {
+    headers: { Authorization: `Bearer ${platformToken}` }
+  })
+  expect(platformOnMerchantApi.status()).toBe(403)
+
+  const tenantKeyword = requiredEnvironment('E2E_TENANT_KEYWORD')
+  const tenantSearchResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/platform/tenants' && response.status() === 200
+  )
+  await page.getByPlaceholder('搜索商户名称/编码/联系人').fill(tenantKeyword)
+  await page.getByRole('button', { name: '搜索', exact: true }).click()
+  await tenantSearchResponse
+
+  const menusResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/system/menus' && response.status() === 200,
+    { timeout: 60_000 }
+  )
+  await page
+    .getByRole('row')
+    .filter({ hasText: tenantKeyword })
+    .getByRole('button', { name: '进入商户', exact: true })
+    .click()
+  await expect(page).toHaveURL(/#\/waimao\/workbench\/dashboard/, { timeout: 60_000 })
+  await expect(page.locator('.el-popover').filter({ hasText: '点击这里查看' })).toHaveCount(0)
+  const menus = unwrapMenus(await (await menusResponse).json())
+  const routes = leafRoutes(menus)
+  expect(routes.length).toBeGreaterThanOrEqual(Number(process.env.E2E_MIN_MENU_PAGES || 80))
+
+  const merchantToken = await currentAccessToken(page)
+  expect(merchantToken).not.toBe('')
+  expect(merchantToken).not.toBe(platformToken)
+  const merchantOnPlatformApi = await page.request.get(`${backendUrl}/api/platform/user/info`, {
+    headers: { Authorization: `Bearer ${merchantToken}` }
+  })
+  expect(merchantOnPlatformApi.status()).toBe(403)
+
+  for (const route of routes) {
+    await navigateHash(page, route.path, route.title)
+    visited.push(route.path)
+    if (route.path === '/waimao/report/sales-details') {
+      const filterLabels = page.locator('#app-content .el-form-item__label')
+      await expect(filterLabels.filter({ hasText: '订单备注' })).toBeVisible()
+      await expect(filterLabels.filter({ hasText: '报价单备注' })).toHaveCount(0)
+    }
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await navigateHash(page, '/waimao/workbench/dashboard', '控制台')
+  const horizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  )
+  expect(horizontalOverflow).toBeLessThanOrEqual(1)
+  await testInfo.attach('merchant-mobile.png', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png'
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.locator('img[alt="avatar"]').first().click()
+  await page.getByRole('button', { name: '平台管理', exact: true }).click()
+  await expect(page).toHaveURL(/#\/platform\/selector/)
+  await waitForSurfaceReady(page)
+  await expect(page.locator('#app-content').getByText('选择商户', { exact: true })).toBeVisible()
+  await testInfo.attach('platform-return.png', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png'
+  })
+
+  for (const path of [
+    '/admin/health',
+    '/admin/system/db_ops/page',
+    '/app/admin/',
+    '/app/admin/database/status'
+  ]) {
+    const response = await page.request.get(`${backendUrl}${path}`)
+    expect(response.status(), path).toBe(404)
+  }
+
+  await attachProblems(testInfo, problems, visited)
+  expect(problems.consoleErrors).toEqual([])
+  expect(problems.pageErrors).toEqual([])
+  expect(problems.serverErrors).toEqual([])
+})

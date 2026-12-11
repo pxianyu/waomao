@@ -1,0 +1,191 @@
+{
+  "actions": [
+    "商品详情规格/单位/数量选择及加入订货车",
+    "客户经营中心订单页签、订单详情",
+    "真实售后申请保存及详情查看",
+    "报价列表进入报价详情",
+    "我的权限按实际角色模块展示"
+  ],
+  "widths": [
+    {
+      "file": "staff/customer-detail",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/order-detail",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/access",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/after-detail",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/quotes",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/product-detail",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/order-detail",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/quote-detail",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/after-sales",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/home",
+      "w": 320,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/customer-detail",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/order-detail",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/access",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/after-detail",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/quotes",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/product-detail",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/order-detail",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/quote-detail",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/after-sales",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/home",
+      "w": 375,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/customer-detail",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/order-detail",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/access",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/after-detail",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "staff/quotes",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/product-detail",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/order-detail",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/quote-detail",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/after-sales",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    },
+    {
+      "file": "dealer/home",
+      "w": 430,
+      "overflow": [],
+      "errors": []
+    }
+  ]
+}

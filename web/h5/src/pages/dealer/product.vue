@@ -1,0 +1,324 @@
+<script setup lang="ts">
+import type { RichTextOnItemclickEvent } from '@uni-helper/uni-types'
+import type { CartLine, DealerChannel, DealerProduct, DealerProfile } from '@/api/dealer'
+import { dealerMinimumOrder, dealerOrderStep, dealerQuantityAllowed, dealerQuantityPrice, dealerQuantityRange, fetchDealerCart, fetchDealerCatalog, formatDealerMoney, saveDealerCart } from '@/api/dealer'
+import { useUserStore } from '@/store/user'
+import { getEnvBaseUrl } from '@/utils'
+
+definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '商品详情' } })
+
+const product = ref<DealerProduct>()
+const channel = ref<DealerChannel>()
+const taxMode = ref<DealerProfile['tax_mode']>(null)
+const cart = ref<CartLine[]>()
+const loading = ref(true)
+const saving = ref(false)
+const imageFailed = ref(false)
+const error = ref('')
+const selectedUnit = ref('')
+const quantity = ref(1)
+let storeId: number
+let productId: number
+const unitOptions = computed(() => product.value ? [{ ...product.value, factor: 1 }, ...(product.value.order_units ?? [])] : [])
+const unit = computed(() => unitOptions.value.find(item => item.unit_code === selectedUnit.value))
+const cartUnit = computed(() => unit.value?.unit_code === product.value?.unit_code ? undefined : unit.value?.unit_code)
+const cartQuantity = computed(() => cart.value?.find(line => line.product_id === productId && line.unit_code === cartUnit.value)?.quantity ?? 0)
+const quantityStep = computed(() => product.value && unit.value ? dealerOrderStep(product.value, unit.value.factor) : 1)
+const minimum = computed(() => product.value && unit.value ? dealerMinimumOrder(product.value, unit.value.factor) : 1)
+const validQuantity = computed(() => product.value && unit.value && Number.isInteger(quantity.value)
+  && dealerQuantityAllowed(product.value, quantity.value * unit.value.factor))
+const imageUrl = computed(() => {
+  const url = product.value?.image_url
+  return url?.startsWith('/') ? getEnvBaseUrl().replace(/\/$/, '') + url : url
+})
+const description = computed(() => {
+  const html = product.value?.detail_html?.trim()
+  if (!html || html === '<p><br></p>')
+    return ''
+  const base = getEnvBaseUrl().replace(/\/$/, '')
+  // 商品图片保存在 Webman 的公共资源路径，H5 和后台可能使用不同域名。
+  return html.replace(/(\bsrc=["'])\/(data\/imgs\/)/gi, (_, attribute, path) => `${attribute}${base}/${path}`)
+})
+
+// uni-app 的富文本不直接导航，H5 只打开明确填写的 HTTP(S) 链接。
+function openDescriptionLink(event: RichTextOnItemclickEvent) {
+  // #ifdef H5
+  const node = event.detail.node
+  if (!node || !('name' in node) || node.name !== 'a')
+    return
+  const href = node.attrs?.href
+  if (typeof href === 'string' && /^https?:\/\//i.test(href)) {
+    window.open(href, '_blank', 'noopener,noreferrer')
+  }
+  // #endif
+}
+
+async function load() {
+  error.value = ''
+  loading.value = true
+  try {
+    const profile = await useUserStore().fetchUserInfo()
+    taxMode.value = profile.tax_mode
+    channel.value = profile.channels.find(item => item.id === storeId && item.abilities.includes('catalog'))
+    if (!channel.value)
+      return
+    const result = await fetchDealerCatalog(storeId, '', 1, 0, productId)
+    product.value = result.records.find(item => item.id === productId)
+    if (product.value && !unit.value)
+      chooseUnit(product.value.unit_code)
+    if (product.value && channel.value.abilities.includes('order'))
+      cart.value = (await fetchDealerCart(storeId)).items
+  }
+  catch {
+    error.value = '读取商品或购物车失败，请重试。'
+  }
+  finally {
+    loading.value = false
+  }
+}
+
+onLoad((options) => {
+  storeId = Number(options?.store_id)
+  productId = Number(options?.product_id)
+})
+
+onShow(() => {
+  if (Number.isInteger(storeId) && storeId >= 0 && Number.isInteger(productId) && productId > 0)
+    load()
+  else
+    loading.value = false
+})
+
+function backToCatalog() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/index/index' })
+}
+
+function chooseUnit(code: string) {
+  selectedUnit.value = code
+  quantity.value = minimum.value
+}
+
+async function add() {
+  if (!product.value || !cart.value || saving.value || !validQuantity.value)
+    return
+  const items = cart.value.filter(line => line.product_id !== productId || line.unit_code !== cartUnit.value)
+  const total = cartQuantity.value + quantity.value
+  if (!dealerQuantityAllowed(product.value, total * (unit.value?.factor ?? 1))) {
+    error.value = '当前数量已达限购上限，请在订货车调整。'
+    return
+  }
+  items.push({ product_id: productId, quantity: total, unit_code: cartUnit.value })
+  saving.value = true
+  error.value = ''
+  try {
+    await saveDealerCart(storeId, items)
+    cart.value = items
+    uni.showToast({ title: '已加入购物车', icon: 'success' })
+  }
+  catch {
+    error.value = '加入购物车失败，请重试。'
+  }
+  finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <view class="dealer-screen dealer-screen--dock">
+    <view class="dealer-shell">
+      <view class="dealer-topbar">
+        <button class="dealer-button" role="button" tabindex="0" @click="backToCatalog" @keydown.enter.space.prevent="backToCatalog">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 商品目录
+        </button>
+        <text v-if="channel" class="dealer-micro">{{ channel.name }}</text>
+      </view>
+      <view v-if="loading" class="dealer-empty" role="status">
+        正在读取商品…
+      </view>
+      <view v-else-if="product" class="dealer-paper product-detail">
+        <view class="product-media">
+          <image v-if="imageUrl && !imageFailed" :src="imageUrl" :alt="product.name_zh" mode="aspectFit" @error="imageFailed = true" />
+          <text v-else class="dealer-icon i-carbon-image" aria-hidden="true" />
+        </view>
+        <view class="product-info">
+          <h1 class="dealer-title">
+            {{ product.name_zh || product.product_no }}
+          </h1>
+          <view class="dealer-block dealer-micro">
+            货号 {{ product.sku_no || product.product_no }}
+          </view>
+          <view v-if="product.spec_zh" class="dealer-micro">
+            规格 {{ product.spec_zh }}
+          </view>
+          <view v-if="product.dealer_barcode" class="dealer-micro">
+            条码 {{ product.dealer_barcode }}
+          </view>
+          <view v-if="(product.dealer_min_quantity ?? 1) > 1" class="dealer-micro">
+            起订 {{ product.dealer_min_quantity }} {{ product.unit_code }}
+          </view>
+          <view v-if="unitOptions.length > 1" class="dealer-block">
+            <h2 class="dealer-heading">
+              订货单位
+            </h2>
+            <view class="product-units" role="group" aria-label="订货单位">
+              <button v-for="option in unitOptions" :key="option.unit_code" class="dealer-button" :class="{ 'product-unit--selected': option.unit_code === selectedUnit }" :aria-pressed="option.unit_code === selectedUnit" @click="chooseUnit(option.unit_code)">
+                {{ option.unit_code }}<text v-if="option.factor > 1" class="dealer-micro">（{{ option.factor }}{{ product.unit_code }}）</text>
+              </button>
+            </view>
+          </view>
+          <view v-if="unit" class="dealer-block dealer-figure">
+            <text class="dealer-micro">采购价{{ taxMode === 'INCLUSIVE' ? '（含税）' : taxMode === 'EXCLUSIVE' ? '（未税）' : '' }}{{ unit.unit_code ? ` / ${unit.unit_code}` : '' }}</text>
+            <view class="product-price">
+              ¥{{ formatDealerMoney(dealerQuantityPrice(unit, quantity)) }}
+            </view>
+          </view>
+          <view v-if="unit?.quantity_tiers?.length" class="dealer-block">
+            <h2 class="dealer-heading">
+              数量阶梯价
+            </h2>
+            <view v-for="tier in unit.quantity_tiers" :key="tier.min_quantity" class="dealer-summary-line dealer-rule-row dealer-figure">
+              <text>{{ dealerQuantityRange(tier) }} {{ unit.unit_code }}</text>
+              <strong>¥{{ formatDealerMoney(tier.price) }} / {{ unit.unit_code }}</strong>
+            </view>
+          </view>
+          <view v-if="unit?.suggested_retail_price" class="dealer-micro dealer-figure">
+            建议零售价 ¥{{ formatDealerMoney(unit.suggested_retail_price) }}
+          </view>
+          <view v-if="unit && channel?.abilities.includes('order')" class="dealer-block">
+            <label class="dealer-field product-quantity">
+              订货数量（{{ unit.unit_code }}）
+              <input class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number($event.detail.value)">
+            </label>
+            <view v-if="unit.factor > 1 && validQuantity" class="dealer-micro dealer-figure">
+              共 {{ quantity * unit.factor }} {{ product.unit_code }}
+            </view>
+            <view v-if="!validQuantity" class="dealer-error" role="status">
+              {{ minimum }} {{ unit.unit_code }}起订，以 {{ quantityStep }} {{ unit.unit_code }}递增{{ product.dealer_max_quantity ? `，最多 ${product.dealer_max_quantity} ${product.unit_code}` : '' }}
+            </view>
+          </view>
+          <view v-if="product.attributes?.length" class="dealer-block">
+            <h2 class="dealer-heading">
+              商品参数
+            </h2>
+            <view v-for="attribute in product.attributes" :key="attribute.id" class="dealer-summary-line dealer-rule-row">
+              <text>{{ attribute.name }}</text>
+              <strong>{{ attribute.value }}</strong>
+            </view>
+          </view>
+        </view>
+        <view v-if="description" class="product-description">
+          <h2 class="dealer-heading">
+            商品描述
+          </h2>
+          <rich-text :nodes="description" @itemclick="openDescriptionLink" />
+        </view>
+      </view>
+      <view v-else-if="!error" class="dealer-empty">
+        商品当前不可订或账号没有查看权限
+      </view>
+      <view v-if="error" class="dealer-block dealer-error" role="alert">
+        {{ error }}
+        <button v-if="!cart" class="dealer-button" @click="load">
+          重试
+        </button>
+      </view>
+    </view>
+    <view v-if="product && cart" class="dealer-dock">
+      <view class="dealer-action-row">
+        <navigator class="dealer-button" :url="`/pages/dealer/cart?store_id=${storeId}`">
+          购物车 <text class="dealer-figure">{{ cart.length }}</text>
+        </navigator>
+        <button class="dealer-button dealer-button--primary" :disabled="!validQuantity || saving" @click="add">
+          加入购物车
+        </button>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style scoped>
+.product-detail {
+  display: grid;
+  gap: 24px;
+}
+
+.product-media {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  overflow: clip;
+  border-radius: 12px;
+  background: var(--dealer-raised);
+}
+
+.product-media image {
+  width: 100%;
+  height: 100%;
+}
+
+.product-price {
+  color: var(--dealer-accent);
+  font-size: 32px;
+  font-weight: 750;
+}
+
+.product-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.product-unit--selected {
+  color: var(--dealer-accent);
+  border-color: currentColor;
+}
+
+.product-quantity {
+  max-width: 190px;
+}
+
+.product-description {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.product-description :deep(ul),
+.product-description :deep(ol) {
+  padding-inline-start: 1.5em;
+}
+
+.product-description :deep(ul) {
+  list-style-type: disc;
+}
+
+.product-description :deep(ol) {
+  list-style-type: decimal;
+}
+
+.product-description :deep(a) {
+  color: var(--dealer-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.product-description :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (min-width: 680px) {
+  .product-detail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-info {
+    padding-block: 16px;
+  }
+}
+</style>

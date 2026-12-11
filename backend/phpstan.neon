@@ -1,0 +1,9 @@
+includes:
+    - phpstan-legacy-baseline.neon
+
+parameters:
+    level: 3
+    phpVersion: 80300
+    reportUnmatchedIgnoredErrors: true
+    paths:
+        - app

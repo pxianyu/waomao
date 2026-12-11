@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "COR-0001",
+  "status": "verified",
+  "severity": "critical",
+  "feature": "dealer.checkout",
+  "lawIds": [
+    "ORDER-001"
+  ],
+  "symptom": "经销商重试同一个提交请求时可能写入两笔订单。",
+  "rootCause": "受控变更绕过稳定的提交请求键，订单事务无法识别已有提交。",
+  "reproduction": "backend/tests/Harness/DealerCheckoutLawTest.php",
+  "guards": [
+    "dealer.checkout.idempotency"
+  ],
+  "expected": "返回原订单 ID，数据库只有一笔订单及一条订单行。",
+  "case": "duplicate-submit",
+  "owner": "project-maintainer",
+  "proof": {
+    "baseCommit": "279b9005b031da7cdaa90183ef9e1d42e5770250",
+    "sourceSha256": "9eeffb4edf9f3a7d087a4293e528028f5153a0339ad70730aafbc34daae12703",
+    "runId": "p2-replay-1211144031",
+    "red": "harness/corrections/COR-0001.red.xml",
+    "green": "harness/corrections/COR-0001.green.xml",
+    "mutation": "在订单事务之前，将请求键替换为随机值，仅应用于一次性容器。"
+  }
+}

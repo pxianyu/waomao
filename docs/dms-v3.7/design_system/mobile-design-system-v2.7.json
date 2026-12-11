@@ -1,0 +1,61 @@
+{
+  "name": "Crystal Business",
+  "version": "2.7",
+  "reference": "https://github.com/xintu1314/screenbench/blob/main/styles/crystal/tokens.css",
+  "light": {
+    "background": "#F6F7FB",
+    "header": "#DCEEFF",
+    "surface": "#FFFFFF",
+    "primary": "#245CDA",
+    "highlight": "#2B6EFF",
+    "primarySoft": "#E6F0FF",
+    "text": "#172033",
+    "secondary": "#52607A",
+    "line": "#E4E9F2",
+    "heroStart": "#3678ED",
+    "heroEnd": "#214DB4",
+    "successSoft": "#E6F5ED",
+    "warningSoft": "#FFF0DC"
+  },
+  "dark": {
+    "background": "#131A2A",
+    "surface": "#1D273A",
+    "text": "#F1F4FD",
+    "secondary": "#BCC9E1",
+    "primaryText": "#94B8FF",
+    "line": "#36455F"
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    14,
+    16,
+    20,
+    24,
+    32
+  ],
+  "radius": {
+    "summary": 20,
+    "card": 16,
+    "control": 11,
+    "serviceIcon": 13
+  },
+  "font": "system, PingFang SC, Microsoft YaHei, sans-serif",
+  "motion": {
+    "durationMs": 180,
+    "reducedMotion": true
+  },
+  "viewport": [
+    320,
+    375,
+    393,
+    430
+  ],
+  "rules": [
+    "Only H5 visual layer changes; PC theme retained",
+    "No VIP diamonds or decorative rewards",
+    "Use real domain data and preserve authorized operations",
+    "Paginate business records; fixed bottom order controls"
+  ]
+}

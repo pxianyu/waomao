@@ -1,0 +1,53 @@
+{
+  "version": "2.6",
+  "name": "Aqua Ledger",
+  "scope": "staff/dealer H5 only",
+  "reference": {
+    "requested": "https://screenbench.dev/studio/#style=bingjian",
+    "status": "exact style unavailable",
+    "verified": "ScreenBench styles/fintech tokens.css + guide.md"
+  },
+  "palette": {
+    "mist": "#D3F3F7",
+    "canvas": "#F3F7F9",
+    "surface": "#FFFFFF",
+    "ink": "#151C22",
+    "secondary": "#53636E",
+    "line": "#E1EBEE",
+    "accent": "#18B5C8",
+    "primary": "#087B8B",
+    "primaryHover": "#076675",
+    "console": "#18252E",
+    "consoleEnd": "#101B22",
+    "accentSoft": "#E0F5F7",
+    "success": "#16765F",
+    "danger": "#B64C43"
+  },
+  "dark": {
+    "canvas": "#111B21",
+    "surface": "#1C2931",
+    "ink": "#ECF4F6",
+    "secondary": "#B4C9D0",
+    "accentText": "#77DCE6"
+  },
+  "radius": {
+    "console": 22,
+    "panel": 17,
+    "control": 11
+  },
+  "spacing": {
+    "page": 16,
+    "section": 12,
+    "control": 8
+  },
+  "typography": {
+    "body": 14,
+    "title": 20,
+    "number": 36,
+    "secondary": 12
+  },
+  "files": [
+    "assets/mobile26.css",
+    "assets/mobile26.js"
+  ]
+}

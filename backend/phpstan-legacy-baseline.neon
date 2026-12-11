@@ -1,0 +1,3625 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Console\\Helper\\HelperInterface\:\:ask\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/command/WaimaoSeedPlatformAdmin.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerAccountController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerAccountController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$store_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerAccountController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerAccountController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereKey\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/dealer/controller/api/DealerAccountController.php
+
+		-
+			message: '#^Cannot call method displayStatus\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/controller/api/DealerAccountController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dealer_store_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$dealer_order_snapshot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$mode\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:toBase\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereKey\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Call to an undefined static method support\\Db\:\:query\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Cannot call method only\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Cannot call method rejectDealerOrder\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Variable \$order might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: app/dealer/controller/api/DealerOrderController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereKey\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerPromotionController.php
+
+		-
+			message: '#^Cannot call method only\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/controller/api/DealerPurchaseListController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dealer_quote_snapshot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quotation_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:filterDealerQuoteStatus\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:filterDealerQuoteStatus\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereKey\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Cannot call method changeDealerQuote\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/controller/api/DealerQuotationController.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/dealer/service/auth/DealerAccountService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dealer_price_level_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\dealer\\model\\DealerPriceScheme\:\:\$scope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\dealer\\model\\DealerPriceScheme\:\:\$target_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\dealer\\model\\DealerPriceScheme\:\:\$unit_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$category_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$dealerPriceSchemes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$dealer_customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$dealer_level_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$dealer_min_quantity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$dealer_tiers_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$dealer_type_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$pic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$price_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$unit_code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductAttribute\:\:\$category_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductAttribute\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductAttribute\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/service/crm/DealerPricingService.php
+
+		-
+			message: '#^Call to an undefined static method support\\Db\:\:query\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 5
+			path: app/dealer/service/finance/DealerFinanceService.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/service/finance/DealerFinanceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dealer_barcode\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Cannot call method getAttributes\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Cannot call method only\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Method Vtiful\\Kernel\\Excel\:\:nextRow\(\) invoked with 1 parameter, 0 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: app/dealer/service/sales/DealerCartImportService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$dealer_order_snapshot\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$dealer_store_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$final_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$quotation_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_status_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$shipping_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$total_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/service/sales/DealerFulfillmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$dealer_order_snapshot\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 8
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_status_code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$shipping_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:toBase\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Call to an undefined static method support\\Db\:\:query\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Cannot call method getAttributes\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Method app\\dealer\\service\\sales\\DealerOrderService\:\:awaitingShipment\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Method app\\dealer\\service\\sales\\DealerOrderService\:\:dealerOrders\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Method app\\dealer\\service\\sales\\DealerOrderService\:\:merchantOrders\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/dealer/service/sales/DealerOrderService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$currency_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$dealer_quote_snapshot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$final_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$quotation_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$created_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$name_zh\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$dealer_order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$dealer_quote_snapshot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$mode\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Method app\\dealer\\service\\sales\\DealerQuotationService\:\:merchantQuotes\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Method app\\dealer\\service\\sales\\DealerQuotationService\:\:publishedQuotes\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DocTemplate\:\:\$dealer_quote_default\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationTemplateService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DocTemplate\:\:\$dealer_quote_format\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationTemplateService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DocTemplate\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationTemplateService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DocTemplate\:\:\$template_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationTemplateService.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationTemplateService.php
+
+		-
+			message: '#^Method app\\dealer\\service\\sales\\DealerQuotationTemplateService\:\:templates\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/dealer/service/sales/DealerQuotationTemplateService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerReturnService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$dealer_store_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerReturnService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerReturnService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$mode\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerRfqService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<app\\merchant\\model\\Quotation\>\:\:filterDealerQuoteStatus\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerRfqService.php
+
+		-
+			message: '#^Cannot call method changeDealerQuote\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: app/dealer/service/sales/DealerRfqService.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/dealer/service/sales/DealerRfqService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dealer_order_snapshot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_amount\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:toBase\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Method app\\dealer\\service\\sales\\DealerTradeDocumentService\:\:sourceOrders\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/dealer/service/sales/DealerTradeDocumentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/CustomerDictController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/CustomerDictController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$customer_pricing_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/DealerPricingController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/DealerPricingController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$mode\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/controller/api/DealerPricingController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/DealerPricingController.php
+
+		-
+			message: '#^Cannot call method displayStatus\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/controller/api/ProductCatalogController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$axes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/ProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/ProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/controller/api/ProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/controller/api/ProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$options\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/ProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/controller/api/ProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/ProductController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$customer_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/QuotationController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/controller/api/QuotationController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$name_zh\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/QuotationController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$customer_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/SalesOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/controller/api/SalesOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$name_zh\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/SalesOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/merchant/controller/api/SalesStoreController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$mode\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/controller/api/SalesStoreController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$receipt_account\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/SalesStoreController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/controller/api/SalesStoreController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$customer_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/SampleOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/controller/api/SampleOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$name_zh\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/SampleOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ServiceProvider\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/controller/api/SampleOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ServiceProvider\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/SampleOrderController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$department_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/UserController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$is_super\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/UserController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/UserController.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/controller/api/UserController.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Competitor\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Competitor.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Customer\:\:applyListJoins\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Customer\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Customer\:\:appendDuplicateCondition\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 5
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Customer\:\:applyDuplicateFilters\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Customer\:\:applyListJoins\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 2
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Customer\:\:countryMetaSubQuery\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Customer\:\:dictLabelSubQuery\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 2
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Customer\:\:latestFollowLogSubQuery\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/model/Customer.php
+
+		-
+			message: '#^Method app\\merchant\\model\\CustomerCategory\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/CustomerCategory.php
+
+		-
+			message: '#^Method app\\merchant\\model\\CustomerContact\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/CustomerContact.php
+
+		-
+			message: '#^Method app\\merchant\\model\\CustomerFollowLog\:\:queryByCustomer\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/CustomerFollowLog.php
+
+		-
+			message: '#^Method app\\merchant\\model\\CustomerReminder\:\:queryPendingByCustomer\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/CustomerReminder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Department\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Department.php
+
+		-
+			message: '#^Method app\\merchant\\model\\DocTemplate\:\:queryLegacyExportTemplates\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/DocTemplate.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryAudit\:\:queryList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryAudit.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryAuditItem\:\:queryDetail\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryAuditItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryInItem\:\:queryLegacyByPurchaseOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryInItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryInItem\:\:queryLegacyStockInboundDetailList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryInItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryInOrder\:\:queryLegacyByPurchaseOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryInOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryInOrder\:\:queryList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryInOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryOutItem\:\:queryLegacyStockOutboundDetailList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryOutItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryOutOrder\:\:queryLegacyBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryOutOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryOutOrder\:\:queryLegacyItemsBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryOutOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\InventoryOutOrder\:\:queryList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/InventoryOutOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\LegacyFieldConfig\:\:findSceneField\(\) should return app\\merchant\\model\\LegacyFieldConfig\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/LegacyFieldConfig.php
+
+		-
+			message: '#^Method app\\merchant\\model\\LegacyFieldConfig\:\:querySceneOrdered\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/LegacyFieldConfig.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Note\:\:queryManageableByUser\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Note.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Note\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Note.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Note\:\:isSuperUser\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 2
+			path: app/merchant/model/Note.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Payable\:\:queryPurchaseChargeBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Payable.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Payable\:\:querySalesChargeBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Payable.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PayablePayment\:\:queryByIds\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PayablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PayablePayment\:\:queryByPayableId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PayablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PayablePayment\:\:queryLegacyByPurchaseOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PayablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PayablePayment\:\:queryLegacyPurchaseBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PayablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PayablePayment\:\:queryLegacySalesBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PayablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PayablePayment\:\:queryPurchaseByOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PayablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PayablePayment\:\:querySalesByOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PayablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Product\:\:applyListJoins\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Product.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Product\:\:queryAuditPickerBase\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Product.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Product\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Product.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Product\:\:applyListJoins\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 2
+			path: app/merchant/model/Product.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ProductAttribute\:\:forTenant\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ProductAttribute.php
+
+		-
+			message: '#^Cannot call method delete\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/model/ProductBrand.php
+
+		-
+			message: '#^Cannot call method products\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/model/ProductBrand.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$access_changed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/ProductCatalog.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/ProductCatalog.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/ProductCatalog.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ProductCatalog\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/ProductCatalog.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ProductCatalogItem\:\:queryByCatalog\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ProductCatalogItem.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCategory\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/ProductCategory.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCategory\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/ProductCategory.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ProductCategory\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/ProductCategory.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ProductCommissionRule\:\:queryWithUserProduct\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/ProductCommissionRule.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ProductCompetitorRel\:\:queryByCompetitorIds\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ProductCompetitorRel.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ProductFieldConfig\:\:queryOrdered\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ProductFieldConfig.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrder\:\:queryLegacyBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrder\:\:queryLegacyDetail\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrder\:\:queryLegacyItemsBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrder\:\:queryListPage\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrder\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrder\:\:queryPendingInboundList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrder\:\:queryRecycleBase\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\PurchaseOrder\:\:applyPaymentStatusFilter\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/model/PurchaseOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrderFollowLog\:\:queryByPurchaseOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrderFollowLog.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrderItem\:\:queryLegacyDetailRowsByPurchaseOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrderItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\PurchaseOrderItem\:\:queryLegacyProductsByPurchaseOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/PurchaseOrderItem.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$dealer_quote_snapshot\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$dealer_share_hash\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Quotation\:\:dealerOrderMatch\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Quotation\:\:queryListPage\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Quotation\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Quotation.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ReceivablePayment\:\:queryByPaymentDateRange\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ReceivablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ReceivablePayment\:\:queryByReceivableId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ReceivablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ReceivablePayment\:\:queryLegacyBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ReceivablePayment.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Role\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Role.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$dealer_order_snapshot\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_status_code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrder\:\:queryCommissionSources\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrder\:\:queryLegacy\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrder\:\:queryListPage\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrder\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrder\:\:queryPendingOutboundList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrder\:\:queryRecycleBase\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrder\:\:queryRmbAmountByOrderDate\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrderFollowLog\:\:queryBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrderFollowLog.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrderItem\:\:queryLegacyProductsBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrderItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrderItem\:\:queryPurchaseFormRowsBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/SalesOrderItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesOrderItem\:\:queryShippingFormRowsBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesOrderItem.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/SalesStore.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$mode\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/SalesStore.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SalesStore\:\:requireAccessible\(\) should return app\\merchant\\model\\SalesStore but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SalesStore.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SampleOrder\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/SampleOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ServiceProvider\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/ServiceProvider.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SettlementAccount\:\:dealerReceiptAccounts\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SettlementAccount.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SettlementAccount\:\:queryEnabled\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/SettlementAccount.php
+
+		-
+			message: '#^Method app\\merchant\\model\\SettlementAccount\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/SettlementAccount.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ShippingOrder\:\:queryItemAgg\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ShippingOrder\:\:queryLegacyBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ShippingOrder\:\:queryLegacyItemsBySalesOrderId\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ShippingOrder\:\:queryListPage\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ShippingOrder\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ShippingOrder\:\:queryPendingSalesOrderPage\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\ShippingOrder\:\:applyLikeFilter\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 5
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\ShippingOrder\:\:applyListFilters\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\ShippingOrder\:\:applyPendingSalesOrderFilters\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\ShippingOrder\:\:queryItemAgg\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/model/ShippingOrder.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrderItem\:\:\$current_qty\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/ShippingOrderItem.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrderItem\:\:\$sales_order_item_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/model/ShippingOrderItem.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrderItem\:\:\$shipped_qty\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/ShippingOrderItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\ShippingOrderItem\:\:querySalesOrderQtyAgg\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/ShippingOrderItem.php
+
+		-
+			message: '#^Method app\\merchant\\model\\StockLedger\:\:queryByProducts\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/StockLedger.php
+
+		-
+			message: '#^Method app\\merchant\\model\\StockLedger\:\:queryStockList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/StockLedger.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Supplier\:\:queryLegacyDetail\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Supplier.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Supplier\:\:queryLegacyProducts\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Supplier.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Supplier\:\:queryLegacyPurchaseOrders\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Supplier.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Supplier\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Supplier.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Unit\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Unit.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/User.php
+
+		-
+			message: '#^Method app\\merchant\\model\\User\:\:findNotDeleted\(\) should return app\\merchant\\model\\User\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/User.php
+
+		-
+			message: '#^Method app\\merchant\\model\\User\:\:queryListWithRelations\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/User.php
+
+		-
+			message: '#^Method app\\merchant\\model\\User\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/User.php
+
+		-
+			message: '#^Method app\\merchant\\model\\UserToken\:\:findActiveAccessToken\(\) should return app\\merchant\\model\\UserToken\|null but returns stdClass\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/UserToken.php
+
+		-
+			message: '#^Method app\\merchant\\model\\UserToken\:\:findActiveRefreshToken\(\) should return app\\merchant\\model\\UserToken\|null but returns stdClass\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/UserToken.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Warehouse\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/Warehouse.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Warehouse\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/Warehouse.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Warehouse\:\:\$warehouse_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/model/Warehouse.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Warehouse\:\:queryList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/Warehouse.php
+
+		-
+			message: '#^Method app\\merchant\\model\\Warehouse\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/Warehouse.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\Warehouse\:\:applyLikeFilter\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 7
+			path: app/merchant/model/Warehouse.php
+
+		-
+			message: '#^Method app\\merchant\\model\\WorkTask\:\:queryNotDeleted\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 2
+			path: app/merchant/model/WorkTask.php
+
+		-
+			message: '#^Method app\\merchant\\model\\WorkTask\:\:queryScheduleList\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/model/WorkTask.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\model\\WorkTask\:\:applyDataScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 2
+			path: app/merchant/model/WorkTask.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:toBase\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/merchant/repository/crm/CustomerRepository.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\repository\\crm\\CustomerRowFormatter\:\:currentTimeText\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/repository/crm/CustomerRowFormatter.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\repository\\crm\\CustomerRowFormatter\:\:displayName\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 3
+			path: app/merchant/repository/crm/CustomerRowFormatter.php
+
+		-
+			message: '#^Unsafe call to private method app\\merchant\\repository\\crm\\CustomerRowFormatter\:\:followAlertText\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/merchant/repository/crm/CustomerRowFormatter.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ext\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/crm/DictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/crm/DictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/crm/DictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/crm/DictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sort\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/crm/DictRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictType\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/crm/DictRepository.php
+
+		-
+			message: '#^Method app\\merchant\\repository\\finance\\FinanceReceivableRepository\:\:receivableBaseQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/repository/finance/FinanceReceivableRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PayablePayment\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/finance/FinanceRepository.php
+
+		-
+			message: '#^Cannot call method fill\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/merchant/repository/finance/FinanceRepository.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/merchant/repository/finance/FinanceRepository.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/merchant/repository/finance/FinanceRepository.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/repository/inventory/InventoryRepository.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/repository/inventory/InventoryStockListRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ext\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sort\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictItem\:\:\$item_label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictItem\:\:\$item_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictType\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/MasterDataDictRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/ServiceProviderRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$contact_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/ServiceProviderRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ext\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/ServiceProviderRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/ServiceProviderRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$remark\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/ServiceProviderRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/ServiceProviderRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ServiceProvider\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/ServiceProviderRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$account_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/SettlementAccountRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$bank_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/SettlementAccountRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/SettlementAccountRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ext\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/SettlementAccountRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SettlementAccount\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/masterdata/SettlementAccountRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$store_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$show_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCatalog\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:toBase\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Call to an undefined static method support\\Db\:\:query\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Cannot call method getAttributes\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/repository/product/ProductCatalogRepository.php
+
+		-
+			message: '#^Method app\\merchant\\repository\\product\\ProductRepository\:\:copyById\(\) should return app\\merchant\\model\\Product but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/repository/product/ProductRepository.php
+
+		-
+			message: '#^Method app\\merchant\\repository\\product\\SupplierRepository\:\:baseQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/repository/product/SupplierRepository.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/merchant/repository/report/ReportEmployeePerformanceRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/sales/PurchaseTriggerRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/sales/QuotationRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/sales/SalesOrderRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$remark\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/sales/SalesOrderRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/sales/SalesOrderRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrderItem\:\:\$sales_order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/shipping/ShippingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrderItem\:\:\$total_qty\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/shipping/ShippingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/shipping/ShippingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrder\:\:\$progressed_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/shipping/ShippingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrder\:\:\$sales_order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/shipping/ShippingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrderItem\:\:\$sales_order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/shipping/ShippingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrderItem\:\:\$shipped_qty\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/shipping/ShippingRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ext\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/DepartmentRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$parent_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/DepartmentRepository.php
+
+		-
+			message: '#^Cannot call method fill\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/repository/system/RoleRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SystemSetting\:\:\$setting_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/SystemSettingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SystemSetting\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/SystemSettingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/SystemSettingRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$department_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/UserRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/UserRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$ext\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/UserRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/merchant/repository/system/UserRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$mobile\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/UserRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/UserRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/system/UserRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/workbench/WorkbenchRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pinned\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/workbench/WorkbenchRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/workbench/WorkbenchRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/workbench/WorkbenchRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/repository/workbench/WorkbenchRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/workbench/WorkbenchRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/repository/workbench/WorkbenchRepository.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/auth/CurrentUserContext.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/auth/CurrentUserContext.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/merchant/service/auth/CurrentUserContext.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$package_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/auth/TenantPackagePermissionService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/auth/TenantPackagePermissionService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/auth/TokenService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/auth/TokenService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/merchant/service/auth/TokenService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$is_super\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/auth/TokenService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/auth/TokenService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\UserToken\:\:\$revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/auth/TokenService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\UserToken\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/auth/TokenService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerCrudService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Customer\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerCrudService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/merchant/service/crm/CustomerEngagementService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/CustomerEngagementService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/CustomerEngagementService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$quotation_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$trade_term_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$payment_status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_status_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$shipping_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$trade_term_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/QuotationImportService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/QuotationImportService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCategory\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/QuotationImportService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\crm\\QuotationImportService\:\:visibleProductByColumn\(\) should return app\\merchant\\model\\Product\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/crm/QuotationImportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$dealer_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/SalesStoreService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/SalesStoreService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/SalesStoreService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\crm\\SalesStoreService\:\:dealerCustomers\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/crm/SalesStoreService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/SampleOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SampleOrder\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/SampleOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SampleOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/SampleOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SampleOrder\:\:\$sample_no\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/SampleOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SampleOrder\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/SampleOrderFormService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/crm/SampleOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 8
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quotation_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Quotation\:\:\$quotation_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/crm/TradeDocumentOwnedService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$dealer_order_snapshot\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/finance/DealerCompensationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/merchant/service/finance/DealerCompensationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/finance/DealerCompensationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$mode\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/finance/DealerCompensationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/finance/FinanceService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$nickname\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/finance/FinanceService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/finance/FinanceService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/merchant/service/inventory/InventoryAuditImportService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryInOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/inventory/InventoryInOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryInOrder\:\:\$in_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryInOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/inventory/InventoryInboundFormService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryInboundFormService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$purchase_status_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryInboundFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryInOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/inventory/InventoryInboundFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryInOrder\:\:\$in_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryInboundFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryOutOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/inventory/InventoryOutOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryOutOrder\:\:\$out_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryOutOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryOutboundFormService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryOutboundFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryOutOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/inventory/InventoryOutboundFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\InventoryOutOrder\:\:\$out_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/inventory/InventoryOutboundFormService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/inventory/InventoryOutboundFormService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/inventory/WarehousePageService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\LegacyFieldConfig\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/legacy/LegacyFieldConfigService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\LegacyFieldConfig\:\:\$scene\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/legacy/LegacyFieldConfigService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/legacy/LegacyPageDetailService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/legacy/LegacyTemplateCrudService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderFormPayloadService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$supplier_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderFormPayloadService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderFormPayloadService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/procurement/ProcurementOrderMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$purchase_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderMutationService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\procurement\\ProcurementOrderMutationService\:\:updateOrder\(\) should return app\\merchant\\model\\PurchaseOrder but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/procurement/ProcurementOrderPageService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$purchase_no\.$#'
+			identifier: property.notFound
+			count: 11
+			path: app/merchant/service/procurement/ProcurementOrderPageService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$purchase_status_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPageService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrderFollowLog\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPageService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\procurement\\ProcurementOrderPageService\:\:purchaseOrder\(\) should return app\\merchant\\model\\PurchaseOrder but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPageService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$account_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$account_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Payable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 7
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Payable\:\:\$source_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PayablePayment\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$purchase_no\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$sales_currency_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\procurement\\ProcurementOrderPaymentService\:\:paymentRecord\(\) should return app\\merchant\\model\\PayablePayment but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\procurement\\ProcurementOrderPaymentService\:\:purchaseOrder\(\) should return app\\merchant\\model\\PurchaseOrder but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/procurement/ProcurementOrderPaymentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Payable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/PurchaseOrderPayableSyncService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/procurement/PurchaseOrderPayableSyncService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PurchaseOrder\:\:\$purchase_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/procurement/PurchaseOrderPayableSyncService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\procurement\\PurchaseOrderTemplateExportService\:\:purchaseOrder\(\) should return app\\merchant\\model\\PurchaseOrder but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/procurement/PurchaseOrderTemplateExportService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/product/ProductCrudService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Product\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/ProductCrudService.php
+
+		-
+			message: '#^Cannot call method accountingStoreId\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/product/ProductCrudService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCategory\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductCategory\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductFieldConfig\:\:\$enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductFieldConfig\:\:\$field_key\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductFieldConfig\:\:\$field_label_en\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ProductFieldConfig\:\:\$field_label_zh\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Unit\:\:\$unit_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Unit\:\:\$unit_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/ProductTransferService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Supplier\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/product/SupplierService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/DealerReplenishmentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name_zh\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/DealerReplenishmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/DealerReplenishmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesStore\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/DealerReplenishmentService.php
+
+		-
+			message: '#^Call to an undefined static method support\\Db\:\:query\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 3
+			path: app/merchant/service/sales/DealerReplenishmentService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/sales/DealerReplenishmentService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$delivery_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderDetailService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderDetailService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$order_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderDetailService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 7
+			path: app/merchant/service/sales/SalesOrderDetailService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderDetailService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrderFollowLog\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderDetailService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\sales\\SalesOrderDetailService\:\:salesOrder\(\) should return app\\merchant\\model\\SalesOrder but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/sales/SalesOrderDetailService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderFlowPageService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 9
+			path: app/merchant/service/sales/SalesOrderFlowPageService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$shipping_status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderFlowPageService.php
+
+		-
+			message: '#^Method app\\merchant\\service\\sales\\SalesOrderFlowPageService\:\:salesOrder\(\) should return app\\merchant\\model\\SalesOrder but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/merchant/service/sales/SalesOrderFlowPageService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Payable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 8
+			path: app/merchant/service/sales/SalesOrderPaymentMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\PayablePayment\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderPaymentPayloadService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictItem\:\:\$item_label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictItem\:\:\$item_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Payable\:\:\$source_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Payable\:\:\$source_type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$currency_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$delivery_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$owner_user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$payment_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ServiceProvider\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SettlementAccount\:\:\$account_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SettlementAccount\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderPaymentSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Receivable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/merchant/service/sales/SalesOrderReceiptMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ReceivablePayment\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceiptMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/merchant/service/sales/SalesOrderReceiptMutationService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$sales_no\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderReceiptPayloadService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/sales/SalesOrderReceiptSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictItem\:\:\$item_label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceiptSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\DictItem\:\:\$item_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceiptSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Receivable\:\:\$source_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceiptSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SettlementAccount\:\:\$account_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceiptSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SettlementAccount\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceiptSupport.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Receivable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceivableSyncService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/sales/SalesOrderReceivableSyncService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/merchant/service/shipping/ShippingInteractionService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrderItem\:\:\$sales_order_item_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/shipping/ShippingOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/merchant/service/shipping/ShippingOrderFormService.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/merchant/service/shipping/ShippingOrderFormService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\ShippingOrder\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/shipping/ShippingOrderTemplateExportService.php
+
+		-
+			message: '#^Call to static method query\(\) on an unknown class app\\merchant\\model\\Permission\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/merchant/service/system/DataScopeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/merchant/service/system/LegacyRolePermissionMatrixService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformOperationLog\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/controller/api/OperationLogController.php
+
+		-
+			message: '#^Method app\\platform\\model\\PlatformAdmin\:\:findActiveByUsername\(\) should return app\\platform\\model\\PlatformAdmin\|null but returns stdClass\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/platform/model/PlatformAdmin.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformRole\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/model/PlatformRole.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformRole\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/model/PlatformRole.php
+
+		-
+			message: '#^Method app\\platform\\model\\PlatformToken\:\:findActiveAccessToken\(\) should return app\\platform\\model\\PlatformToken\|null but returns stdClass\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/platform/model/PlatformToken.php
+
+		-
+			message: '#^Method app\\platform\\model\\PlatformToken\:\:findActiveRefreshToken\(\) should return app\\platform\\model\\PlatformToken\|null but returns stdClass\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/platform/model/PlatformToken.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/DashboardService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/DashboardService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/DashboardService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/PackageService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$duration_days\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/PackageService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/platform/service/PackageService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$is_trial\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/PackageService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/PackageService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/PackageService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$is_super\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$last_login_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$password\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformToken\:\:\$admin_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformToken\:\:\$revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/PlatformAuthService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformSetting\:\:\$key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/SettingService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$data_scope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantDefaultRoleService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$deleted_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantDefaultRoleService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/platform/service/TenantDefaultRoleService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantDefaultRoleService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantDefaultRoleService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantDefaultRoleService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\Role\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantDefaultRoleService.php
+
+		-
+			message: '#^Access to an undefined property app\\merchant\\model\\User\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Package\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 13
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$package\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$package_expired_at\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$package_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$package_started_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$trial_ended_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\Tenant\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/platform/service/TenantService.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/support/PlatformCurrentContext.php
+
+		-
+			message: '#^Access to an undefined property app\\platform\\model\\PlatformAdmin\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/platform/support/PlatformCurrentContext.php
+
+		-
+			message: '#^Method Vtiful\\Kernel\\Excel\:\:header\(\) invoked with 2 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: app/service/ExcelService.php

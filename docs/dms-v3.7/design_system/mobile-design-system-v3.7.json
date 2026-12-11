@@ -1,0 +1,70 @@
+{
+  "name": "Quxu Apple-inspired H5",
+  "version": "3.7",
+  "scope": "H5 staff/dealer only",
+  "reference": "https://github.com/dickwu/apple-design-skill",
+  "light": {
+    "canvas": "#f2f2f7",
+    "surface": "#ffffff",
+    "raised": "#f7f7fa",
+    "text": "#1d1d1f",
+    "muted": "#5e5e66",
+    "line": "#d7d7df",
+    "action": "#005bbb",
+    "actionText": "#ffffff",
+    "soft": "#e8f1fd",
+    "success": "#176c3a",
+    "warning": "#85510a",
+    "danger": "#b42332"
+  },
+  "dark": {
+    "canvas": "#101012",
+    "surface": "#1c1c1e",
+    "raised": "#29292d",
+    "text": "#f5f5f7",
+    "muted": "#c3c3ca",
+    "line": "#45454b",
+    "action": "#8bc0ff",
+    "actionText": "#101012",
+    "soft": "#26384e",
+    "success": "#8bdb9f",
+    "warning": "#ffd08a",
+    "danger": "#ffadb5"
+  },
+  "type": {
+    "font": "system stack with CJK fallback",
+    "bodyPx": 17,
+    "controlPx": 16,
+    "pageTitlePx": 30,
+    "amount": "tabular-nums"
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48
+  ],
+  "radiusPx": {
+    "card": 16,
+    "control": 12
+  },
+  "touchTargetPx": 44,
+  "motionMs": 180,
+  "reducedMotion": true,
+  "legacyCompactStepperPx": [
+    32,
+    40
+  ],
+  "contrastRatios": {
+    "lightTextOnSurface": 16.83,
+    "lightMutedOnSurface": 6.42,
+    "lightActionLabel": 6.53,
+    "darkTextOnSurface": 15.63,
+    "darkMutedOnSurface": 9.71,
+    "darkActionLabel": 10.03
+  },
+  "notes": "Tokens are measured; not a whole-app accessibility certification."
+}

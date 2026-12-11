@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+use support\Db;
+use Tests\Harness\DealerCheckoutLawTest;
+
+$command = $argv;
+$argv = [$command[0], 'http', getenv('HARNESS_RUN_ID')];
+require '/harness/probe.php';
+
+switch ($command[1]) {
+    case 'seed':
+        $fixture = DealerCheckoutLawTest::fixture();
+        Db::table('products')->where(['tenant_id' => $fixture['tenant'], 'id' => $fixture['product']])
+            ->update(['name_zh' => '验收订货样品']);
+        $fixture['address'] = Db::table('dealer_addresses')->insertGetId([
+            'tenant_id' => $fixture['tenant'], 'customer_id' => $fixture['customer'],
+            'recipient' => '测试收货人', 'phone' => '13800000000', 'address' => '浙江省杭州市西湖区测试路 1 号',
+        ]);
+        Db::table('dealer_carts')->insert([
+            'tenant_id' => $fixture['tenant'], 'store_id' => 0,
+            'dealer_user_id' => Db::table('dealer_users')->where('username', $fixture['owner'])->value('id'),
+            'items' => json_encode([$fixture['product'] => 3], JSON_THROW_ON_ERROR),
+        ]);
+        echo json_encode($fixture, JSON_THROW_ON_ERROR), PHP_EOL;
+        break;
+    case 'reprice':
+        Db::table('products')->where(['tenant_id' => (int)$command[2], 'id' => (int)$command[3]])
+            ->update(['dealer_standard_price' => '8.50']);
+        break;
+    case 'orders':
+        $orders = Db::table('sales_orders')->where(['tenant_id' => (int)$command[2], 'customer_id' => (int)$command[3]])
+            ->get(['id', 'final_amount', 'remark', 'dealer_order_snapshot']);
+        echo json_encode($orders, JSON_THROW_ON_ERROR), PHP_EOL;
+        break;
+    default:
+        throw new RuntimeException('Unknown checkout fixture action.');
+}

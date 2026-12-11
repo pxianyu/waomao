@@ -1,0 +1,12 @@
+parameters:
+    customRulesetUsed: true
+    phpVersion: 80300
+
+services:
+    -
+        class: Harness\Rules\NoRequestExit
+        arguments:
+            directories:
+                - %currentWorkingDirectory%/tests/Rules/fixtures/request
+        tags:
+            - phpstan.rules.rule

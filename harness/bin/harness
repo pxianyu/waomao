@@ -1,0 +1,159 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Harness\Verification\FeatureCatalog;
+use Harness\Verification\ProcessRunner;
+use Harness\Verification\Verification;
+
+$root = str_replace('\\', '/', dirname(__DIR__, 2));
+try {
+    $project = json_decode(file_get_contents($root . '/harness/project.json'), true, flags: JSON_THROW_ON_ERROR);
+    $backend = realpath($root . '/' . $project['backend']['root']);
+    if ($backend === false || !str_starts_with(str_replace('\\', '/', $backend) . '/', $root . '/')) {
+        throw new RuntimeException('Invalid backend path.');
+    }
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+    exit(2);
+}
+$autoload = $backend . '/vendor/autoload.php';
+if (!is_file($autoload)) {
+    fwrite(STDERR, "Backend Composer dependencies are missing.\n");
+    exit(2);
+}
+require $autoload;
+
+try {
+    $registry = json_decode(file_get_contents($root . '/harness/checks.json'), true, flags: JSON_THROW_ON_ERROR);
+    if ($project['schemaVersion'] !== 1 || $registry['schemaVersion'] !== 1) {
+        throw new RuntimeException('Unsupported harness configuration version.');
+    }
+    $runner = new ProcessRunner();
+    $command = $argv[1] ?? '';
+    if (in_array($command, ['catalog', 'spec:validate', 'replay'], true)) {
+        $catalog = FeatureCatalog::load($root, $project['featureMaps']);
+        if ($command === 'catalog' && count($argv) === 2) {
+            echo json_encode($catalog, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), PHP_EOL;
+            exit(0);
+        }
+        if ($command === 'spec:validate' && count($argv) === 2) {
+            $evidence = $root . '/.harness-artifacts/spec-' . bin2hex(random_bytes(6));
+            mkdir($evidence, 0700, true);
+            $discovery = $evidence . '/tests.xml';
+            $arguments = array_map(static fn (string $argument): string => $argument === '{discovery}' ? $discovery : $argument,
+                $project['testEnvironment']['lawDiscoveryArgv']);
+            $result = $runner->run([PHP_BINARY, ...$arguments], $backend, 30, $evidence . '/discovery.log');
+            if ($result['exitCode'] !== 0 || !is_file($discovery)) {
+                throw new RuntimeException('Law test discovery failed: ' . $evidence);
+            }
+            $xml = simplexml_load_file($discovery, options: LIBXML_NONET);
+            if ($xml === false) {
+                throw new RuntimeException('Invalid Law test discovery XML: ' . $evidence);
+            }
+            $discovered = [];
+            foreach ($xml->xpath('//testCaseMethod') as $method) {
+                $discovered[] = (string)$method['id'];
+            }
+            $mapped = array_column($catalog['checks'], 'test');
+            if ($mapped === [] || array_diff($mapped, $discovered) || count($mapped) !== count(array_unique($mapped))) {
+                throw new RuntimeException('Law test discovery and registration differ: ' . $evidence);
+            }
+            if (array_diff($discovered, $mapped)) {
+                throw new RuntimeException('An executable Law test is absent from the feature map: ' . $evidence);
+            }
+            $drafts = array_keys(array_filter($catalog['laws'], static fn (array $law): bool => $law['status'] === 'draft'));
+            echo json_encode(['discovered' => count($mapped), 'pendingApproval' => $drafts, 'evidence' => $evidence], JSON_THROW_ON_ERROR), PHP_EOL;
+            exit($drafts === [] ? 0 : 3);
+        }
+        if ($command === 'replay' && count($argv) === 3 && str_starts_with($argv[2], '--case=')) {
+            $case = substr($argv[2], strlen('--case='));
+            $runId = getenv('HARNESS_RUN_ID');
+            if (!isset($catalog['cases'][$case]) || $runId === false || !preg_match('/^[a-z0-9][a-z0-9-]{5,31}$/D', $runId)) {
+                throw new RuntimeException('Replay requires a registered case and a valid running HARNESS_RUN_ID.');
+            }
+            $evidence = $root . '/.harness-artifacts/' . $runId;
+            if (!is_dir($evidence)) {
+                mkdir($evidence, 0700, true);
+            }
+            $log = $evidence . '/replay-' . $case . '-' . bin2hex(random_bytes(4)) . '.log';
+            $arguments = array_map(static fn (string $argument): string => str_replace('{runId}', $runId, $argument),
+                $project['testEnvironment']['lawsArgv']);
+            $method = $catalog['cases'][$case];
+            $result = $runner->run([...$arguments, '-LawTest', $method], $root, 120, $log);
+            echo file_get_contents($log);
+            if ($result['exitCode'] !== 0) {
+                exit($result['exitCode'] ?? 2);
+            }
+            $junit = simplexml_load_file($evidence . '/' . $method . '.xml', options: LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+            $tests = $junit === false ? [] : $junit->xpath('//testcase');
+            if (count($tests) !== 1 || (string)$tests[0]['name'] !== $method || (int)$tests[0]['assertions'] < 1
+                || isset($tests[0]->failure) || isset($tests[0]->error) || isset($tests[0]->skipped)) {
+                throw new RuntimeException('Replay did not execute the registered case: ' . $case);
+            }
+            exit(0);
+        }
+        throw new RuntimeException('Usage: php harness/bin/harness catalog | spec:validate | replay --case=<id>');
+    }
+    if (array_slice($argv, 1) === ['doctor']) {
+        $run = sys_get_temp_dir() . '/harness-doctor-' . bin2hex(random_bytes(8));
+        mkdir($run, 0700);
+        $probes = [
+            'php' => [PHP_BINARY, '-v'],
+            'node' => ['node', '--version'],
+            'pnpm' => ['pnpm', '--version'],
+            'docker.compose' => ['docker', 'compose', 'version'],
+            'docker.engine' => $project['testEnvironment']['engineArgv'],
+        ];
+        $results = [];
+        $runId = getenv('HARNESS_RUN_ID');
+        if ($runId !== false && preg_match('/^[a-z0-9][a-z0-9-]{5,31}$/D', $runId)) {
+            $probes['isolated.runtime'] = array_map(static fn (string $argument): string =>
+                str_replace('{runId}', $runId, $argument), $project['testEnvironment']['probeArgv']);
+        }
+        foreach ($probes as $id => $command) {
+            $log = $run . '/' . $id . '.log';
+            $result = $runner->run($command, $root, 15, $log);
+            $results[$id] = $result['exitCode'] === 0
+                && ($id !== 'docker.engine' || trim(file_get_contents($log)) === 'linux');
+        }
+        $results['php.target'] = str_starts_with(PHP_VERSION, $project['backend']['php'] . '.');
+        $results['composer.lock'] = is_file($backend . '/composer.lock');
+        if ($results['composer.lock']) {
+            $lock = json_decode(file_get_contents($backend . '/composer.lock'), true, flags: JSON_THROW_ON_ERROR);
+            $packages = array_merge($lock['packages'], $lock['packages-dev']);
+            $results['composer.lock'] = $packages !== [];
+            foreach ($packages as $package) {
+                $name = $package['name'];
+                $reference = $package['source']['reference'] ?? $package['dist']['reference'] ?? null;
+                if (!\Composer\InstalledVersions::isInstalled($name)
+                    || \Composer\InstalledVersions::getPrettyVersion($name) !== $package['version']
+                    || \Composer\InstalledVersions::getReference($name) !== $reference) {
+                    $results['composer.lock'] = false;
+                    file_put_contents($run . '/composer.lock.log', $name . PHP_EOL, FILE_APPEND);
+                }
+            }
+        }
+        foreach ($project['frontends'] as $frontend) {
+            $directory = $root . '/' . $frontend['root'];
+            $lockfile = $directory . '/pnpm-lock.yaml';
+            $installedLockfile = $directory . '/node_modules/.pnpm/lock.yaml';
+            $results[$frontend['id'] . '.lock'] = is_file($lockfile) && is_file($installedLockfile)
+                && hash_file('sha256', $lockfile) === hash_file('sha256', $installedLockfile);
+        }
+        foreach ($project['testEnvironment']['requiredFiles'] as $path) {
+            $results['file:' . $path] = is_file($root . '/' . $path);
+        }
+        $results += ['isolated.runtime' => false];
+        echo json_encode(['checks' => $results, 'logs' => $run], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
+        exit(in_array(false, $results, true) ? 2 : 0);
+    }
+    if (in_array($command, ['verify', 'gate', 'correct:validate'], true)) {
+        exit(Verification::execute($root, $project, $registry, $runner, $argv));
+    }
+    throw new RuntimeException('Usage: php harness/bin/harness doctor | catalog | spec:validate | replay --case=<id> | correct:validate | verify | gate');
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+    exit(2);
+}

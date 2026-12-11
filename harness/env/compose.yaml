@@ -1,0 +1,52 @@
+services:
+  mysql:
+    image: mysql:5.7.44
+    environment:
+      MYSQL_DATABASE: waimao_harness_testing
+      MYSQL_USER: harness
+      MYSQL_PASSWORD: harness-local-test
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci"]
+    healthcheck:
+      test: ["CMD", "mysql", "--host=127.0.0.1", "-uharness", "-pharness-local-test", "-Dwaimao_harness_testing", "-e", "SELECT 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [isolated]
+  redis:
+    image: redis:7.2.16-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    networks: [isolated]
+  webman:
+    build:
+      context: ../..
+      dockerfile: harness/env/backend.Dockerfile
+    # The application has separate Redis configs that currently use loopback.
+    network_mode: service:redis
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment:
+      APP_ENV: testing
+      HARNESS_RUN_ID: ${HARNESS_RUN_ID:?Run ID is required}
+      DB_HOST: mysql
+      DB_DATABASE: waimao_harness_testing
+      DB_USERNAME: harness
+      DB_PASSWORD: harness-local-test
+      REDIS_HOST: 127.0.0.1
+      REDIS_DATABASE: '15'
+      TEST_HTTP_PORT: '18787'
+    command: ["sh", "-ec", "php /harness/probe.php && php webman waimao:migrate && exec php start.php start"]
+    healthcheck:
+      test: ["CMD", "php", "/harness/probe.php", "http"]
+      interval: 2s
+      timeout: 5s
+      retries: 45
+networks:
+  isolated:
+    internal: true

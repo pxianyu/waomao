@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "projectId": "waimao",
+  "backend": {
+    "root": "backend",
+    "orm": "eloquent",
+    "php": "8.3",
+    "tenantColumn": "tenant_id",
+    "workerMode": {
+      "config": "backend/config/process.php",
+      "controllerReuse": false,
+      "eventLoop": "workerman-default",
+      "testWorkers": 1
+    }
+  },
+  "frontends": [
+    {"id": "pc", "root": "web/art-design-pro", "packageManager": "pnpm"},
+    {"id": "h5", "root": "web/h5", "packageManager": "pnpm"}
+  ],
+  "featureMaps": ["harness/feature-map/dealer.checkout.json"],
+  "testEnvironment": {
+    "mode": "isolated-compose",
+    "apiBaseURL": "http://127.0.0.1:18787",
+    "apiReachability": "webman-container",
+    "command": ["pwsh", "-NoProfile", "-File", "harness/env/run.ps1", "-Action", "{action}", "-RunId", "{runId}"],
+    "engineArgv": ["pwsh", "-NoProfile", "-File", "harness/env/run.ps1", "-Action", "engine"],
+    "probeArgv": ["pwsh", "-NoProfile", "-File", "harness/env/run.ps1", "-Action", "probe", "-RunId", "{runId}"],
+    "lawsArgv": ["pwsh", "-NoProfile", "-File", "harness/env/run.ps1", "-Action", "laws", "-RunId", "{runId}"],
+    "lawDiscoveryArgv": ["vendor/bin/phpunit", "--no-configuration", "--bootstrap", "tests/bootstrap.php", "--list-tests-xml", "{discovery}", "tests/Harness", "tests/Integration/WarehouseStockConcurrencyTest.php"],
+    "requiredFiles": [
+      "backend/vendor/bin/phpstan",
+      "backend/vendor/bin/phpunit",
+      "backend/phpunit.xml",
+      "backend/phpstan.neon",
+      "backend/phpstan-harness.neon",
+      "backend/app/command/WaimaoMigrate.php",
+      "harness/env/compose.yaml",
+      "harness/env/backend.Dockerfile",
+      "harness/env/backend.Dockerfile.dockerignore",
+      "harness/env/probe.php"
+    ],
+    "requiresDatabase": true,
+    "requiresRedis": true
+  },
+  "criticalModules": ["auth", "dealer-order", "inventory", "finance"],
+  "profiles": ["fast", "pr", "release"]
+}

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "AUTH-001",
+      "title": "经销商子账号只可在获得订货权限的渠道提交订单",
+      "status": "approved",
+      "severity": "critical",
+      "module": "auth",
+      "scope": "厂家直营结算，自主订货，主账号和仅有商品目录权限的子账号",
+      "preconditions": ["经销商已启用，渠道可用，两个账号各自持有有效会话"],
+      "invariants": ["仅有目录权限的子账号提交返回业务码 403，订单零新增", "主账号使用同一份有效试算可以提交"],
+      "counterexamples": ["catalog-only"],
+      "checks": ["dealer.checkout.access"],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "ORDER-001",
+      "title": "经销商重试同一请求只提交一张订货单",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer-order",
+      "scope": "同租户、客户、渠道和提交账号，已有订单记录可查且账号仍有订货权",
+      "preconditions": ["请求通过提交校验，首次请求已成功提交"],
+      "invariants": ["相同请求编号和内容取得原订单 ID，订单和商品行各只有一条", "同编号改备注返回业务码 409"],
+      "counterexamples": ["duplicate-submit"],
+      "checks": ["dealer.checkout.idempotency"],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "PRICE-001",
+      "title": "下单沿用有效试算，历史成交金额按原快照保留",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer-order",
+      "scope": "厂家直营、基本单位数量、无税费优惠的标准价订货",
+      "preconditions": ["以 7.25 元订货三件后，商品标准价改为 8.50 元"],
+      "invariants": ["旧试算用于新请求时返回业务码 409，未新增订单", "重新试算后新单金额 25.50 元，旧单和快照金额仍为 21.75 元", "建议零售价不进入成交金额"],
+      "counterexamples": ["stale-preview"],
+      "checks": ["dealer.checkout.snapshot"],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "STOCK-001",
+      "title": "共享仓的预占检查只互斥同仓同商品",
+      "status": "approved",
+      "severity": "critical",
+      "module": "inventory",
+      "scope": "共享仓履约服务使用的仓库商品锁、两个独立 MySQL 会话",
+      "preconditions": ["同仓两个商品均有库存，两个会话各自开启事务"],
+      "invariants": ["另一商品仍可完成预占", "同商品并发写入必须等待", "前一事务提交后库存检查读取到最新预占量"],
+      "counterexamples": ["warehouse-stock-contention"],
+      "checks": ["dealer.checkout.stock-concurrency"],
+      "owner": "project-maintainer"
+    }
+  ]
+}

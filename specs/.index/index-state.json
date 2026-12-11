@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "updated": "2026-04-04T07:54:03Z",
+  "directories": [
+    {
+      "path": "./specs",
+      "specsCount": 2,
+      "isDefault": true
+    }
+  ],
+  "specs": [
+    {
+      "name": "admin-page-parity",
+      "path": "./specs/admin-page-parity",
+      "phase": "execution",
+      "taskIndex": 17,
+      "totalTasks": 30
+    },
+    {
+      "name": "admin-page-parity-r5",
+      "path": "./specs/admin-page-parity-r5",
+      "phase": "execution",
+      "taskIndex": 39,
+      "totalTasks": 90
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+[
+  {
+    "page": "catalog32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/customer-catalog.html",
+    "errors": []
+  },
+  {
+    "page": "tiers32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/tier-pricing.html",
+    "errors": []
+  },
+  {
+    "page": "rfq32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/rfq.html",
+    "errors": []
+  },
+  {
+    "page": "digital32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/digital-catalog.html",
+    "errors": []
+  },
+  {
+    "page": "trade32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/trade-profile.html",
+    "errors": []
+  },
+  {
+    "page": "credit32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/credit.html",
+    "errors": []
+  },
+  {
+    "page": "docs32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/trade-documents.html",
+    "errors": []
+  },
+  {
+    "page": "import32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/order-import.html",
+    "errors": []
+  },
+  {
+    "page": "visit32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/visits.html",
+    "errors": []
+  },
+  {
+    "page": "attrs32",
+    "shown": true,
+    "width": 1144,
+    "scroll": 1144,
+    "path": "pages/pc/product-attributes.html",
+    "errors": []
+  },
+  {
+    "page": "srfq32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/staff/rfq.html",
+    "errors": []
+  },
+  {
+    "page": "sdigital32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/staff/digital-catalog.html",
+    "errors": []
+  },
+  {
+    "page": "simport32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/staff/order-import.html",
+    "errors": []
+  },
+  {
+    "page": "svisit32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/staff/visits.html",
+    "errors": []
+  },
+  {
+    "page": "sdocs32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/staff/trade-documents.html",
+    "errors": []
+  },
+  {
+    "page": "drfq32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/dealer/rfq.html",
+    "errors": []
+  },
+  {
+    "page": "dquick32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/dealer/quick-order.html",
+    "errors": []
+  },
+  {
+    "page": "dlists32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/dealer/purchase-lists.html",
+    "errors": []
+  },
+  {
+    "page": "ddigital32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/dealer/digital-catalog.html",
+    "errors": []
+  },
+  {
+    "page": "ddocs32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/dealer/trade-documents.html",
+    "errors": []
+  },
+  {
+    "page": "dtrade32",
+    "shown": true,
+    "width": 393,
+    "scroll": 393,
+    "path": "pages/dealer/trade-profile.html",
+    "errors": []
+  },
+  {
+    "page": "drfq32",
+    "shown": true,
+    "width": 1360,
+    "scroll": 1360,
+    "path": "pages/dealer-pc/rfq.html",
+    "errors": []
+  },
+  {
+    "page": "dquick32",
+    "shown": true,
+    "width": 1360,
+    "scroll": 1360,
+    "path": "pages/dealer-pc/quick-order.html",
+    "errors": []
+  },
+  {
+    "page": "dlists32",
+    "shown": true,
+    "width": 1360,
+    "scroll": 1360,
+    "path": "pages/dealer-pc/purchase-lists.html",
+    "errors": []
+  },
+  {
+    "page": "ddigital32",
+    "shown": true,
+    "width": 1360,
+    "scroll": 1360,
+    "path": "pages/dealer-pc/digital-catalog.html",
+    "errors": []
+  },
+  {
+    "page": "ddocs32",
+    "shown": true,
+    "width": 1360,
+    "scroll": 1360,
+    "path": "pages/dealer-pc/trade-documents.html",
+    "errors": []
+  },
+  {
+    "page": "dtrade32",
+    "shown": true,
+    "width": 1360,
+    "scroll": 1360,
+    "path": "pages/dealer-pc/trade-profile.html",
+    "errors": []
+  }
+]

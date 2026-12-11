@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>商品目录</title>
+  <style>
+    body { margin: 0; padding: 20px; background: #edf4fb; color: #172a43; font: 15px/1.6 system-ui, sans-serif; }
+    main { max-width: 58rem; margin: auto; }
+    header, article { padding: 18px; background: white; border: 1px solid #dce3ed; border-radius: 12px; overflow-wrap: anywhere; }
+    h1, h2 { margin: 0; line-height: 1.35; }
+    h2 { font-size: 17px; }
+    #products { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 16px; }
+    img { width: 100%; height: 150px; object-fit: contain; }
+    p { margin: 5px 0; }
+    .price { color: #174479; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="message" role="status">正在读取目录</p>
+    <header id="heading" hidden>
+      <p id="company"></p>
+      <h1 id="name">商品目录</h1>
+      <p id="validity"></p>
+    </header>
+    <section id="products" aria-label="商品"></section>
+  </main>
+  <script>
+    const message = document.getElementById('message')
+    const products = document.getElementById('products')
+    function append(parent, tag, content, className = '') {
+      const element = document.createElement(tag)
+      element.textContent = content
+      element.className = className
+      parent.append(element)
+    }
+    function formatPrice(amount) {
+      const [whole, fraction = ''] = amount.split('.')
+      return whole + '.' + fraction.replace(/0+$/, '').padEnd(2, '0')
+    }
+    async function loadCatalog() {
+      const response = await fetch('/api/dealer/digital-catalogs/shared', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ share: location.hash.slice(1) })
+      })
+      const result = await response.json()
+      if (result.code !== 0) {
+        message.textContent = result.msg
+        return
+      }
+      const catalog = result.data
+      document.getElementById('company').textContent = catalog.company
+      document.getElementById('name').textContent = catalog.name
+      document.getElementById('validity').textContent = catalog.valid_until ? '有效期至 ' + catalog.valid_until : '长期有效'
+      document.getElementById('heading').hidden = false
+      message.hidden = true
+      if (catalog.products.length === 0) append(products, 'p', '暂无可展示商品')
+      for (const item of catalog.products) {
+        const card = document.createElement('article')
+        if (catalog.show_image && item.pic_url) {
+          const image = document.createElement('img')
+          image.src = item.pic_url
+          image.alt = item.name_zh
+          image.loading = 'lazy'
+          card.append(image)
+        }
+        append(card, 'h2', item.name_zh)
+        append(card, 'p', [item.sku_no, item.spec_zh, item.unit_name].filter(Boolean).join(' · '))
+        if (item.dealer_standard_price !== null) append(card, 'p', item.currency_code + ' ' + formatPrice(item.dealer_standard_price) + ' / ' + item.unit_name, 'price')
+        for (const tier of item.quantity_tiers) {
+          const range = tier.max_quantity === null ? tier.min_quantity + '+' : tier.min_quantity + '–' + tier.max_quantity
+          append(card, 'p', range + ' · ' + formatPrice(tier.price))
+        }
+        products.append(card)
+      }
+    }
+    loadCatalog().catch(() => { message.textContent = '读取目录失败，请稍后重试' })
+  </script>
+</body>
+</html>

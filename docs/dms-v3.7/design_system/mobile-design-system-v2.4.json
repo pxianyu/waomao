@@ -1,0 +1,49 @@
+{
+  "version": "2.4",
+  "scope": "H5 only",
+  "palette": {
+    "canvas": "#F2F5FA",
+    "surface": "#FFFFFF",
+    "ink": "#18243C",
+    "secondary": "#56647A",
+    "primary": "#3159D9",
+    "performance": "#142951",
+    "wallet": "#233E78",
+    "softBlue": "#E9EFFF",
+    "softMint": "#E5F5EF",
+    "softAmber": "#FFF0DC",
+    "line": "#E4E9F2"
+  },
+  "radius": {
+    "hero": 24,
+    "panel": 20,
+    "control": 12
+  },
+  "type": {
+    "pageTitle": 25,
+    "section": 17,
+    "body": 14,
+    "money": 32,
+    "helper": 12
+  },
+  "layout": {
+    "baseViewport": [
+      393,
+      852
+    ],
+    "testedWidths": [
+      320,
+      375,
+      393,
+      430
+    ],
+    "contentPadding": 16,
+    "groupGap": 16,
+    "tabHeight": 76
+  },
+  "implementation": {
+    "desktop": "unchanged V2.3",
+    "mobileCss": "assets/mobile24.css",
+    "mobileJs": "assets/mobile24.js"
+  }
+}

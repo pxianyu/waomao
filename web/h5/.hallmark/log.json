@@ -1,0 +1,14 @@
+[
+ {
+  "mode": "redesign",
+  "shape": "app screen",
+  "scope": "app",
+  "imagery": "商品主档图片",
+  "theme": "coral",
+  "signature": "商品采购价、建议零售价与订货数量同组，确认页固定显示订单合计",
+  "photos": [],
+  "prompt": "经销商 H5 订货界面",
+  "depth": "restyle",
+  "date": "2026-11-29"
+ }
+]

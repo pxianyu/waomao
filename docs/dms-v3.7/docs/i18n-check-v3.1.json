@@ -1,0 +1,92 @@
+[
+  {
+    "file": "pages/platform/home.html",
+    "pass": true,
+    "errors": [],
+    "text": "渠序 DMS\nDemo environment · Local data\n Reset\nPlatform operations\nSaaS Platform Administrator\nSeparate identity · Not a merchant employee\nPlatform management\nPlatform dashboard\nMerchants / tenants\nSubscription plans\nPlatform audit log\nPlatform dashboard\nSaaS Platform Administrator · Platform operations\nAdministrator · 陈管理员\nSales rep · 张晨\nStore manager · 王峰\nStore manager · 城南负责人\nSales rep · 李悦\nWarehouse dispatcher · 仓管小赵\nFinance · 财务小周\nAuto / 默认\n简体中文\nEnglish\nLanguage settings\nPersonal language preference\nAuto / 默认\n简体中文\nEnglish\nPlatform default language\nAuto / 默认\n简体中文\nEnglish\nCurrent language\nEnglish\n\nApplies immediately without signing in again.\n\nChanges the interface only, not prices, currency, status or historical records.\n\nUntranslated content is shown in the source language.\n\nPlatform dashboard\n\nSaaS 运营视角 · 不读取商户订单、Stock、账款或员工薪酬\n\nTotal tenants\n3\nPlatform customers\nActive tenants\n2\nService status\nPlan Quantity\n3\nService settings\nAudit records\n1\nPlatform Actions\nRecent merchants\nTenant\tContact\tPlan\tStatus\n华北优品\t陈管理员\tProfessional\tEnabled\n西北联盛商贸\t刘管理员\tBasic\tEnabled\n远山食品\t赵管理员\tTrial\tDisable",
+    "missing": 17,
+    "settings": true,
+    "defaults": 1,
+    "overflow": null
+  },
+  {
+    "file": "pages/pc/settings.html",
+    "pass": true,
+    "errors": [],
+    "text": "渠序 DMS\nDemo environment · Local data\n Reset\nCurrent role\nAdministrator\n华北优品 · Demo tenant\nOverview\nBusiness dashboard\nTasks\nChannels and customers\nDealers\nStores / channels\nCustomer follow-ups\nProducts and pricing\nProducts\nCategories\nBrands\nSpecification templates\nDealer pricing\nTransactions\nQuotes\nQuote templates\nSales orders\nAfter-sales\nPurchasing and inventory\nStore replenishment\nInventory\nShipping / dispatch\nWarehouses\nFinance\nReceivables and accounts\nPayment receipts\nStore payables\nPerformance and payroll\nBusiness analytics\nEmployees\nCommission details\nMonthly payroll summary\nAdministration\nStaff accounts\nDepartments\nRole permissions\nData access\nCustomer sources\nCustomer types\nCustomer tiers\nPayment terms\nBusiness settings\nAudit log\nMarketing and automation\nPromotions\nDealer rebates\nOrder entry assistant\nMy account\nMy income\nBusiness management\nBusiness settings\nSaaS Platform Administrator · Platform operations\nAdministrator · 陈管理员\nSales rep · 张晨\nStore manager · 王峰\nStore manager · 城南负责人\nSales rep · 李悦\nWarehouse dispatcher · 仓管小赵\nFinance · 财务小周\n 陈管理员\nDealer portal ↗\nAuto / 默认\n简体中文\nEnglish\nLanguage settings\nPersonal language preference\nAuto / 默认\n简体中文\nEnglish\nMerchant default lan",
+    "missing": 35,
+    "settings": true,
+    "defaults": 1,
+    "overflow": null
+  },
+  {
+    "file": "pages/pc/orders.html",
+    "pass": true,
+    "errors": [],
+    "text": "渠序 DMS\nDemo environment · Local data\n Reset\nCurrent role\nAdministrator\n华北优品 · Demo tenant\nOverview\nBusiness dashboard\nTasks\nChannels and customers\nDealers\nStores / channels\nCustomer follow-ups\nProducts and pricing\nProducts\nCategories\nBrands\nSpecification templates\nDealer pricing\nTransactions\nQuotes\nQuote templates\nSales orders\nAfter-sales\nPurchasing and inventory\nStore replenishment\nInventory\nShipping / dispatch\nWarehouses\nFinance\nReceivables and accounts\nPayment receipts\nStore payables\nPerformance and payroll\nBusiness analytics\nEmployees\nCommission details\nMonthly payroll summary\nAdministration\nStaff accounts\nDepartments\nRole permissions\nData access\nCustomer sources\nCustomer types\nCustomer tiers\nPayment terms\nBusiness settings\nAudit log\nMarketing and automation\nPromotions\nDealer rebates\nOrder entry assistant\nMy account\nMy income\nBusiness management\nSales orders\nSaaS Platform Administrator · Platform operations\nAdministrator · 陈管理员\nSales rep · 张晨\nStore manager · 王峰\nStore manager · 城南负责人\nSales rep · 李悦\nWarehouse dispatcher · 仓管小赵\nFinance · 财务小周\n 陈管理员\nDealer portal ↗\nAuto / 默认\n简体中文\nEnglish\nSales orders\n\nManage self-service orders, assisted orders and converted quotes.\n\n＋ Create order",
+    "missing": 21,
+    "settings": false,
+    "defaults": 0,
+    "overflow": null
+  },
+  {
+    "file": "pages/staff/settings.html",
+    "pass": true,
+    "errors": [],
+    "text": "Settings\nAuto / 默认\n简体中文\nEnglish\nLanguage settings\nPersonal language preference\nAuto / 默认\n简体中文\nEnglish\nCurrent language\nEnglish\n\nApplies immediately without signing in again.\n\nChanges the interface only, not prices, currency, status or historical records.\n\nUntranslated content is shown in the source language.\n\nNotification preferences\nOrders and delivery dates\nShipping and receipt\nBalance reminders\nDemo preferences are stored locally; push notifications are not connected.\nSwitch demo account\nInternal staff\nAdministrator · 陈管理员\nSales rep · 张晨\nStore manager · 王峰\nStore manager · 城南负责人\nSales rep · 李悦\nWarehouse dispatcher · 仓管小赵\nFinance · 财务小周\nAccount security\n\nPassword changes, sign-out and session management require production authentication. Do not enter real passwords in this prototype.\n\nAbout\nProduct\n渠序 DMS\nVersion\nV2.3\nRuntime mode\nOffline prototype",
+    "missing": 8,
+    "settings": true,
+    "defaults": 0,
+    "overflow": 0
+  },
+  {
+    "file": "pages/staff/profile.html",
+    "pass": true,
+    "errors": [],
+    "text": "Account\nAuto / 默认\n简体中文\nEnglish\n张\n张晨\n华北优品 / Sales department\nSales rep\nSales department\nCompany employee\nEstimated monthly income\n¥4,500.00\nIncome details\nBase salary\n¥4,500.00\nNet commission\n¥0.00\nMy work\nMy performance\nMy commissions\nTasks\nQuote history\nBusiness services\nMy dealers\nCustomer follow-ups\nAfter-sales\nOrganization and settings\nProfile\nSales department · Direct supply\nMy permissions\nView roles and data scope\nSettings\nNotifications and demo account\n渠序 · Orders and business\nWorkspace\nCustomer\n＋\nOrder for customer\nOrder\nAccount",
+    "missing": 6,
+    "settings": false,
+    "defaults": 0,
+    "overflow": 0
+  },
+  {
+    "file": "pages/dealer/settings.html",
+    "pass": true,
+    "errors": [],
+    "text": "Settings\nAuto / 默认\n简体中文\nEnglish\nLanguage settings\nPersonal language preference\nAuto / 默认\n简体中文\nEnglish\nCurrent language\nEnglish\n\nApplies immediately without signing in again.\n\nChanges the interface only, not prices, currency, status or historical records.\n\nUntranslated content is shown in the source language.\n\nNotification preferences\nOrders and delivery dates\nShipping and receipt\nBalance reminders\nDemo preferences are stored locally; push notifications are not connected.\nSwitch demo account\nDealer\n兴盛商贸\n万家便利\n鑫源批发\nPurchasing member\n刘经理\n采购小陈\nAccount security\n\nPassword changes, sign-out and session management require production authentication. Do not enter real passwords in this prototype.\n\nAbout\nProduct\n渠序 DMS\nVersion\nV2.3\nRuntime mode\nOffline prototype",
+    "missing": 6,
+    "settings": true,
+    "defaults": 0,
+    "overflow": 0
+  },
+  {
+    "file": "pages/dealer/catalog.html",
+    "pass": true,
+    "errors": [],
+    "text": "Order products\nDirect supply\nAuto / 默认\n简体中文\nEnglish\nAll\n华北优品\n清泉\n牧原\n洁柔\nCompact view\nSelected 0\nFrequently ordered\nAll\nSnacks\nBeverages\nHousehold goods\nOriginal soda crackers\n400g × 12 box\nMinimum order 1 case\n¥84.00 / case\n−\n+\n¥840.00 / pallet\n10 case\n−\n+\nSpring water\n550ml × 24 bottle\nMinimum order 2 case\n¥28.00 / case\n−\n+\n¥280.00 / pallet\n10 case\n−\n+\nWhole milk\n250ml × 24 box\nMinimum order 1 case\n¥68.00 / case\n−\n+\n¥680.00 / pallet\n10 case\n−\n+\nLow-sugar oats\n500g × 10 bag\nMinimum order 1 case\n¥98.00 / case\n−\n+\n¥980.00 / pallet\n10 case\n−\n+\nFacial tissues\n100 sheets × 30 pack\nMinimum order 1 case\n¥80.00 / case\n−\n+\n¥800.00 / pallet\n10 case\n−\n+\nOrange juice\n300ml × 15 bottle\nMinimum order 2 case\n¥60.00 / case\n−\n+\n¥600.00 / pallet\n10 case\n−\n+\nOriginal soda crackers · Sea salt\nSea salt / 400g × 12 box\nMinimum order 1 case\n¥94.00 / case\n−\n+\n¥940.00 / pallet\n10 case\n−\n+\nTotal 7 records · Page 1 / 1 page\n‹ Previous\n1\nNext ›\n0 line items\n¥0.00\nView cart\nHome\nOrder products\nCart\nOrder\nAccount",
+    "missing": 5,
+    "settings": false,
+    "defaults": 0,
+    "overflow": 0
+  },
+  {
+    "file": "pages/dealer-pc/catalog.html",
+    "pass": true,
+    "errors": [],
+    "text": "渠\n渠序\nBusiness purchasing\nHome\nOrder products\nMy orders\nMy quotes\nAccounts\nCart\n0\n兴盛商贸\n⌄\nAuto / 默认\n简体中文\nEnglish\nPurchasing / Order products\nOrder products\n\n兴盛商贸 · Direct supply · Gold\n\nCategories\nFrequently ordered\nAll products\nSnacks\nBeverages\nHousehold goods\nAll\n华北优品\n清泉\n牧原\n洁柔\nSelected only\nAll products\nTotal 7 variants · At current prices\nPackage illustration · Not a product photo\n华北优品 · SP001\nOriginal soda crackers\n400g × 12 box · Minimum order 1 case\n¥84.00\n/ case\n−\n+\n¥840.00\n/ pallet · 10 case\n−\n+\nPackage illustration · Not a product photo\n清泉 · SP002\nSpring water\n550ml × 24 bottle · Minimum order 2 case\n¥28.00\n/ case\n−\n+\n¥280.00\n/ pallet · 10 case\n−\n+\nPackage illustration · Not a product photo\n牧原 · SP003\nWhole milk\n250ml × 24 box · Minimum order 1 case\n¥68.00\n/ case\n−\n+\n¥680.00\n/ pallet · 10 case\n−\n+\nPackage illustration · Not a product photo\n华北优品 · SP004\nLow-sugar oats\n500g × 10 bag · Minimum order 1 case\n¥98.00\n/ case\n−\n+\n¥980.00\n/ pallet · 10 case\n−\n+\nPackage illustration · Not a product photo\n洁柔 · SP005\nFacial tissues\n100 sheets × 30 pack · Minimum order 1 case\n¥80.00\n/ case\n−\n+\n¥800.00\n/ pallet · 10 case\n−\n+\nPackage illustration · Not a product photo\n华北优品 · SP006\nOrange ju",
+    "missing": 26,
+    "settings": false,
+    "defaults": 0,
+    "overflow": null
+  },
+  {
+    "file": "pages/dealer-pc/settings.html",
+    "pass": true,
+    "errors": [],
+    "text": "渠\n渠序\nBusiness purchasing\nHome\nOrder products\nMy orders\nMy quotes\nAccounts\nCart\n0\n兴盛商贸\n⌄\nAuto / 默认\n简体中文\nEnglish\nLanguage settings\nPersonal language preference\nAuto / 默认\n简体中文\nEnglish\nCurrent language\nEnglish\n\nApplies immediately without signing in again.\n\nChanges the interface only, not prices, currency, status or historical records.\n\nUntranslated content is shown in the source language.\n\nPurchasing / Settings\nSettings\n\n兴盛商贸 · Direct supply · Gold\n\nNotification preferences\nOrders and delivery dates\nShipping and receipt\nBalance reminders\nDemo preferences are stored locally; push notifications are not connected.\nSwitch demo account\nDealer\n兴盛商贸\n万家便利\n鑫源批发\nPurchasing member\n刘经理\n采购小陈\nAccount security\n\nPassword changes, sign-out and session management require production authentication. Do not enter real passwords in this prototype.\n\nAbout\nProduct\n渠序 DMS\nVersion\nV2.3\nRuntime mode\nOffline prototype\nPrototype overview\nH5 Dealer app ↗\n渠序 · Business purchasing",
+    "missing": 7,
+    "settings": true,
+    "defaults": 0,
+    "overflow": null
+  }
+]

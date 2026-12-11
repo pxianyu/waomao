@@ -1,0 +1,9 @@
+{
+  "image_ocr": {
+    "status": "partial",
+    "actual": "SPO001 10\nSP002 20\n",
+    "note": "0/O mismatch; exact SKU validation required"
+  },
+  "pdf_text": "pass: synthetic text PDF",
+  "eml_attachment": "pass: synthetic EML with XLSX attachment"
+}

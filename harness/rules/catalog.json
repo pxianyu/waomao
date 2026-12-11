@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "WM-001",
+      "level": "block",
+      "scope": "Configured HTTP controllers, middleware and services",
+      "implementation": "harness/src/Rules/NoRequestExit.php",
+      "test": "backend/tests/Rules/HarnessRequestExitTest.php",
+      "basis": "webman-development/references/core-runtime.md",
+      "exceptions": ["CLI outside configured request directories"],
+      "limits": ["Only direct exit and die", "Output statements are outside this initial sub-rule"]
+    }
+  ]
+}

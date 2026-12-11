@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>经销商报价单</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #edf2f4; color: #17404b; font: 15px/1.6 system-ui, sans-serif; }
+    main { max-width: 900px; margin: auto; padding: 28px; background: white; }
+    header { border-bottom: 3px solid #1a5262; padding-bottom: 12px; }
+    h1 { margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #ccd6dc; padding: 8px; text-align: left; }
+    th { background: #eef5f7; }
+    .totals { text-align: right; margin: 16px 0; }
+    #terms { white-space: pre-wrap; }
+    button { padding: 7px 12px; cursor: pointer; }
+    @media print { body, main { background: white; padding: 0; } button { display: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="message" role="status">正在读取报价…</p>
+    <article id="document" hidden>
+      <header><div id="seller"></div><h1 id="title">报价单</h1><div id="number"></div></header>
+      <p id="customer"></p>
+      <div style="overflow-x: auto">
+        <table>
+          <thead><tr><th>商品 / 规格</th><th>单位</th><th>数量</th><th>采购价</th><th>建议零售价</th><th>金额</th></tr></thead>
+          <tbody id="lines"></tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <div id="subtotal"></div><div id="fees"></div><div id="discount"></div><div id="tax" hidden></div><strong id="total"></strong>
+      </div>
+      <p id="terms"></p>
+      <button id="print" type="button">打印 / 保存 PDF</button>
+    </article>
+  </main>
+  <script>
+    const message = document.getElementById('message')
+    const printButton = document.getElementById('print')
+    printButton.addEventListener('click', () => window.print())
+    async function showQuote() {
+      const response = await fetch('/api/dealer/quotes/shared', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ share: location.hash.slice(1) })
+      })
+      const result = await response.json()
+      if (result.code !== 0) {
+        message.textContent = result.msg
+        return
+      }
+      const quote = result.data
+      document.getElementById('seller').textContent = [quote.format.company, quote.format.company !== quote.manufacturer ? quote.manufacturer : '', quote.channel].filter(Boolean).join(' · ')
+      document.getElementById('title').textContent = quote.format.title
+      document.getElementById('number').textContent = quote.quotation_no + ' · v' + quote.version
+      document.getElementById('customer').textContent = '客户 ' + quote.customer + ' · 报价日期 ' + quote.quote_date + ' · 有效期至 ' + quote.valid_until
+      const lines = document.getElementById('lines')
+      for (const item of quote.items) {
+        const row = lines.insertRow()
+        for (const value of [[item.name_zh, item.spec_zh].filter(Boolean).join(' '), item.unit_code, item.quantity, item.price, item.suggested_retail_price ?? '—', item.amount]) {
+          row.insertCell().textContent = value
+        }
+      }
+      document.getElementById('subtotal').textContent = '商品小计 ¥' + quote.total_amount
+      document.getElementById('fees').textContent = '运费及杂费 ¥' + quote.other_fee_amount
+      document.getElementById('discount').textContent = '折扣 ¥' + quote.discount_amount
+      if (quote.tax) {
+        const tax = document.getElementById('tax')
+        tax.textContent = (quote.tax.mode === 'INCLUSIVE' ? '已含税额' : '另加税额') + '（' + Number(quote.tax.rate) + '%） ¥' + quote.tax.amount
+        tax.hidden = false
+      }
+      document.getElementById('total').textContent = '合计 ¥' + quote.final_amount
+      document.getElementById('terms').textContent = quote.remark
+      message.hidden = true
+      document.getElementById('document').hidden = false
+    }
+    showQuote().catch(() => { message.textContent = '读取报价失败，请稍后重试' })
+  </script>
+</body>
+</html>

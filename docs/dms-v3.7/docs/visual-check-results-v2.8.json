@@ -1,0 +1,352 @@
+[
+  {
+    "file": "staff/access.html",
+    "page": "saccess20",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/admin-home.html",
+    "page": "shome",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/after-detail.html",
+    "page": "safter17",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/after-sales.html",
+    "page": "safter17",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/commissions.html",
+    "page": "scommissions",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/customer-create.html",
+    "page": "scustomers",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/customer-detail.html",
+    "page": "scustomers",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/customers.html",
+    "page": "scustomers",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/finance-home.html",
+    "page": "shome",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/follow.html",
+    "page": "sfollow",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/fulfillment.html",
+    "page": "sship17",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/home.html",
+    "page": "shome",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/income.html",
+    "page": "ssalary",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/order-create.html",
+    "page": "screate18",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/order-detail.html",
+    "page": "sorders",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/orders.html",
+    "page": "sorders",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/payments.html",
+    "page": "spayments17",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/performance.html",
+    "page": "sperformance",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/personal-info.html",
+    "page": "sprofile20",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/profile.html",
+    "page": "sme",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/quote-create.html",
+    "page": "squotes",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/quote-detail.html",
+    "page": "squotes",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/quotes.html",
+    "page": "squotes",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/receivables.html",
+    "page": "sbills17",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/replenishment.html",
+    "page": "sreplen",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/settings.html",
+    "page": "ssettings20",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/tasks.html",
+    "page": "stasks",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "staff/warehouse-home.html",
+    "page": "shome",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/address-create.html",
+    "page": "daddress",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/addresses.html",
+    "page": "daddress",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/after-detail.html",
+    "page": "dafter",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/after-sales.html",
+    "page": "dafter",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/bills.html",
+    "page": "dbills",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/business-accounts.html",
+    "page": "dchannels20",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/cart.html",
+    "page": "dcart",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/catalog.html",
+    "page": "dgoods",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/contact.html",
+    "page": "dhelp20",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/home.html",
+    "page": "dhome",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/member-create.html",
+    "page": "dmembers",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/members.html",
+    "page": "dmembers",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/notices.html",
+    "page": "dnotice",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/order-detail.html",
+    "page": "dorders",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/orders.html",
+    "page": "dorders",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/personal-info.html",
+    "page": "dprofile20",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/product-detail.html",
+    "page": "dgoods",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/profile.html",
+    "page": "dme",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/quote-detail.html",
+    "page": "dquotes",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/quotes.html",
+    "page": "dquotes",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/settings.html",
+    "page": "dsettings20",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  },
+  {
+    "file": "dealer/statistics.html",
+    "page": "dstat",
+    "phone": true,
+    "overflow": [],
+    "errors": []
+  }
+]

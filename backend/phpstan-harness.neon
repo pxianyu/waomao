@@ -1,0 +1,23 @@
+parameters:
+    customRulesetUsed: true
+    phpVersion: 80300
+    paths:
+        - app
+
+services:
+    -
+        class: Harness\Rules\NoRequestExit
+        arguments:
+            directories:
+                - %currentWorkingDirectory%/app/service
+                - %currentWorkingDirectory%/app/platform/controller
+                - %currentWorkingDirectory%/app/platform/middleware
+                - %currentWorkingDirectory%/app/platform/service
+                - %currentWorkingDirectory%/app/merchant/controller
+                - %currentWorkingDirectory%/app/merchant/middleware
+                - %currentWorkingDirectory%/app/merchant/service
+                - %currentWorkingDirectory%/app/dealer/controller
+                - %currentWorkingDirectory%/app/dealer/middleware
+                - %currentWorkingDirectory%/app/dealer/service
+        tags:
+            - phpstan.rules.rule

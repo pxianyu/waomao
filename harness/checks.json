@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "checks": [
+    {"id": "php.static", "cwd": "backend", "argv": ["php", "vendor/bin/phpstan", "analyse", "-c", "phpstan.neon", "--no-progress", "--memory-limit=512M"], "timeout": 180},
+    {"id": "php.rules", "cwd": "backend", "argv": ["php", "vendor/bin/phpstan", "analyse", "-c", "phpstan-harness.neon", "--no-progress", "--memory-limit=512M"], "timeout": 180},
+    {"id": "php.rule-tests", "cwd": "backend", "argv": ["php", "vendor/bin/phpunit", "tests/Rules", "--log-junit", "{junit}"], "timeout": 120, "cases": ["Tests\\Rules\\HarnessRequestExitTest::testOnlyRequestExitAndDieAreRejected", "Tests\\Rules\\HarnessProcessRunnerTest::testProcessStatusAndEnvironmentBoundaries", "Tests\\Rules\\HarnessQualityGateTest::testGateChecksActualCasesAndEvidence with data set \"success\""]},
+    {"id": "php.tests.fast", "cwd": "backend", "argv": ["php", "vendor/bin/phpunit", "--testsuite", "Unit,Architecture,Feature,Security,Regression", "--log-junit", "{junit}"], "timeout": 120},
+    {"id": "pc.lint", "cwd": "web/art-design-pro", "argv": ["pnpm", "exec", "eslint", "src"], "timeout": 120},
+    {"id": "pc.typecheck", "cwd": "web/art-design-pro", "argv": ["pnpm", "exec", "vue-tsc", "--noEmit"], "timeout": 120},
+    {"id": "h5.lint", "cwd": "web/h5", "argv": ["pnpm", "exec", "eslint", "src"], "timeout": 120},
+    {"id": "h5.typecheck", "cwd": "web/h5", "argv": ["pnpm", "run", "type-check"], "timeout": 120},
+    {"id": "h5.unit", "cwd": "web/h5", "argv": ["pnpm", "exec", "vitest", "run", "--reporter=junit", "--outputFile", "{junit}"], "timeout": 120},
+    {"id": "spec.validate", "cwd": ".", "argv": ["php", "harness/bin/harness", "spec:validate"], "timeout": 45},
+    {"id": "correction.validate", "cwd": ".", "argv": ["php", "harness/bin/harness", "correct:validate"], "timeout": 30},
+    {"id": "environment.up", "cwd": ".", "environmentAction": "up", "timeout": 600},
+    {"id": "environment.doctor", "cwd": ".", "environmentAction": "probe", "timeout": 30},
+    {"id": "laws.critical", "cwd": ".", "environmentAction": "laws", "junit": "laws.xml", "catalogLaws": true, "timeout": 120},
+    {"id": "tenant.isolation", "cwd": ".", "environmentAction": "tenant", "junit": "tenant.xml", "timeout": 120, "cases": ["Tests\\Http\\TenantIsolationHttpTest::testCustomerReadUpdateDeleteAndActionAreIsolatedAcrossTenants", "Tests\\Http\\TenantIsolationHttpTest::testProductReadUpdateDeleteAndActionAreIsolatedAcrossTenants", "Tests\\Http\\TenantIsolationHttpTest::testSalesOrderReadUpdateDeleteAndActionAreIsolatedAcrossTenants"]},
+    {"id": "pc.build", "cwd": "web/art-design-pro", "argv": ["pnpm", "run", "build"], "timeout": 360},
+    {"id": "h5.build", "cwd": "web/h5", "argv": ["pnpm", "run", "build:h5"], "timeout": 360},
+    {"id": "dealer.checkout.browser", "cwd": ".", "environmentAction": "browser", "junit": "browser.xml", "timeout": 270},
+    {"id": "environment.down", "cwd": ".", "environmentAction": "down", "timeout": 90},
+    {"id": "concurrency.critical", "cwd": ".", "environmentAction": "concurrency", "junit": "concurrency.xml", "timeout": 120, "cases": ["Tests\\Integration\\WarehouseStockConcurrencyTest::testStockTransactionsLockOnlyAffectedProducts", "Tests\\Integration\\ReportExportTaskConcurrencyTest::testOnlyOneWorkerCanClaimPendingTask", "Tests\\Integration\\ReportExportTaskConcurrencyTest::testTaskLookupAndResetCannotCrossTenantBoundary"]},
+    {"id": "migration.verify", "cwd": ".", "environmentAction": "migration", "timeout": 120},
+    {"id": "php.audit", "cwd": "backend", "argv": ["composer", "audit", "--locked", "--format=json"], "allowNetworkProxy": true, "timeout": 180},
+    {"id": "pc.audit", "cwd": "web/art-design-pro", "argv": ["pnpm", "audit", "--json"], "allowNetworkProxy": true, "timeout": 180},
+    {"id": "h5.audit", "cwd": "web/h5", "argv": ["pnpm", "audit", "--json", "--registry=https://registry.npmjs.org"], "allowNetworkProxy": true, "timeout": 180},
+    {"id": "queue.consumer", "cwd": ".", "environmentAction": "queue", "timeout": 30}
+  ]
+}

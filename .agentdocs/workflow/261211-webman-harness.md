@@ -76,22 +76,29 @@ try {
 
 ## P3 已完成
 
-复用 `DESIGN.md`、现有 H5 Vite 与 PC 的 Playwright 安装。结算用例运行桌面和 Pixel 7 两种视口，使用专用容器和随机测试身份。容器内部探针通过，但 Windows 上的 Vite 无法通过内部网络上的容器发布端口访问 Webman，失败记录在 `.harness-artifacts/p3-browser-1211154859/browser.log`。改为绑定本机回环的测试转发，转发只连接指定容器，Compose 私网保持原样。视觉基线待维护者审批。
+复用 `DESIGN.md`、现有 H5 Vite 与 PC 的 Playwright 安装。结算用例运行桌面和 Pixel 7 两种视口，使用专用容器和随机测试身份。容器内部探针通过，但 Windows 上的 Vite 无法通过内部网络上的容器发布端口访问 Webman，失败记录在 `.harness-artifacts/p3-browser-1211154859/browser.log`。改为绑定本机回环的测试转发，转发只连接指定容器，Compose 私网保持原样。
 
 - `.harness-artifacts/p3-browser-1211161702/` 的桌面与移动测试均通过。真实浏览器登录、购物车进结算、选择已有地址、填写交货日期与备注、旧试算被拒绝、重新试算、提交及订单详情均验证。MySQL 查到一笔 25.5000 元订单，地址、日期、备注一致。报告附两份 trace，浏览器证据包含两张评审截图。
 - axe 在 `p3-browser-1211160843` 捕获交货日期和备注没有可访问标签。H5 改用带标签的原生日期和备注控件。后续两个视口的关键及严重级别检查通过，H5 针对性 ESLint、类型检查和生产构建通过。原 PC Playwright 仍发现 14 项。
 - `.harness-artifacts/p3-ui-red-1211162114/` 临时从浏览器 DOM 移除提交按钮，两个视口都在该按钮断言处失败。临时代码已撤回。
 - 维护者明确批准桌面和 Pixel 7 截图作为正式基准。原图纳入 `web/art-design-pro/e2e/harness/snapshots/win32/`。`p3-formal-1211163324` 使用 Windows build 26300、Playwright 1.62.1 和固定视口跑过两个真实浏览器场景。快照逐像素比较，禁止自动更新，运行前后 SHA-256 一致。JUnit、截图和 trace 位于 `.harness-artifacts/p3-formal-1211163324/`。容器及内部网络已清理。
+- 维护者批准 Linux Chromium 桌面与移动候选基准。WSL 隔离 Docker 的真实结算在两个视口均逐像素差为 0，相关运行 `wsl-visual-183548`。候选图加入 PR #3 后，Ubuntu Actions `48787039441` 在干净签出 20 项全部通过，其中真实结算浏览器 2 个视口通过。PR #3 已合并为 `a95feefc7a1b7ac8c3fc0801fcb0ba81efb80194`。
 
 ## P4 实施中
 
-使用 P2 的订单防重反例建立纠错记录。先验证本地真实 PR/release 检查、证据协议和故障演练，再验收 Gitee 的独立维护者审批和分支保护。当前仓库远端是 Gitee，尚未发现 CI 配置。
+使用 P2 的订单防重反例建立纠错记录。GitHub Actions 已能在新签出执行 PR/Release 检查。私有仓库无法启用强制分支保护，限制见下方。
 
 ### GitHub 与 Linux 验收
 
 - 已应维护者要求在私有仓库 pxianyu/waomao 建立 main。初始提交 a31da0aa 从当前源码与 Harness 建立，新仓库排除原历史、含业务数据的 SQL、导出文件及本机产物。原工作区保留，原远端命名为 gitee，本地 main 跟踪 origin/main。
 - GitHub #2 记录全新签出的失败及验收条件。草稿 PR #3 提交 bef700f 修复测试运行目录和前端生成顺序。Windows 新签出在提交前实跑 PR profile，20 项全部通过。该报告标记工作区有改动，不能用于正式放行。Ubuntu 24.04 的 Actions 48762825024 通过 19 项，结算浏览器失败。修复上传隐藏证据目录后，a345d00 触发重跑 48764565970。
-- WSL Ubuntu 24.04 已通过 Docker Compose 连接 Linux Docker 29.10.1。wsl-law-183258 在独立 MySQL 和 Redis 实例上通过 4 项、62 个断言，执行清理。wsl-browser-183322 因 Linux 基准不存在在两个视口失败并留图；把两张候选图仅复制至一次性 WSL 签出后，wsl-visual-183548 两个视口的零像素差与真实结算闭环通过。候选图位于本地 .harness-artifacts/p4-linux-visual-review/，待维护者审批及 GitHub 渲染复验。
-- GitHub 分支保护 REST API 的只读查询实际返回 403，提示该私有仓库需 GitHub Pro 才能启用。仓库可见性保持 private。Actions 目前可提供验证证据，强制分支保护和独立审批实跑仍待验收。
-- GitHub #1 跟踪 Release 依赖审计。历史隔离 Release 通过 22 项，三项审计失败。草稿 PR #4 提交 2517124 将 Guzzle 更新至 8.6.4、PSR-7 更新至 3.6.1，Composer 审计退出 0，PHPUnit 702 项、5,144 个断言通过。PC 和 H5 审计继续跟踪。
+- WSL Ubuntu 24.04 已通过 Docker Compose 连接 Linux Docker 29.10.1。wsl-law-183258 在独立 MySQL 和 Redis 实例上通过 4 项、62 个断言，执行清理。wsl-browser-183322 因 Linux 基准不存在在两个视口失败并留图；把两张获批候选图仅复制至一次性 WSL 签出后，wsl-visual-183548 两个视口的零像素差与真实结算闭环通过。候选原图及哈希记录在本机 `.harness-artifacts/p4-linux-visual-review/`。
+- GitHub 分支保护 REST API 的只读查询实际返回 403，提示该私有仓库需 GitHub Pro 才能启用。仓库可见性保持 private。当前 Actions 能报告检查结果，GitHub 端仍允许直接推送与无审批合并，因此 Gate 尚非强制边界。
+- PR #4 已合并为 `50bd30aec83028882d9b8a3d95ccd29678ee0741`。Composer 锁更新后 Composer audit 无 advisories，PHPUnit 702 项、5,144 断言通过。
+- `main` 的 Release Actions `48788771106` 在提交 `a95feef` 干净签出运行。24 项通过，`pc.audit` 与 `h5.audit` 失败。PC 审计报告 2 个 critical、100 个 high。H5 审计报告 14 个 critical、176 个 high，原报告被 1 MiB 日志上限截断。以进程运行器直接重跑 H5 审计得到 1,757,624 字节完整 JSON，确认截断是证据采集限制。
+- GitHub #6 跟踪 Gate 接线和完整证据。当前 PR `fix/6-quality-gate-evidence` 增加 4 MiB 有界日志采集、Gate 对截断报告的拒绝，以及在 Actions 中调用 `harness/env/ci.ps1`。
 - GitHub #5 跟踪采购单 PDF / 图片识别到代客下单，按 V3.7 的角色、试算及订单快照实测。
+
+## P5 尚未开始
+
+候选复用项目为 `H:/code/new_live/webman_live`。只做了只读结构核查，当前为 Webman 2.2、PHP 8.3、Eloquent/Illuminate 13，PHPUnit 配置只列 `tests/Unit` 与 `tests/Feature`。工作树包含大量用户未跟踪文件，未修改该仓库。P5 需先完成 P4 的 Gate 与发布依赖审计，再决定公共 Composer 包位置及固定版本接入方式。

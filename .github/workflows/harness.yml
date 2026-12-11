@@ -35,10 +35,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           pnpm --dir web/art-design-pro exec playwright install --with-deps chromium
-      - name: Run selected profile
+      - name: Run profile and validate its report
         env:
           HARNESS_PROFILE: ${{ github.event_name == 'pull_request' && 'pr' || 'release' }}
-        run: php harness/bin/harness verify "--profile=$HARNESS_PROFILE"
+          HARNESS_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
+          HARNESS_CANDIDATE_SHA: ${{ github.sha }}
+        shell: pwsh
+        run: pwsh -NoProfile -File harness/env/ci.ps1 -Checkout . -Profile $env:HARNESS_PROFILE -BaseSha $env:HARNESS_BASE_SHA -CandidateSha $env:HARNESS_CANDIDATE_SHA
       - name: Preserve verification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

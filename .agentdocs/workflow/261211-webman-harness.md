@@ -86,3 +86,12 @@ try {
 ## P4 实施中
 
 使用 P2 的订单防重反例建立纠错记录。先验证本地真实 PR/release 检查、证据协议和故障演练，再验收 Gitee 的独立维护者审批和分支保护。当前仓库远端是 Gitee，尚未发现 CI 配置。
+
+### GitHub 与 Linux 验收
+
+- 已应维护者要求在私有仓库 pxianyu/waomao 建立 main。初始提交 a31da0aa 从当前源码与 Harness 建立，新仓库排除原历史、含业务数据的 SQL、导出文件及本机产物。原工作区保留，原远端命名为 gitee，本地 main 跟踪 origin/main。
+- GitHub #2 记录全新签出的失败及验收条件。草稿 PR #3 提交 bef700f 修复测试运行目录和前端生成顺序。Windows 新签出在提交前实跑 PR profile，20 项全部通过。该报告标记工作区有改动，不能用于正式放行。Ubuntu 24.04 的 Actions 48762825024 通过 19 项，结算浏览器失败。修复上传隐藏证据目录后，a345d00 触发重跑 48764565970。
+- WSL Ubuntu 24.04 已通过 Docker Compose 连接 Linux Docker 29.10.1。wsl-law-183258 在独立 MySQL 和 Redis 实例上通过 4 项、62 个断言，执行清理。wsl-browser-183322 因 Linux 基准不存在在两个视口失败并留图；把两张候选图仅复制至一次性 WSL 签出后，wsl-visual-183548 两个视口的零像素差与真实结算闭环通过。候选图位于本地 .harness-artifacts/p4-linux-visual-review/，待维护者审批及 GitHub 渲染复验。
+- GitHub 分支保护 REST API 的只读查询实际返回 403，提示该私有仓库需 GitHub Pro 才能启用。仓库可见性保持 private。Actions 目前可提供验证证据，强制分支保护和独立审批实跑仍待验收。
+- GitHub #1 跟踪 Release 依赖审计。历史隔离 Release 通过 22 项，三项审计失败。草稿 PR #4 提交 2517124 将 Guzzle 更新至 8.6.4、PSR-7 更新至 3.6.1，Composer 审计退出 0，PHPUnit 702 项、5,144 个断言通过。PC 和 H5 审计继续跟踪。
+- GitHub #5 跟踪采购单 PDF / 图片识别到代客下单，按 V3.7 的角色、试算及订单快照实测。

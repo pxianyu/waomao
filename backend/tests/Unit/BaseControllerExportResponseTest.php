@@ -15,6 +15,10 @@ final class BaseControllerExportResponseTest extends TestCase
     {
         parent::setUpBeforeClass();
         TestEnvironment::bootWebman();
+        $directory = runtime_path('exports');
+        if (!is_dir($directory)) {
+            mkdir($directory, 0700, true);
+        }
     }
 
     public function testPendingTaskIsRejectedBeforeFileLookup(): void

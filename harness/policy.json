@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "corrections": ["harness/corrections/COR-0001.json"],
   "profiles": {
-    "fast": {"required": ["php.static", "php.rules", "php.rule-tests", "php.tests.fast", "pc.lint", "pc.typecheck", "h5.lint", "h5.typecheck", "h5.unit"]},
+    "fast": {"required": ["php.static", "php.rules", "php.rule-tests", "php.tests.fast", "pc.lint", "pc.typecheck", "h5.prepare", "h5.lint", "h5.typecheck", "h5.unit"]},
     "pr": {"extends": "fast", "required": ["spec.validate", "correction.validate", "environment.up", "environment.doctor", "laws.critical", "tenant.isolation", "pc.build", "h5.build", "dealer.checkout.browser", "environment.down"]},
     "release": {"extends": "pr", "required": ["concurrency.critical", "migration.verify", "php.audit", "pc.audit", "h5.audit", "queue.consumer"]}
   },
@@ -10,9 +10,9 @@
     "AGENTS.md", "DESIGN.md", ".agents/**", ".claude/**", ".github/**", ".gitee/**", ".workflow/**",
     ".gitignore", ".gitattributes", "harness/**", "specs/**", "docs/WEBMAN-HARNESS.md", "docs/dealer_order_webman_prd.md",
     "backend/AGENTS.md", "backend/tests/**", "backend/phpstan*.neon", "backend/phpunit*.xml*", "backend/vendor/**",
-    "backend/composer.json", "backend/composer.lock", "backend/start.php", "backend/support/bootstrap.php", "backend/config/**",
+    "backend/.gitignore", "backend/composer.json", "backend/composer.lock", "backend/start.php", "backend/support/bootstrap.php", "backend/config/**",
     "web/**/e2e/**", "web/**/tests/**", "web/**/__tests__/**", "web/**/*.test.*", "web/**/*.spec.*",
     "web/**/package.json", "web/**/pnpm-lock.yaml", "web/**/.npmrc", "web/**/pnpm-workspace.yaml",
-    "web/**/*config.*", "web/**/tsconfig*.json", "web/**/env/**", "web/**/.env*"
+    "web/**/*config.*", "web/**/tsconfig*.json", "web/**/env/**", "web/**/.env*", "web/**/scripts/**"
   ]
 }

@@ -635,6 +635,11 @@ onLoad(async (options) => {
   color: white;
 }
 .catalog-link[disabled] {
-  opacity: 0.55;
+  background: var(--dealer-raised);
+  color: var(--dealer-muted);
+  cursor: not-allowed;
+}
+.catalog-link[aria-pressed='true'][disabled] {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 </style>

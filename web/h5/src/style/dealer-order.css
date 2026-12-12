@@ -267,7 +267,8 @@ body {
 }
 
 .dealer-screen .dealer-button:disabled,
-.dealer-screen .dealer-button[disabled] {
+.dealer-screen .dealer-button[disabled],
+.market-page .dealer-button[disabled] {
   border-color: var(--dealer-rule);
   background: var(--dealer-raised);
   color: var(--dealer-muted);

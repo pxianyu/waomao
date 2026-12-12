@@ -739,7 +739,7 @@ onShow(() => {
         </view>
         <view v-if="rows.length" class="dealer-paper dealer-block order-list">
           <view v-for="row in rows" :key="row.id" class="order-card">
-            <button class="order-row" :aria-label="`查看订单 ${row.sales_no}`" @click="open(row)">
+            <button role="button" class="order-row" :aria-label="`查看订单 ${row.sales_no}`" @click="open(row)">
               <view>
                 <view class="dealer-figure order-no">
                   {{ row.sales_no }}
@@ -756,16 +756,16 @@ onShow(() => {
                 </view>
               </view>
               <text class="dealer-pill" :class="{ 'dealer-pill--success': row.sales_status_code === 'DEALER_COMPLETED' }">{{ states[row.sales_status_code] }}</text>
-              <view class="order-amount dealer-figure">
-                ¥{{ formatDealerMoney(row.total) }}
-              </view>
             </button>
-            <navigator
-              v-if="allowsReorder(row.dealer_store_id)" class="dealer-button order-repeat"
-              :url="`/pages/dealer/checkout?store_id=${row.dealer_store_id}&reorder_id=${row.id}`"
-            >
-              <text class="dealer-icon i-carbon-renew" aria-hidden="true" /> 再订一次
-            </navigator>
+            <view class="order-footer">
+              <strong class="order-amount dealer-figure">¥{{ formatDealerMoney(row.total) }}</strong>
+              <navigator
+                v-if="allowsReorder(row.dealer_store_id)" class="dealer-button order-repeat"
+                :url="`/pages/dealer/checkout?store_id=${row.dealer_store_id}&reorder_id=${row.id}`"
+              >
+                <text class="dealer-icon i-carbon-renew" aria-hidden="true" /> 再订一次
+              </navigator>
+            </view>
           </view>
         </view>
         <view v-if="!rows.length && !loading && !error" class="dealer-empty order-empty">
@@ -887,10 +887,19 @@ onShow(() => {
   border: 0;
 }
 
+.order-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
 .order-repeat {
   display: flex;
   width: fit-content;
-  margin: 0 0 12px auto;
+  margin: 0 0 0 auto;
   background: var(--dealer-accent-light);
   border-color: transparent;
   color: var(--dealer-accent);
@@ -916,7 +925,8 @@ onShow(() => {
 }
 
 .order-amount {
-  grid-column: 2;
+  font-size: 18px;
+  overflow-wrap: anywhere;
   font-weight: 650;
   text-align: right;
 }

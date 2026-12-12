@@ -10,7 +10,7 @@ const browserInput = 'input'
 <template>
   <!-- #ifdef H5 -->
   <component
-    :is="browserInput" type="search" enterkeyhint="search" :aria-label="label" :placeholder="placeholder"
+    :is="browserInput" class="dealer-search-input" type="search" enterkeyhint="search" :aria-label="label" :placeholder="placeholder"
     :value="keyword" :disabled="disabled" maxlength="140"
     @input="keyword = ($event.target as HTMLInputElement).value"
     @keydown.enter="!$event.isComposing && emit('confirm')"

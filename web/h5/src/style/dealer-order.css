@@ -182,7 +182,12 @@ body {
   color: var(--dealer-accent);
 }
 
+.dealer-search .dealer-search-input,
 .dealer-search input {
+  border: 0;
+  background: transparent;
+  color: var(--dealer-ink);
+  font-size: 16px;
   flex: 1;
   min-width: 0;
   min-height: var(--dealer-control-height);

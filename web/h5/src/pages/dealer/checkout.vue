@@ -277,10 +277,19 @@ onLoad(async (options) => {
               <view v-if="reorderId" class="checkout-line-actions">
                 <label class="checkout-qty">
                   <text class="dealer-micro">数量 {{ line.unit_code }}</text>
-                  <input v-model.number="line.quantity" type="number" :disabled="saving" :aria-label="`订货数量 ${names[line.product_id] || line.product_id}`" @input="preview = undefined; stalePreview = undefined">
+                  <!-- #ifdef H5 -->
+                  <component
+                    :is="browserInput" class="checkout-quantity" type="number" min="1" step="1" inputmode="numeric"
+                    :value="line.quantity" :disabled="saving" :aria-label="`订货数量 ${names[line.product_id] || line.product_id}`"
+                    @input="line.quantity = Number(($event.target as HTMLInputElement).value); preview = undefined; stalePreview = undefined"
+                  />
+                  <!-- #endif -->
+                  <!-- #ifndef H5 -->
+                  <input v-model.number="line.quantity" class="checkout-quantity" type="number" :disabled="saving" :aria-label="`订货数量 ${names[line.product_id] || line.product_id}`" @input="preview = undefined; stalePreview = undefined">
+                  <!-- #endif -->
                 </label>
                 <button
-                  class="dealer-button dealer-button--icon dealer-button--plain" :disabled="saving"
+                  role="button" class="dealer-button dealer-button--icon dealer-button--plain" :disabled="saving"
                   :aria-label="`移除 ${names[line.product_id] || line.product_id}`" @click="items.splice(index, 1); preview = undefined; stalePreview = undefined"
                 >
                   <text class="dealer-icon i-carbon-trash-can" aria-hidden="true" />
@@ -358,11 +367,21 @@ onLoad(async (options) => {
             <view v-else class="checkout-contacts">
               <label class="dealer-field">
                 <text>联系人</text>
+                <!-- #ifdef H5 -->
+                <component :is="browserInput" class="dealer-input" type="text" :value="form.recipient" aria-label="联系人" aria-required="true" placeholder="填写收货人姓名" :maxlength="80" :disabled="saving" @input="form.recipient = ($event.target as HTMLInputElement).value; selectedAddressId = 0" />
+                <!-- #endif -->
+                <!-- #ifndef H5 -->
                 <input v-model="form.recipient" aria-label="联系人" aria-required="true" placeholder="填写收货人姓名" :maxlength="80" :disabled="saving" @input="selectedAddressId = 0">
+                <!-- #endif -->
               </label>
               <label class="dealer-field">
                 <text>联系电话</text>
+                <!-- #ifdef H5 -->
+                <component :is="browserInput" class="dealer-input" type="tel" :value="form.phone" aria-label="联系电话" aria-required="true" placeholder="填写收货人电话" :maxlength="24" :disabled="saving" @input="form.phone = ($event.target as HTMLInputElement).value; selectedAddressId = 0" />
+                <!-- #endif -->
+                <!-- #ifndef H5 -->
                 <input v-model="form.phone" aria-label="联系电话" aria-required="true" placeholder="填写收货人电话" :maxlength="24" :disabled="saving" @input="selectedAddressId = 0">
+                <!-- #endif -->
               </label>
             </view>
             <DealerAddressField v-if="form.delivery === 'DELIVERY' && !selectedAddressId" v-model="form.address" :disabled="saving" />
@@ -531,7 +550,10 @@ onLoad(async (options) => {
   gap: 8px;
 }
 
-.checkout-qty input {
+.checkout-quantity {
+  box-sizing: border-box;
+  background: var(--dealer-paper);
+  font-size: 16px;
   width: 62px;
   min-height: 44px;
   border: 1px solid var(--dealer-line);

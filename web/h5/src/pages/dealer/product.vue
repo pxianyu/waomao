@@ -198,7 +198,7 @@ async function add() {
               <component :is="browserInput" :aria-label="`订货数量（${unit.unit_code}）`" class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number(($event.target as HTMLInputElement).value)" />
               <!-- #endif -->
               <!-- #ifndef H5 -->
-              <input class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number($event.detail.value)">
+              <input class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="(event) => { quantity = Number(event.detail.value) }">
               <!-- #endif -->
             </label>
             <view v-if="unit.factor > 1 && validQuantity" class="dealer-micro dealer-figure">

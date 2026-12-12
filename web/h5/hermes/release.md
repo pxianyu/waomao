@@ -2,20 +2,20 @@
 
 ## 1. 微信小程序上传(`pnpm upload:mp`)
 
-脚本 `scripts/upload-weixin.js` 全自动:构建(`build:mp:prod`,跳过打开开发者工具)→ miniprogram-ci 上传。
+`scripts/upload-weixin.js` 执行 `build:mp:prod`，校验产物 AppID 后调用微信开发者工具上传。
 
 ```bash
 pnpm upload:mp                                  # 版本取 package.json,描述取最新 Git commit
 pnpm upload:mp --version=1.0.1                  # 指定版本号
 pnpm upload:mp --desc="修复登录bug"              # 指定描述
-pnpm upload:mp --robot=2                        # 指定机器人(1-30,多人协作避免互相覆盖)
+pnpm upload:mp --check                          # 检查微信开发者工具 CLI，不上传
 ```
 
 版本号优先级:命令行 > package.json;描述优先级:命令行 > Git commit > 时间戳。
 
 **前置条件(缺一上传失败)**:
-1. 公众平台已开通「小程序代码上传」权限并配置 IP 白名单
-2. 根目录有私钥文件 `private.<appid>.key`(appid 与 `env/.env` 的 `VITE_WX_APPID` 一致)
+1. 微信开发者工具已登录有上传权限的账号，已开启服务端口
+2. 构建产物 AppID 与 `VITE_WX_APPID` 一致。非默认安装路径通过 `WECHAT_DEVTOOLS_CLI_PATH` 指定。CLI 使用登录账号，不支持私钥机器人。
 3. 上传后到公众平台「版本管理 → 开发版本」设为体验版
 
 ## 2. 版本管理(changesets)

@@ -225,6 +225,10 @@ watch([storeId, customer], async ([store_id, dealer], _, onCleanup) => {
   }
 })
 
+function clearAddressSelection() {
+  addressId.value = 0
+}
+
 function selectAddress() {
   const selected = addresses.value.find(item => item.id === addressId.value)
   if (selected) {
@@ -810,8 +814,8 @@ onLoad(async (query) => {
               </button>
             </div>
             <div v-else class="assisted-grid">
-              <label class="dealer-field">联系人<input v-model="form.recipient" class="dealer-input" aria-label="联系人" :maxlength="80" :disabled="busy" required @input="addressId = 0"></label>
-              <label class="dealer-field">联系电话<input v-model="form.phone" class="dealer-input" aria-label="联系电话" type="tel" :maxlength="24" :disabled="busy" required @input="addressId = 0"></label>
+              <label class="dealer-field">联系人<input v-model="form.recipient" class="dealer-input" aria-label="联系人" :maxlength="80" :disabled="busy" required @input="clearAddressSelection"></label>
+              <label class="dealer-field">联系电话<input v-model="form.phone" class="dealer-input" aria-label="联系电话" type="tel" :maxlength="24" :disabled="busy" required @input="clearAddressSelection"></label>
             </div>
             <DealerAddressField v-if="form.delivery === 'DELIVERY' && !addressId" v-model="form.address" :disabled="busy" />
           </section>

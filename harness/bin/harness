@@ -149,10 +149,10 @@ try {
         echo json_encode(['checks' => $results, 'logs' => $run], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
         exit(in_array(false, $results, true) ? 2 : 0);
     }
-    if (in_array($command, ['verify', 'gate', 'correct:validate'], true)) {
+    if (in_array($command, ['plan', 'verify', 'gate', 'correct:validate'], true)) {
         exit(Verification::execute($root, $project, $registry, $runner, $argv));
     }
-    throw new RuntimeException('Usage: php harness/bin/harness doctor | catalog | spec:validate | replay --case=<id> | correct:validate | verify | gate');
+    throw new RuntimeException('Usage: php harness/bin/harness doctor | catalog | spec:validate | replay --case=<id> | correct:validate | plan [--base=<ref>] | verify --changed [--base=<ref>] | verify --profile=fast|pr|release | verify --feature=<id> | gate');
 } catch (Throwable $exception) {
     fwrite(STDERR, $exception->getMessage() . PHP_EOL);
     exit(2);

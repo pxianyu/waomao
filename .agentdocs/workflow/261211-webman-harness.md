@@ -128,6 +128,13 @@ try {
 
 在独立工作树检出 `f184f8e3`。PC 使用 frozen lockfile 安装后，npm 官方源的 pnpm audit 报告未发现已知漏洞。全新签出直接 pnpm build 在 vue-tsc 阶段缺少 onMounted 等自动导入声明。先执行 pnpm exec vite build 再执行 pnpm exec vue-tsc --noEmit，两步都通过。该结果仅适用于 PR 分支，未合并到 main。H5 依赖审计和分支保护仍待处理。
 
+### 2026-12-12 H5 改版后的 Release
+
+- 干净工作树 `2b1ffaf4` 的完整报告位于 `.harness-artifacts/20261212-115211-539b029940/report.json`，26 项通过 23 项。PHP 快速测试 702 项、规则测试 22 项、H5 单测 52 项、关键业务规则 4 项、租户隔离 5 项和并发测试 3 项通过。迁移、队列消费及隔离环境清理通过。
+- 桌面和手机结算均在旧图比对失败后继续验证。改价后旧价格返回业务码 409、重新试算、提交、订单详情、数据库仅一单、地址快照及严重无障碍检查无其他断言失败。零像素比对仍阻断放行，桌面相差 98055 像素，手机相差 285877 像素。独立 Gate 返回 `Required check did not pass: dealer.checkout.browser`。待维护者批准视觉变化再更新受保护的基准。
+- 另两项失败为 pc.audit（高危 27）和 h5.audit（严重 14、高危 176）。独立工作树 `73f33db5` 结合 PR #12 与识别包后的 PC 依赖审计通过。H5 单独尝试 Vitest 3.2.6 后仍有严重 13、高危 174，涉及 miniprogram-ci 等传递依赖，未采用该锁文件。当前分支没有合入上述依赖变动。
+- 后续表单可访问性修复另见逐页审计。增量报告不能替代完整 Release。P4 仍需解决依赖审计、视觉审批、main 保护及最终提交上的完整复验。
+
 ## P5 尚未开始
 
 候选复用项目为 `H:/code/new_live/webman_live`。此前仅核查结构，未修改该仓库。P4 验收后再评估提取公共 Composer 库。

@@ -356,7 +356,7 @@ onShow(async () => {
   font-weight: 750;
 }
 
-.market-cart-summary > view {
+.market-cart-summary > :is(view, uni-view) {
   display: flex;
   align-items: center;
   min-width: 0;
@@ -383,8 +383,19 @@ onShow(async () => {
   margin-inline-start: auto;
 }
 
+.market-cart-stepper .dealer-button:not(.dealer-button--plain) {
+  background: var(--dealer-raised);
+  border: none;
+  font-size: 20px;
+  border-radius: 0 12px 12px 0;
+}
+
+.market-cart-stepper .dealer-button:first-child {
+  border-radius: 12px 0 0 12px;
+}
+
 .market-cart-quantity {
-  width: 68px;
+  width: 56px;
   height: var(--dealer-control-height);
   padding: 0;
   border: 0;
@@ -413,9 +424,10 @@ onShow(async () => {
   .market-cart-summary {
     position: fixed;
     z-index: 8;
-    inset: auto var(--dealer-gap) calc(var(--market-nav-height) + 8px + env(safe-area-inset-bottom));
-    padding: 8px 12px;
-    box-shadow: 0 4px 20px var(--dealer-shadow);
+    inset: auto 0 calc(var(--market-nav-height) + env(safe-area-inset-bottom));
+    padding: 12px var(--dealer-gap);
+    border-top: 1px solid var(--dealer-rule);
+    border-radius: 0;
   }
 }
 

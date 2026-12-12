@@ -394,7 +394,7 @@ onLoad(async (options) => {
             <label class="dealer-field">
               <text>订单备注</text>
               <!-- #ifdef H5 -->
-              <component :is="browserTextarea" :value="form.remark" aria-label="订单备注" maxlength="1000" :disabled="saving" @input="form.remark = ($event.target as HTMLTextAreaElement).value" />
+              <component :is="browserTextarea" class="dealer-control" :value="form.remark" aria-label="订单备注" maxlength="1000" :disabled="saving" @input="form.remark = ($event.target as HTMLTextAreaElement).value" />
               <!-- #endif -->
               <!-- #ifndef H5 -->
               <textarea v-model="form.remark" aria-label="订单备注" :maxlength="1000" :disabled="saving" />

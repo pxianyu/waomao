@@ -684,11 +684,10 @@ onShow(() => {
         </view>
       </template>
       <template v-else>
-        <header class="market-page-head">
+        <header class="market-page-head order-header">
           <h1 class="dealer-title">
-            订货订单
+            订单 <text v-if="!loading && !error" class="dealer-micro">{{ total }} 笔</text>
           </h1>
-          <text v-if="!loading && !error" class="dealer-micro">{{ total }} 笔订单</text>
           <navigator v-if="profile.channels?.some(channel => channel.abilities.includes('orders'))" class="dealer-button" url="/pages/dealer/trade-documents">
             商务单据
           </navigator>
@@ -696,7 +695,7 @@ onShow(() => {
             售后记录
           </navigator>
         </header>
-        <view v-if="scopedStore !== undefined || scopedProduct" class="dealer-summary-line dealer-paper dealer-block">
+        <view v-if="scopedStore !== undefined || scopedProduct" class="dealer-summary-line order-scope">
           <text>{{ profile.channels?.find(item => item.id === scopedStore)?.name }}{{ confirmedOnly ? ' · 有效订单' : '' }}{{ scopedProduct ? ' · 指定商品' : '' }}{{ scopedUnit ? ` / ${scopedUnit}` : '' }}</text>
           <button class="dealer-button dealer-button--plain" :disabled="loading" @click="clearOrderScope">
             清除范围
@@ -759,7 +758,8 @@ onShow(() => {
             </view>
           </button>
         </view>
-        <view v-if="!rows.length && !loading && !error" class="dealer-empty">
+        <view v-if="!rows.length && !loading && !error" class="dealer-empty order-empty">
+          <text class="dealer-icon i-carbon-document" aria-hidden="true" />
           <view>{{ selectedStatus || keyword || from || to ? '没有符合条件的订单' : '还没有订单' }}</view>
           <navigator v-if="!selectedStatus && !keyword && !from && !to && scopedStore === undefined && !scopedProduct" class="dealer-button dealer-button--primary dealer-block" url="/pages/index/index" open-type="redirect">
             去选商品
@@ -784,6 +784,30 @@ onShow(() => {
 </template>
 
 <style scoped>
+.order-header .dealer-title {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.order-header .dealer-micro {
+  font-weight: 400;
+}
+
+.order-header {
+  gap: 4px;
+}
+
+.order-scope {
+  color: var(--dealer-muted);
+  font-size: 14px;
+}
+
+.order-empty .dealer-icon {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+}
+
 .order-statuses {
   display: flex;
   gap: 8px;
@@ -793,7 +817,19 @@ onShow(() => {
 }
 
 .order-statuses .dealer-button {
-  font-size: 13px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dealer-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.order-statuses .dealer-button[aria-pressed="true"] {
+  color: var(--dealer-accent);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--dealer-accent);
 }
 
 .order-row-products {

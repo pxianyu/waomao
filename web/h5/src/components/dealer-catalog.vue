@@ -219,6 +219,9 @@ watch(() => props.showCount, openHome, { immediate: true })
               <text v-if="profile" class="market-customer">{{ profile.customerName }}</text>
             </view>
           </view>
+          <view v-if="channel" class="market-channel">
+            <text class="dealer-icon i-carbon-store" aria-hidden="true" /><text>{{ channel.name }}</text>
+          </view>
         </view>
         <view v-if="canCatalog" class="market-search">
           <text class="dealer-icon i-carbon-search" aria-hidden="true" />
@@ -248,10 +251,7 @@ watch(() => props.showCount, openHome, { immediate: true })
         正在读取订货商城…
       </view>
       <template v-else>
-        <view class="market-channel-row">
-          <view v-if="channel" class="market-channel">
-            <text class="dealer-icon i-carbon-store" aria-hidden="true" /><text>{{ channel.name }}</text>
-          </view>
+        <view v-if="canOrder || (!ordering && canViewQuotes)" class="market-channel-row">
           <navigator v-if="canOrder" class="market-link" url="/pages/dealer/quick-order">
             <text class="dealer-icon i-carbon-list-numbered" aria-hidden="true" /> 快速订货
           </navigator>
@@ -290,7 +290,7 @@ watch(() => props.showCount, openHome, { immediate: true })
                 <h2 class="dealer-heading">
                   最近订货
                 </h2>
-                <view class="dealer-rule-row">
+                <view class="market-recent-links">
                   <navigator v-if="profile.afterSalesVisible" class="market-link" url="/pages/dealer/after-sales">
                     售后记录
                   </navigator>
@@ -323,7 +323,7 @@ watch(() => props.showCount, openHome, { immediate: true })
             </view>
           </navigator>
 
-          <section v-if="featuredProducts.length" class="market-feature" aria-label="商品推荐">
+          <section v-if="featuredProducts.length > 1 && featuredProducts.some(item => item.image_url)" class="market-feature" aria-label="商品推荐">
             <swiper class="market-carousel" :current="slideIndex" :circular="featuredProducts.length > 1" @change="slideIndex = Number($event.detail.current)">
               <swiper-item v-for="(product, index) in featuredProducts" :key="product.id">
                 <navigator class="market-slide" :class="{ 'market-slide--alternate': index % 2 }" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`" :tabindex="slideIndex === index ? 0 : -1" :aria-hidden="slideIndex !== index">
@@ -371,7 +371,7 @@ watch(() => props.showCount, openHome, { immediate: true })
               </button>
             </view>
             <view class="market-results">
-              <view v-if="products.length" class="catalog-list" :aria-busy="loading">
+              <view v-if="products.length" class="catalog-list" :class="{ 'catalog-single': products.length === 1 }" :aria-busy="loading">
                 <view v-for="(product, index) in products" :key="product.id" class="catalog-product">
                   <navigator class="catalog-thumb" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`" :aria-label="`查看 ${product.name_zh}`">
                     <image
@@ -513,28 +513,25 @@ watch(() => props.showCount, openHome, { immediate: true })
 
 <style scoped>
 .market-brand-band {
-  background: var(--dealer-board);
-  color: var(--dealer-on-board);
+  color: var(--dealer-ink);
 }
 
 .market-home .market-brand-inner {
   display: grid;
   gap: 12px;
-  padding-block: 15px;
+  padding-block: 20px 4px;
 }
 
 .market-brand-row,
 .market-brand,
-.market-search,
-.market-channel-row {
+.market-search {
   display: flex;
   align-items: center;
-  gap: 10px;
   min-width: 0;
+  gap: 8px;
 }
 
-.market-brand-row,
-.market-channel-row {
+.market-brand-row {
   justify-content: space-between;
 }
 
@@ -545,19 +542,19 @@ watch(() => props.showCount, openHome, { immediate: true })
   width: var(--size-touch);
   height: var(--size-touch);
   border-radius: 12px;
-  background: var(--dealer-brand-mark);
-  color: var(--dealer-on-board);
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
 }
 
 .market-brand h1 {
   margin: 0;
   font-size: 24px;
-  font-weight: 760;
+  font-weight: 700;
   line-height: 1.15;
 }
 
 .market-customer {
-  color: var(--dealer-board-muted);
+  color: var(--dealer-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -590,7 +587,7 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-search:focus-within {
-  outline: 2px solid var(--dealer-board-muted);
+  outline: 2px solid var(--dealer-focus);
   outline-offset: 2px;
 }
 
@@ -603,16 +600,55 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-home-main {
-  padding-top: 10px;
+  padding-top: 12px;
 }
 
 .market-channel-row {
-  flex-wrap: wrap;
-  margin-bottom: 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 16px;
 }
 
-.market-channel-row .market-channel {
-  box-shadow: 0 1px 3px var(--dealer-shadow);
+.market-brand-row .market-channel {
+  flex-shrink: 0;
+  max-width: 42%;
+  color: var(--dealer-muted);
+  background: transparent;
+  padding: 0;
+}
+
+.market-channel-row .market-link {
+  display: flex;
+  justify-content: center;
+  color: var(--dealer-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.market-channel-row :deep(.navigator-wrap),
+.market-recent-links,
+.market-recent-links :deep(.navigator-wrap) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.market-channel-row .dealer-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--dealer-accent);
+}
+
+.market-recent-links {
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.market-recent .dealer-section-head {
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 
 .market-dashboard {
@@ -622,7 +658,7 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-activity .dealer-heading {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .market-metrics {
@@ -635,9 +671,8 @@ watch(() => props.showCount, openHome, { immediate: true })
 
 .market-metric {
   min-width: 0;
-  padding: 8px;
-  border-radius: var(--dealer-control-radius);
-  background: var(--dealer-accent-light);
+  min-height: var(--size-touch);
+  padding-block: 4px;
   color: var(--dealer-muted);
   font-size: 13px;
   cursor: pointer;
@@ -645,9 +680,11 @@ watch(() => props.showCount, openHome, { immediate: true })
 
 .market-metric strong {
   display: block;
-  color: var(--dealer-accent);
-  font-size: 15px;
-  font-weight: 750;
+  margin-top: 4px;
+  color: var(--dealer-ink);
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 
@@ -662,7 +699,9 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-recent {
-  margin-top: 8px;
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dealer-rule);
 }
 
 .market-recent-row {
@@ -885,10 +924,8 @@ watch(() => props.showCount, openHome, { immediate: true })
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--dealer-rule);
   border-radius: var(--dealer-radius);
   background: var(--dealer-paper);
-  box-shadow: 0 1px 2px var(--dealer-shadow);
 }
 
 .catalog-thumb {
@@ -1004,18 +1041,21 @@ watch(() => props.showCount, openHome, { immediate: true })
   overflow-wrap: anywhere;
 }
 
+.catalog-list.catalog-single,
 .market-ordering .catalog-list {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.catalog-single .catalog-product,
 .market-ordering .catalog-product {
   display: grid;
-  grid-template-columns: clamp(46px, 13vw, 88px) minmax(0, 1fr);
-  gap: 3px 0;
-  padding: 10px;
+  grid-template-columns: clamp(64px, 20vw, 100px) minmax(0, 1fr);
+  gap: 8px 0;
+  padding: 12px;
   align-items: start;
 }
 
+.catalog-single .catalog-thumb,
 .market-ordering .catalog-thumb {
   grid-row: span 2;
   min-height: 0;
@@ -1023,11 +1063,13 @@ watch(() => props.showCount, openHome, { immediate: true })
   border-radius: var(--dealer-radius);
 }
 
+.catalog-single .catalog-product-body,
 .market-ordering .catalog-product-body {
   padding-block: 0;
   overflow-wrap: anywhere;
 }
 
+.catalog-single .catalog-quantity,
 .market-ordering .catalog-quantity--entry {
   grid-column: 1 / -1;
   padding: 3px 0 0;

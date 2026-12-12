@@ -124,6 +124,10 @@ try {
 - WSL Ubuntu 24.04 的 Docker Hub 匿名令牌请求超时，无法全新构建。使用现有 Webman 镜像在独立 Compose 项目启动，核对镜像内 547 个后端、测试和依赖清单文件，统一换行后与当前提交一致。隔离探针通过，业务规则 4 项、62 断言，租户隔离 5 项、94 断言，均通过。容器、卷和网络已清理。证据位于 `.harness-artifacts/local-1797044885/`。未运行完整 PR、Release 或浏览器验收。
 - main 仍未启用分支保护。Harness 和测试变更也在 protectedPaths 内，需维护者独立集成。依赖审计、分支保护及完整 Gate 复验仍是 P4 待办。
 
+### 2026-12-12 PR #12 独立复验
+
+在独立工作树检出 `f184f8e3`。PC 使用 frozen lockfile 安装后，npm 官方源的 pnpm audit 报告未发现已知漏洞。全新签出直接 pnpm build 在 vue-tsc 阶段缺少 onMounted 等自动导入声明。先执行 pnpm exec vite build 再执行 pnpm exec vue-tsc --noEmit，两步都通过。该结果仅适用于 PR 分支，未合并到 main。H5 依赖审计和分支保护仍待处理。
+
 ## P5 尚未开始
 
 候选复用项目为 `H:/code/new_live/webman_live`。此前仅核查结构，未修改该仓库。P4 验收后再评估提取公共 Composer 库。

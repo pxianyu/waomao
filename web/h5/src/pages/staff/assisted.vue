@@ -66,6 +66,8 @@ const previous = ref<DealerOrderPreview>()
 const showImport = ref(false)
 const importText = ref('')
 const importFile = shallowRef<File>()
+const recognition = ref('')
+const reading = ref(false)
 const importResult = ref<DealerCartImport>()
 const outcome = ref<{ id: number, sales_no: string, status: string }>()
 const heading = ref<HTMLElement>()
@@ -174,9 +176,7 @@ function selectCustomer(item?: Customer) {
   brandId.value = 0
   brands.value = []
   previous.value = undefined
-  importText.value = ''
-  importFile.value = undefined
-  importResult.value = undefined
+  clearImportFile()
   Object.assign(form, { recipient: '', phone: '', address: '', requested_date: '', customer_po_no: '', remark: '' })
   if (item)
     void load('products')
@@ -232,14 +232,41 @@ function selectAddress() {
   }
 }
 
+function clearImportFile() {
+  recognition.value = ''
+  importText.value = ''
+  importFile.value = undefined
+  importResult.value = undefined
+}
+
 // #ifdef H5
-/** 选择文件后直接核对，确认结果后才写入开单草稿。 */
 async function chooseImportFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file)
+  if (!file || busy.value)
     return
+  error.value = ''
+  if (/\.(?:pdf|jpe?g|png)$/i.test(file.name)) {
+    reading.value = true
+    busy.value = true
+    try {
+      const { readOrder } = await import('@waimao/order-recognition')
+      const result = await readOrder(file)
+      clearImportFile()
+      importText.value = result.text
+      recognition.value = `${result.usedOcr ? '本地 OCR' : 'PDF 文本'} · ${file.name}`
+    }
+    catch (failure) {
+      error.value = (failure as Error).message
+    }
+    finally {
+      reading.value = false
+      busy.value = false
+    }
+    return
+  }
+  clearImportFile()
   importFile.value = file
   await checkImport()
 }
@@ -298,7 +325,7 @@ function applyImport() {
     dealer_order_multiple: item.dealer_order_multiple,
     dealer_max_quantity: item.dealer_max_quantity,
   }))
-  importResult.value = undefined
+  clearImportFile()
   showImport.value = false
 }
 // #endif
@@ -606,27 +633,31 @@ onLoad(async (query) => {
               <div class="assisted-import-actions dealer-block">
                 <label class="dealer-button dealer-button--primary dealer-file-trigger" :aria-disabled="busy">
                   <text class="dealer-icon i-carbon-upload" aria-hidden="true" />
-                  {{ busy && importFile ? '正在核对…' : importFile ? '更换采购单' : '上传采购单' }}
-                  <component :is="browserInput" :aria-label="importFile ? '更换采购单' : '上传采购单'" type="file" class="dealer-file-input" accept=".xlsx,.csv,.txt,.tsv" :disabled="busy" @change="chooseImportFile" />
+                  {{ reading ? '正在本地识别…' : busy && importFile ? '正在核对…' : importFile || recognition ? '更换采购单' : '上传采购单' }}
+                  <component :is="browserInput" :aria-label="importFile || recognition ? '更换采购单' : '上传采购单'" type="file" class="dealer-file-input" accept=".xlsx,.csv,.txt,.tsv,.pdf,.jpg,.jpeg,.png" :disabled="busy" @change="chooseImportFile" />
                 </label>
-                <text v-if="importFile" class="dealer-micro" role="status">{{ importFile.name }}</text>
-                <button v-if="importFile" class="dealer-button dealer-button--plain" :disabled="busy" @click="importFile = undefined; importResult = undefined">
+                <button v-if="importFile || recognition" class="dealer-button dealer-button--plain" :disabled="busy" @click="clearImportFile">
                   移除文件
                 </button>
+                <text v-if="importFile || recognition" class="dealer-micro assisted-source" role="status">{{ importFile?.name || recognition }}</text>
               </div>
+              <p v-if="!recognition && !importFile" class="dealer-micro">
+                支持 XLSX、CSV、TXT、TSV、PDF（最多 5 页）、JPG 和 PNG，文件不超过 5 MB。
+              </p>
               <label v-if="!importFile" class="dealer-field">
-                粘贴商品清单
+                {{ recognition ? '核对识别结果' : '粘贴商品清单' }}
+                <span v-if="recognition" class="dealer-micro assisted-hint">请对照原件核对行数，删除标题和合计行。每行按货号、单位、数量填写，用逗号分隔。</span>
                 <component :is="browserTextarea" class="dealer-input" rows="4" placeholder="SKU、单位、数量，或 SKU、数量" :value="importText" :disabled="busy" @input="importText = ($event.target as HTMLTextAreaElement).value; importResult = undefined" />
               </label>
               <div class="assisted-import-actions dealer-block">
                 <button class="dealer-button" :disabled="busy" @click="downloadImportTemplate">
                   下载导入模板
                 </button>
-                <button v-if="!importFile && products.length" class="dealer-button" :disabled="busy" @click="fillImportExample">
+                <button v-if="!importFile && !importText && products.length" class="dealer-button" :disabled="busy" @click="fillImportExample">
                   填入示例
                 </button>
                 <button v-if="!importFile || (!busy && !importResult)" class="dealer-button dealer-button--primary" :disabled="busy || (!importFile && !importText.trim())" @click="checkImport">
-                  {{ importFile ? '重新核对当前文件' : '解析并校验' }}
+                  {{ importFile ? '重新核对当前文件' : recognition ? '确认明细并校验' : '解析并校验' }}
                 </button>
               </div>
               <template v-if="importResult">
@@ -872,6 +903,15 @@ onLoad(async (query) => {
   align-items: end;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
+}
+.assisted-source {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.assisted-hint {
+  display: block;
+  margin-block: var(--space-2);
+  font-weight: 400;
 }
 .assisted-import-actions {
   display: flex;

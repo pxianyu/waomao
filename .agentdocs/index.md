@@ -5,7 +5,7 @@
 - [业务 PRD](../docs/dealer_order_webman_prd.md) 定义厂家、门店、经销商的业务规则和验收条件。[实施记录](workflow/261129-dealer-order-implementation.md) 记录各阶段证据。M0 已核实隔离库，M1～M6 部分验收，M7 等待供应商试点。
 - [V3.7 原型](../docs/dms-v3.7/index.html) 与[逐页审计](workflow/261205-v37-page-audit.md) 用来定位操作和角色。152 个入口的首次盘点是历史快照，后续验收看对应日期的记录。功能和业务规则优先，再统一交互与视觉。PC 和 H5 的页面改动都要用真实角色操作并保留浏览器证据。
 - [Harness 设计](../docs/WEBMAN-HARNESS.md) 与[执行记录](workflow/261211-webman-harness.md) 定义验证流程。当前 P4 未完成。发布依赖审计见 [#1](https://github.com/pxianyu/waomao/issues/1)，PC 依赖修复见 [PR #12](https://github.com/pxianyu/waomao/pull/12)。
-- 下一个业务任务是 [#5 采购单识别](https://github.com/pxianyu/waomao/issues/5)，对应 PC 第 136 页和员工 H5 第 140 页。当前支持 XLSX、CSV、TSV、TXT 和粘贴文本。PDF、图片识别及错误行修正到下单仍待实现和实测。
+- [#5 采购单识别](https://github.com/pxianyu/waomao/issues/5)，对应 PC 第 136 页和员工 H5 第 140 页。已支持表格、文本、PDF 和图片。两端完成合成样张识别、错误行修正、试算和代客提交。仍需真实脱敏样张验收。
 
 ## 日常开发
 

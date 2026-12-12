@@ -141,11 +141,11 @@
 | 133 | pc | [商品目录](../../docs/dms-v3.7/pages/pc/digital-catalog.html) | 创建目录、全部目录、普通目录、专属目录、全部 0、有效 0、已过期 0、已撤销 0、授权变更 0、搜索、查询、上一页 | DmsCatalog | 两种目录、范围及分页选品、保存前预览、复制、授权变更筛选、导出、分享、撤销和状态计数已验证。独立多单位价格、语言及币种仍待补。 |
 | 134 | pc | [客户授信](../../docs/dms-v3.7/pages/pc/credit.html) | 全部 4、启用 0、停用 4、存在逾期 0、搜索、查询、经销商、经营账套、账期、授信额度、已占用、可用额度 | DmsCredit | 已验证额度拦截、发货转应收、撤单释放、核销及退款联动；浏览器账期编辑和下单仍待补 |
 | 135 | pc | [国际商务单据](../../docs/dms-v3.7/pages/pc/trade-documents.html) | 新增单据、搜索、查询、上一页、下一页 | DmsTradeDocuments | Chrome 实操选订单并签发形式发票；三类单据、条件查询和分页由接口验证 |
-| 136 | pc | [采购单识别](../../docs/dms-v3.7/pages/pc/order-import.html) | 兴盛商贸 万家便利 鑫源批发、直营 城北门店、下载导入模板、填入示例、解析并校验 | DmsAssistedImport | 已实测粘贴、核对、转开单草稿及提交；待核对非结构化文件 |
+| 136 | pc | [采购单识别](../../docs/dms-v3.7/pages/pc/order-import.html) | 兴盛商贸 万家便利 鑫源批发、直营 城北门店、下载导入模板、填入示例、解析并校验 | DmsAssistedImport | 已实测粘贴、核对、转开单草稿及提交；PDF 和图片合成样张已通过，真实脱敏采购单待验收 |
 | 137 | pc | [商品自定义属性](../../docs/dms-v3.7/pages/pc/product-attributes.html) | 新增属性、搜索、查询、上一页、下一页 | DmsProductAttributes | 已找到入口 |
 | 138 | staff | [询价中心](../../docs/dms-v3.7/pages/staff/rfq.html) | 全部 0、待报价 0、已报价 0、协商中 0、已转单 0、已过期 0、已关闭 0、搜索、查询、上一页、下一页 | dealer/rfqs?staff=1 | Chrome 实测从「我的」进入、回复、纠正低价、发布正式报价 |
 | 139 | staff | [商品目录](../../docs/dms-v3.7/pages/staff/digital-catalog.html) | 创建目录、全部目录、普通目录、专属目录、全部 0、有效 0、已过期 0、已撤销 0、授权变更 0、搜索、查询、上一页 | dealer/digital-catalogs 员工模式 | 受限门店员工工作台入口、按品牌创建及保存前预览、专属目录回读、授权变更筛选及状态计数通过。 |
-| 140 | staff | [采购单识别](../../docs/dms-v3.7/pages/staff/order-import.html) | 兴盛商贸 万家便利、直营、下载导入模板、填入示例、解析并校验 | staff/assisted?mode=import | 已实测粘贴错误行、上传 CSV、合并 SKU 及下单；待核对非结构化文件 |
+| 140 | staff | [采购单识别](../../docs/dms-v3.7/pages/staff/order-import.html) | 兴盛商贸 万家便利、直营、下载导入模板、填入示例、解析并校验 | staff/assisted?mode=import | 已实测粘贴错误行、上传 CSV、合并 SKU 及下单；PDF 和图片合成样张已通过，真实脱敏采购单待验收 |
 | 141 | staff | [国际商务单据](../../docs/dms-v3.7/pages/staff/trade-documents.html) | 新增单据、搜索、查询、上一页、下一页 | dealer/trade-documents?staff=1 | 390 像素 Chrome 实操搜索订单、选实发批次、签发装箱单 |
 | 142 | dealer | [我的询价](../../docs/dms-v3.7/pages/dealer/rfq.html) | 新增询价、全部 0、待报价 0、已报价 0、协商中 0、已转单 0、已过期 0、已关闭 0、搜索、查询、上一页、下一页 | dealer/rfqs | Chrome 实测从「我的」进入、选渠道和商品、修正数量、提交、接受报价、自提转单和状态回读 |
 | 143 | dealer | [快速订货](../../docs/dms-v3.7/pages/dealer/quick-order.html) | 下载导入模板、填入示例、解析并校验 | dealer/quick-order | 已找到入口 |
@@ -458,3 +458,9 @@
 - 独立门店订单通过真实 HTTP 完成确认、发货和经销商签收。375 像素经销商 H5 账单回读门店应收 22 元。MySQL 中门店库存由 12 件降至 6 件，预占归零，厂家仓保持 20 件，订单未记到直营客户负责人名下。
 - 订货 HTTP 专项通过 2 项、1,876 个断言。覆盖包装失效后旧草稿发布被拒，已接受的报价仍可按快照转单，重复提交保持幂等，经销商可下载正式报价且下载草稿返回 404。H5 单测 52 项、两端类型检查和定向 ESLint、PHP 语法均通过。全量 HTTP 为 2,167 项、7,198 个断言、407 失败、27 错误、266 跳过。按用例名对比上轮，失败与错误合计名单相同。日志位于 `%TEMP%\waimao-v37-http-quote-units-final.log`。
 - 截图和下载证据位于 `%TEMP%\waimao-quote-mixed-A6AaEm`、`%TEMP%\waimao-assisted-file-TmnZfw` 和 `%TEMP%\waimao-independent-store-taDfQB`。隔离库中的临时经销商、报价、订单、库存和应收夹具已按关联记录清理。多币种与独立商务字段、带商品图片的 Excel 样张、采购单 PDF 和图片识别及其他角色的逐页操作仍待验收。
+
+## 2026-12-12 采购单本地识别（#5）
+
+- PC 第 136 页和员工 H5 第 140 页共用 web/order-recognition。PDFium 逐页提取文字，纯扫描页及 PNG/JPG 由浏览器加载本地 Tesseract 中英文模型。上限 5 MB、5 页。员工逐行校对后仅提交文字到 /api/sales-orders/assisted/import，复用经销商、渠道、单位和价格校验。表格仍走原有文件校验。
+- 在 Docker 隔离库使用合成样张，1366px PC 和 320px 员工 H5 上传 PDF 和图片，第二行错误货号与受区域限制的商品均被拦截。改成 ABC123 的 3 PCS 与 1 BOX 后，按已有地址试算提交。两端订单快照回读厂家直营、当前员工和对应经销商，明细 3 × 4 元和 1 × 10 元，箱换算率 3，履约行 6 件，合计 22 元。
+- 两端 frozen install、构建和定向 lint 通过。PC 的 e2e/order-recognition.spec.ts 两项 Chrome 测试覆盖文字和扫描 PDF、图片、前导零、损坏与超页数，验证识别时未向外部发送文件。截图在 .harness-artifacts/issue5-1212/。未取得真实脱敏采购单，复杂表格、手写及混合图文页面的准确性仍需实测。原件须人工核对，未接入外部 OCR 服务。

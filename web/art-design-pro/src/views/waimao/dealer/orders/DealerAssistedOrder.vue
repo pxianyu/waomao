@@ -55,23 +55,51 @@
       <ElFormItem v-if="importPage && form.customer_id && !importApplied" label="采购单明细">
         <div class="w-full">
           <div class="mb-2 flex flex-wrap items-center gap-2">
-            <ArtMaterialUpload
-              accept=".xlsx,.csv,.txt,.tsv"
+            <input
+              ref="orderPicker"
+              type="file"
+              hidden
+              accept=".xlsx,.csv,.txt,.tsv,.pdf,.png,.jpg,.jpeg"
               :disabled="busy"
-              :auto-upload="false"
-              :show-file-list="false"
-              :on-change="chooseImportFile"
+              @change="chooseImportFile"
             />
+            <ElButton type="primary" plain :loading="reading" @click="orderPicker?.click()">
+              {{
+                reading ? '正在本地识别' : sourceFile || recognition ? '更换采购单' : '上传采购单'
+              }}
+            </ElButton>
             <ElButton link :icon="Download" @click="downloadTemplate">下载导入模板</ElButton>
-            <ElButton v-if="products.length" link @click="fillImportExample">填入示例</ElButton>
-            <span v-if="sourceFile" class="text-sm">{{ sourceFile.name }}</span>
-            <ElButton v-if="sourceFile" link @click="clearImportFile">移除文件</ElButton>
+            <ElButton
+              v-if="products.length && !sourceFile && !importText"
+              link
+              @click="fillImportExample"
+              >填入示例</ElButton
+            >
+            <span v-if="sourceFile || recognition" class="text-sm break-all" role="status">{{
+              sourceFile?.name || recognition
+            }}</span>
+            <ElButton v-if="sourceFile || recognition" link @click="clearImportFile"
+              >移除文件</ElButton
+            >
           </div>
+          <p
+            v-if="!sourceFile && !recognition"
+            class="mb-2 text-sm text-[var(--el-text-color-secondary)]"
+          >
+            支持 XLSX、CSV、TXT、TSV、PDF（最多 5 页）、JPG 和 PNG，文件不超过 5 MB。
+          </p>
+          <ElAlert
+            v-if="recognition"
+            type="warning"
+            :closable="false"
+            class="mb-2"
+            title="请对照原件核对行数，删除标题和合计行。每行按货号、单位、数量填写，用逗号分隔。"
+          />
           <ElInput
             v-if="!sourceFile"
             v-model="importText"
             type="textarea"
-            :rows="4"
+            :rows="recognition ? 7 : 4"
             aria-label="粘贴商品清单"
             placeholder="粘贴 SKU、单位、数量，或 SKU、数量"
             @input="importResult = undefined"
@@ -82,7 +110,7 @@
             :disabled="!form.customer_id || (!sourceFile && !importText.trim())"
             @click="checkImport"
           >
-            {{ sourceFile ? '重新核对当前文件' : '解析并校验' }}
+            {{ sourceFile ? '重新核对当前文件' : recognition ? '确认明细并校验' : '解析并校验' }}
           </ElButton>
           <p v-if="sourceFile && busy" class="text-sm" role="status">正在核对采购单…</p>
           <template v-if="importResult">
@@ -425,7 +453,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ElCard, ElDialog, ElMessage, type UploadFile } from 'element-plus'
+  import { ElCard, ElDialog, ElMessage } from 'element-plus'
   import { Download } from '@element-plus/icons-vue'
   import { saveBlobFile } from '@/utils/download'
   import request from '@/utils/http'
@@ -465,6 +493,9 @@
   const router = useRouter()
   const importPage = route.meta.dmsSection === 'assisted-import'
   const sourceFile = shallowRef<File>()
+  const orderPicker = ref<HTMLInputElement>()
+  const recognition = ref('')
+  const reading = ref(false)
   const importText = ref('')
   const importApplied = ref(false)
   const importResult = ref<{
@@ -675,6 +706,7 @@
 
   async function changeCustomer() {
     items.value = []
+    recognition.value = ''
     importText.value = ''
     importApplied.value = false
     sourceFile.value = undefined
@@ -715,14 +747,36 @@
     )
   }
 
-  /** 素材库会同步文件到上传组件，同一文件只触发一次核对。 */
-  async function chooseImportFile(upload: UploadFile) {
-    if (!upload.raw || upload.raw === sourceFile.value) return
-    sourceFile.value = upload.raw
+  async function chooseImportFile(event: Event) {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file || busy.value) return
+    if (/\.(?:pdf|jpe?g|png)$/i.test(file.name)) {
+      reading.value = true
+      busy.value = true
+      try {
+        const { readOrder } = await import('@waimao/order-recognition')
+        const result = await readOrder(file)
+        clearImportFile()
+        importText.value = result.text
+        recognition.value = `${result.usedOcr ? '本地 OCR' : 'PDF 文本'} · ${file.name}`
+      } catch (error) {
+        ElMessage.error((error as Error).message)
+      } finally {
+        reading.value = false
+        busy.value = false
+      }
+      return
+    }
+    clearImportFile()
+    sourceFile.value = file
     await checkImport()
   }
 
   function clearImportFile() {
+    recognition.value = ''
+    importText.value = ''
     sourceFile.value = undefined
     importResult.value = undefined
   }
@@ -741,11 +795,15 @@
     busy.value = true
     importResult.value = undefined
     try {
-      const data = new FormData()
-      data.append('store_id', String(form.store_id))
-      data.append('customer_id', String(form.customer_id))
-      if (sourceFile.value) data.append('file', sourceFile.value)
-      else data.append('text', importText.value)
+      const { store_id, customer_id } = form
+      const data = sourceFile.value
+        ? new FormData()
+        : { store_id, customer_id, text: importText.value }
+      if (data instanceof FormData && sourceFile.value) {
+        data.append('store_id', String(store_id))
+        data.append('customer_id', String(customer_id))
+        data.append('file', sourceFile.value)
+      }
       importResult.value = await request.post<NonNullable<typeof importResult.value>>({
         url: '/api/sales-orders/assisted/import',
         data
@@ -769,6 +827,7 @@
     )
     sourceFile.value = undefined
     importText.value = ''
+    recognition.value = ''
     importApplied.value = true
     importResult.value = undefined
     preview.value = undefined

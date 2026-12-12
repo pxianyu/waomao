@@ -26,6 +26,7 @@ import { visualizer } from 'rollup-plugin-visualizer'
 import UnoCSS from 'unocss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig, loadEnv } from 'vite'
+import orderModels from '@waimao/order-recognition/vite.js'
 import ViteRestart from 'vite-plugin-restart'
 /**
  * 自动生成vite的define配置的类型声明文件
@@ -74,9 +75,24 @@ export default defineConfig(({ command, mode }) => {
   console.log('环境变量 env -> ', env)
 
   return defineConfig({
+    optimizeDeps: {
+      exclude: ['@waimao/order-recognition'],
+      include: ['@waimao/order-recognition > tesseract.js'],
+    },
     envDir: './env', // 自定义env目录
     base: VITE_APP_PUBLIC_BASE,
     plugins: [
+      UNI_PLATFORM === 'h5' && orderModels(),
+      UNI_PLATFORM === 'h5' && {
+        name: 'h5-external-chunk-paths',
+        outputOptions(options) {
+          // Uni flattens ../node_modules into ..-node_modules, which browsers treat as a bare import.
+          const filename = options.chunkFileNames
+          if (typeof filename === 'function') {
+            options.chunkFileNames = chunk => filename(chunk).replace('/..-node_modules-', '/vendor-')
+          }
+        },
+      },
       // UniXXX 需要在 Uni 之前引入
       UniLayouts({
         dts: 'src/types/uni-layouts.d.ts',

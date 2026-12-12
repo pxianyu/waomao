@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite'
+import orderModels from '@waimao/order-recognition/vite.js'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -78,6 +79,7 @@ export default ({ mode }: { mode: string }) => {
       }
     },
     plugins: [
+      orderModels(),
       vue(),
       tailwindcss(),
       // 自动按需导入 API
@@ -120,7 +122,9 @@ export default ({ mode }: { mode: string }) => {
     ],
     // 依赖预构建：避免运行时重复请求与转换，提升首次加载速度
     optimizeDeps: {
+      exclude: ['@waimao/order-recognition'],
       include: [
+        '@waimao/order-recognition > tesseract.js',
         'echarts/core',
         'echarts/charts',
         'echarts/components',

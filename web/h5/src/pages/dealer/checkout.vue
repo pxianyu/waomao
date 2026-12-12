@@ -598,6 +598,7 @@ onLoad(async (options) => {
   .checkout-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: max-content 1fr;
     gap: 16px;
     align-items: start;
     margin-top: 16px;

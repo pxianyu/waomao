@@ -16,6 +16,9 @@ const saving = ref(false)
 const imageFailed = ref(false)
 const error = ref('')
 const selectedUnit = ref('')
+// #ifdef H5
+const browserInput = 'input'
+// #endif
 const quantity = ref(1)
 let storeId: number
 let productId: number
@@ -191,7 +194,12 @@ async function add() {
           <view v-if="unit && channel?.abilities.includes('order')" class="dealer-block">
             <label class="dealer-field product-quantity">
               订货数量（{{ unit.unit_code }}）
+              <!-- #ifdef H5 -->
+              <component :is="browserInput" :aria-label="`订货数量（${unit.unit_code}）`" class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number(($event.target as HTMLInputElement).value)" />
+              <!-- #endif -->
+              <!-- #ifndef H5 -->
               <input class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number($event.detail.value)">
+              <!-- #endif -->
             </label>
             <view v-if="unit.factor > 1 && validQuantity" class="dealer-micro dealer-figure">
               共 {{ quantity * unit.factor }} {{ product.unit_code }}

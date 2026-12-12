@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerOrder, DealerProfile, DealerReturn, DealerShipment } from '@/api/dealer'
 import { applyDealerReturn, cancelDealerOrder, dealerTaxLabel, fetchDealerOrders, fetchDealerReturnAttachment, fetchDealerReturns, fetchDealerShipments, formatDealerMoney, receiveDealerShipment, dealerReturnKinds as returnKinds, dealerReturnStatuses as returnStatuses, reviseDealerOrder } from '@/api/dealer'
 import DealerEvidencePicker from '@/components/dealer-evidence-picker.vue'
@@ -703,12 +704,12 @@ onShow(() => {
         </view>
         <view class="dealer-search dealer-block">
           <text class="dealer-icon i-carbon-search" aria-hidden="true" />
-          <input v-model="keyword" aria-label="按订单号、采购单号或渠道搜索" placeholder="订单号、采购单号或渠道" confirm-type="search" @confirm="load()">
+          <DealerSearchInput v-model="keyword" label="按订单号、采购单号或渠道搜索" placeholder="订单号、采购单号或渠道" @confirm="load()" />
           <button class="dealer-button" :disabled="loading" @click="load()">
             搜索
           </button>
         </view>
-        <view class="order-statuses" role="group" aria-label="订单状态">
+        <view class="order-statuses" tabindex="0" role="group" aria-label="订单状态">
           <button
             v-for="(status, index) in stateOptions"
             v-show="!confirmedOnly || !status.code || ['DEALER_CONFIRMED', 'DEALER_COMPLETED', 'DEALER_PARTIAL_CANCELLED'].includes(status.code)"

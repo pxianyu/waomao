@@ -2,6 +2,7 @@
 import type { CartLine, DealerCartImport, DealerProduct } from '@/api/dealer'
 import { addDealerCartImport, dealerCartKey, fetchDealerCartDetails, fetchDealerCatalog, formatDealerMoney, previewDealerCartImport } from '@/api/dealer'
 import DealerNavigation from '@/components/dealer-navigation.vue'
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import { http } from '@/http/http'
 import { useUserStore } from '@/store/user'
 
@@ -297,7 +298,7 @@ onLoad(open)
           </button>
         </view>
         <view class="dealer-search dealer-rule-row">
-          <input v-model="itemKeyword" aria-label="商品关键词" placeholder="商品名、货号或条码" :disabled="busy" @confirm="findProducts()">
+          <DealerSearchInput v-model="itemKeyword" label="商品关键词" placeholder="商品名、货号或条码" :disabled="busy" @confirm="findProducts()" />
           <button class="dealer-button" :disabled="busy" @click="findProducts()">
             搜索商品
           </button>
@@ -390,7 +391,7 @@ onLoad(open)
           </select>
         </label>
         <view class="dealer-search dealer-block">
-          <input v-model="keyword" aria-label="清单关键词" placeholder="搜索清单名称" :disabled="busy" @confirm="load()">
+          <DealerSearchInput v-model="keyword" label="清单关键词" placeholder="搜索清单名称" :disabled="busy" @confirm="load()" />
           <button class="dealer-button" :disabled="busy" @click="load()">
             查询
           </button>

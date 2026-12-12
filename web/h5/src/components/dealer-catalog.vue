@@ -373,7 +373,8 @@ watch(() => props.showCount, openHome, { immediate: true })
             <view class="market-results">
               <view v-if="products.length" class="catalog-list" :class="{ 'catalog-single': products.length === 1 }" :aria-busy="loading">
                 <view v-for="(product, index) in products" :key="product.id" class="catalog-product">
-                  <navigator class="catalog-thumb" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`" :aria-label="`查看 ${product.name_zh}`">
+                  <navigator class="catalog-thumb" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`">
+                    <text class="market-sr-only">查看 {{ product.name_zh }}</text>
                     <image
                       v-if="product.image_url && !unavailableImages.includes(product.id)"
                       :src="product.image_url.startsWith('/') ? imageBase + product.image_url : product.image_url"

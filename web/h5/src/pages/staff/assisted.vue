@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerAddress, DealerBrand, DealerCartImport, DealerChannel, DealerOrderPreview, DealerProduct, DealerQuote } from '@/api/dealer'
 import type { HttpError } from '@/http/types'
 import { dealerCartKey, dealerMinimumOrder, dealerQuantityAllowed, dealerQuantityPrice, dealerTaxLabel, formatDealerMoney } from '@/api/dealer'
@@ -591,7 +592,7 @@ onLoad(async (query) => {
           </h2>
           <label class="dealer-field">
             接单渠道
-            <select v-model.number="storeId" :disabled="busy || !!editId || !!exchangeId" @change="chooseChannel">
+            <select v-model.number="storeId" aria-label="接单渠道" :disabled="busy || !!editId || !!exchangeId" @change="chooseChannel">
               <option :value="-1" disabled>选择厂家或门店</option>
               <option v-for="item in channels" :key="item.id" :value="item.id">{{ item.name }}</option>
             </select>
@@ -609,7 +610,7 @@ onLoad(async (query) => {
           </div>
           <template v-else-if="storeId >= 0">
             <div class="assisted-search">
-              <label class="dealer-field">名称或编号<input v-model="customerSearch" class="dealer-input" confirm-type="search" :disabled="busy" @confirm="load('customers')"></label>
+              <label class="dealer-field">名称或编号<DealerSearchInput v-model="customerSearch" label="经销商名称或编号" class="dealer-input" :disabled="busy" @confirm="load('customers')" /></label>
               <button class="dealer-button" :disabled="busy" @click="load('customers')">
                 搜索
               </button>
@@ -647,7 +648,7 @@ onLoad(async (query) => {
               <label v-if="!importFile" class="dealer-field">
                 {{ recognition ? '核对识别结果' : '粘贴商品清单' }}
                 <span v-if="recognition" class="dealer-micro assisted-hint">请对照原件核对行数，删除标题和合计行。每行按货号、单位、数量填写，用逗号分隔。</span>
-                <component :is="browserTextarea" class="dealer-input" rows="4" placeholder="SKU、单位、数量，或 SKU、数量" :value="importText" :disabled="busy" @input="importText = ($event.target as HTMLTextAreaElement).value; importResult = undefined" />
+                <component :is="browserTextarea" class="dealer-input" rows="4" aria-label="采购单内容" placeholder="SKU、单位、数量，或 SKU、数量" :value="importText" :disabled="busy" @input="importText = ($event.target as HTMLTextAreaElement).value; importResult = undefined" />
               </label>
               <div class="assisted-import-actions dealer-block">
                 <button class="dealer-button" :disabled="busy" @click="downloadImportTemplate">
@@ -683,7 +684,7 @@ onLoad(async (query) => {
                 选择商品
               </h2>
               <div class="assisted-search">
-                <label class="dealer-field">商品搜索<input v-model="productSearch" class="dealer-input" placeholder="名称、货号或条码" confirm-type="search" :disabled="busy" @confirm="load('products')"></label>
+                <label class="dealer-field">商品搜索<DealerSearchInput v-model="productSearch" label="商品搜索" class="dealer-input" placeholder="名称、货号或条码" :disabled="busy" @confirm="load('products')" /></label>
                 <button class="dealer-button" :disabled="busy" @click="load('products')">
                   搜索
                 </button>

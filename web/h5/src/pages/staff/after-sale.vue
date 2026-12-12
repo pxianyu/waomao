@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerReturn, DealerShipment } from '@/api/dealer'
 import type { StaffProfile } from '@/api/staff'
 import type { HttpError } from '@/http/types'
@@ -336,7 +337,7 @@ onShow(() => load())
         </button>
         <section v-if="orderId === undefined" class="dealer-paper dealer-block" aria-label="筛选售后记录">
           <view class="dealer-search" role="search">
-            <input v-model="keyword" aria-label="搜索售后单" placeholder="售后单号、订单、经销商或商品" confirm-type="search" @confirm="search">
+            <DealerSearchInput v-model="keyword" label="搜索售后单" placeholder="售后单号、订单、经销商或商品" @confirm="search" />
             <button class="dealer-button" @click="search">
               查询
             </button>

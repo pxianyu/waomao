@@ -173,7 +173,7 @@ onShow(async () => {
         <section class="dealer-paper market-cart-items" aria-label="已加购商品">
           <view v-for="line in cart.items" :key="dealerCartKey(line)" class="market-cart-line">
             <button
-              class="dealer-button dealer-button--plain dealer-button--icon market-cart-check"
+              role="button" class="dealer-button dealer-button--plain dealer-button--icon market-cart-check"
               :aria-label="`结算 ${line.product?.name_zh || line.product_id} ${line.unit_code ?? line.product?.unit_code ?? ''}`"
               :aria-pressed="checked.includes(line)"
               :disabled="saving || !available.includes(line)"
@@ -245,7 +245,7 @@ onShow(async () => {
                 >
                   +
                 </button>
-                <button class="dealer-button dealer-button--icon dealer-button--plain" :aria-label="`移除 ${line.product?.name_zh || line.product_id} ${line.unit_code ?? line.product?.unit_code ?? ''}`" :disabled="saving" @click="update(line, 0)">
+                <button role="button" class="dealer-button dealer-button--icon dealer-button--plain" :aria-label="`移除 ${line.product?.name_zh || line.product_id} ${line.unit_code ?? line.product?.unit_code ?? ''}`" :disabled="saving" @click="update(line, 0)">
                   <text class="dealer-icon i-carbon-trash-can" aria-hidden="true" />
                 </button>
               </view>
@@ -254,7 +254,7 @@ onShow(async () => {
         </section>
         <section class="dealer-paper market-cart-summary" aria-label="购物车小计">
           <view>
-            <button class="market-cart-all dealer-button dealer-button--plain" :disabled="saving || !available.length" :aria-pressed="available.length > 0 && checked.length === available.length" @click="checkedIds = checked.length === available.length ? [] : null">
+            <button role="button" class="market-cart-all dealer-button dealer-button--plain" :disabled="saving || !available.length" :aria-pressed="available.length > 0 && checked.length === available.length" @click="checkedIds = checked.length === available.length ? [] : null">
               全选
             </button>
             <view class="market-cart-sum">

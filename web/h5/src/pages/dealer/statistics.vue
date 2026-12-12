@@ -111,7 +111,7 @@ onLoad((query) => {
         <label class="dealer-field">
           <text>接单渠道</text>
           <!-- #ifdef H5 -->
-          <select :value="storeId" :disabled="loading || channels.length === 1" @change="selectChannel(Number(($event.target as HTMLSelectElement).value))">
+          <select :value="storeId" aria-label="订货渠道" :disabled="loading || channels.length === 1" @change="selectChannel(Number(($event.target as HTMLSelectElement).value))">
             <option v-for="channel in channels" :key="channel.id" :value="channel.id">
               {{ channel.name }}
             </option>
@@ -132,7 +132,7 @@ onLoad((query) => {
         <label class="dealer-field">
           <text>开始日期</text>
           <!-- #ifdef H5 -->
-          <component :is="browserInput" :value="from" class="dealer-input" type="date" required :disabled="loading" @change="from = ($event.target as HTMLInputElement).value" />
+          <component :is="browserInput" :value="from" aria-label="开始日期" class="dealer-input" type="date" required :disabled="loading" @change="from = ($event.target as HTMLInputElement).value" />
           <!-- #endif -->
           <!-- #ifndef H5 -->
           <picker mode="date" :value="from" :disabled="loading" @change="from = String($event.detail.value)">
@@ -145,7 +145,7 @@ onLoad((query) => {
         <label class="dealer-field">
           <text>结束日期</text>
           <!-- #ifdef H5 -->
-          <component :is="browserInput" :value="to" class="dealer-input" type="date" required :disabled="loading" @change="to = ($event.target as HTMLInputElement).value" />
+          <component :is="browserInput" :value="to" aria-label="结束日期" class="dealer-input" type="date" required :disabled="loading" @change="to = ($event.target as HTMLInputElement).value" />
           <!-- #endif -->
           <!-- #ifndef H5 -->
           <picker mode="date" :value="to" :disabled="loading" @change="to = String($event.detail.value)">

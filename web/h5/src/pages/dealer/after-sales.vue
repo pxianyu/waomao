@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerProfile } from '@/api/dealer'
 import { fetchDealerReturnList, formatDealerMoney, dealerReturnKinds as kinds, dealerReturnStatuses as statuses } from '@/api/dealer'
 import DealerNavigation from '@/components/dealer-navigation.vue'
@@ -106,7 +107,7 @@ onShow(async () => {
       <section v-else class="dealer-paper dealer-block" aria-label="筛选售后记录">
         <view class="after-search">
           <label class="dealer-field">
-            <input v-model="keyword" placeholder="搜索售后单、订单或商品" aria-label="搜索售后单" confirm-type="search" :disabled="loading" @confirm="search">
+            <DealerSearchInput v-model="keyword" placeholder="搜索售后单、订单或商品" label="搜索售后单" :disabled="loading" @confirm="search" />
           </label>
           <button class="dealer-button dealer-button--primary" :disabled="loading" @click="search">
             查询

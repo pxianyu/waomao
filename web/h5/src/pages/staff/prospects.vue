@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import { formatDealerMoney } from '@/api/dealer'
 import { staffRequest, staffSession } from '@/api/staff'
 
@@ -388,7 +389,7 @@ onLoad(async () => {
             门店接单
           </h2>
           <label class="dealer-field">接单门店
-            <select v-model.number="storeId" :disabled="busy">
+            <select v-model.number="storeId" aria-label="接单门店" :disabled="busy">
               <option :value="0" disabled>选择门店</option>
               <option v-for="store in stores" :key="store.id" :value="store.id">{{ store.name }}</option>
             </select>
@@ -416,7 +417,7 @@ onLoad(async () => {
         </div>
         <div class="dealer-search dealer-block">
           <text class="dealer-icon i-carbon-search" aria-hidden="true" />
-          <input v-model="keyword" aria-label="查询经销商" :placeholder="tab === 'directory' ? '名称 / 联系人 / 电话' : '经销商名称或编号'" confirm-type="search" :disabled="busy" @confirm="load()">
+          <DealerSearchInput v-model="keyword" label="查询经销商" :placeholder="tab === 'directory' ? '名称 / 联系人 / 电话' : '经销商名称或编号'" :disabled="busy" @confirm="load()" />
           <button class="dealer-button" :disabled="busy" @click="load()">
             查询
           </button>

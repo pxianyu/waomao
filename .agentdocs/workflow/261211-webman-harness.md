@@ -86,7 +86,7 @@ try {
 
 ## P4 实施中
 
-使用 P2 的订单防重反例建立纠错记录。GitHub Actions 已能在新签出执行 PR/Release 检查。私有仓库无法启用强制分支保护，限制见下方。
+使用 P2 的订单防重反例建立纠错记录。GitHub Actions 已能在新签出执行 PR/Release 检查。仓库已转公开，分支保护状态和依赖审计以 12 月 12 日复核为准。
 
 ### GitHub 与 Linux 验收
 
@@ -102,13 +102,28 @@ try {
 - H5 官方 npm audit 的自动 `--fix` 路径会添加 220 条 package overrides，包括 Vue I18n、tar 等跨主版本强制更新。只做该命令变更预览，没有安装或保留改动，没有将兼容性未知的包组合提交。H5 锁文件和包清单保持原样，审计继续失败并由 Issue #1 跟踪。
 - GitHub #5 跟踪采购单 PDF / 图片识别到代客下单，按 V3.7 的角色、试算及订单快照实测。
 
+### P4 Docker 资源收敛与 main 复验
+
+- Issue #10 和 PR #11 已按维护者授权完成，PR 合并提交为 `d83209922b804ebe34f8bb5fa5fad1717710066b`。Compose 使用固定 Webman 镜像标签 `waimao-harness-webman:latest`。Actions 对同一仓库的 Harness workflow 串行运行，保留正在执行的任务。
+- WSL 中确认没有遗留 Harness 容器。移除了 30 个 Run ID Webman 镜像标签，以及本轮 Docker Hub 鉴权诊断临时拉取的 Composer 辅助镜像。之后本机镜像只有 Harness Webman、MySQL、Redis 三份，Harness 容器数为 0。现存 BuildKit 缓存保留，以免下次 Webman 镜像重建重新下载和编译依赖。
+- 用当前 Compose 和固定标签在 WSL Docker 上实际执行 `up → probe → down`。MySQL 5.7.44 迁移、Redis 7.2.16 身份、Webman health 均通过。关停后容器与网络均清空，仅留一个 Harness Webman 标签。
+- main Release Actions `48810224506` 在提交 `d832099` 的干净签出中通过 `environment.up`、`environment.doctor`、迁移、Business Laws、租户隔离、桌面与移动结算浏览器、并发、队列和 `environment.down`。总计 24 项通过，PC/H5 审计 2 项失败，Gate 正确拒绝 Release。P4 仍未完成，依赖审计由 Issue #1 跟踪，分支保护仍待核实。
+- H5 审计更新试验发现 DCloud 当前锁定 Vite 精确 peer 5.2.8，且 DCloud 内部 `@intlify/*` 仍为 9.1.9。单独升级 Vite 和 vue-i18n 导致 H5 构建失败。已恢复 package.json 与 lockfile 原值并以 frozen lockfile 安装验证。结果已记录到 Issue #1，未添加 overrides 或降低审计阈值。
+
+### 2026-12-12 复核
+
+- 维护者已将 `pxianyu/waomao` 改为 public。GitHub 元数据确认 `visibility=public`，`main` 的 `protected=false`，仓库 rulesets 为空。分支保护 API 仍返回 `403 Resource not accessible by integration`，因此旧记录中的“私有仓库计划限制”已过时，当前实际阻塞是 GitHub 集成没有管理接口权限。
+- PR #12 的 Actions 运行 `48824613063` 在 `harness/env/ci.ps1:26` 失败，尚未执行 Harness 检查。基线策略把 PC `package.json`、`pnpm-lock.yaml` 和 `pnpm-workspace.yaml` 列为 protected paths，并要求维护者集成。此策略独立于仓库可见性。PR #12 仍开放，不能据此认定依赖审计或 P4 已验收。
+
+### 2026-12-12 本地按改动验证
+
+- GitHub 主线基准为 `d8320992`。旧 ERP 的清理记录留在独立本地历史，没有把旧数据库、运行产物或历史凭据引入主线。仓库的 .agents/skills 下只有 webman-development。
+- `harness/bin/harness` 的 plan 与 verify --changed 通过 ChangePlan 读取 Git 路径，按项目根目录和 fast 检查的 cwd 选取检查。默认比较 HEAD，可用 --base=origin/main 比较共同祖先。功能匹配提示目前只覆盖 dealer.checkout。功能检查的计划摘要改为对实际执行的子集计算。
+- 本地检查报告 `20261212-030443-19249e6f5e` 的 12 项通过，包含 PHP 快速套件 702 项、5,144 断言和 H5 52 项。补充未映射 H5 用例后单独重跑 Rules，22 项、59 断言通过。变更的 PHP 和 CLI 语法检查通过。
+- 仅文档的 `20261212-030655-0eaecfbbaa` 执行 spec.validate 和 correction.validate，均通过。将同一提交的局部报告交给 PR Gate，返回 profile 不匹配，退出码 3。
+- WSL Ubuntu 24.04 的 Docker Hub 匿名令牌请求超时，无法全新构建。使用现有 Webman 镜像在独立 Compose 项目启动，核对镜像内 547 个后端、测试和依赖清单文件，统一换行后与当前提交一致。隔离探针通过，业务规则 4 项、62 断言，租户隔离 5 项、94 断言，均通过。容器、卷和网络已清理。证据位于 `.harness-artifacts/local-1797044885/`。未运行完整 PR、Release 或浏览器验收。
+- main 仍未启用分支保护。Harness 和测试变更也在 protectedPaths 内，需维护者独立集成。依赖审计、分支保护及完整 Gate 复验仍是 P4 待办。
+
 ## P5 尚未开始
 
-候选复用项目为 `H:/code/new_live/webman_live`。只做了只读结构核查，当前为 Webman 2.2、PHP 8.3、Eloquent/Illuminate 13，PHPUnit 配置只列 `tests/Unit` 与 `tests/Feature`。工作树包含大量用户未跟踪文件，未修改该仓库。由于文档要求严格按 P0～P5 顺序，P4 的两项依赖审计仍失败且 GitHub 私有仓库无法启用强制分支保护，目前未开始提取或修改第二项目。
-
-### P4 Docker 资源占用整改（Issue #10）
-
-- WSL Docker 实际检查没有运行或停止的 Harness 容器；但存在 30 个按 Run ID 命名的 Webman 镜像标签。每个镜像显示 1.18 GB，镜像共享大部分基础层。另有约 1.99 GB BuildKit 构建缓存，Compose 所需的 MySQL 与 Redis 官方镜像各只有一份。
-- 按用户要求，移除了 30 个带 `waimao-harness-` 仓库名前缀、且不被任何容器引用的 Webman 镜像。复查该前缀的镜像数为 0，Harness 容器数为 0。没有触碰 MySQL、Redis 镜像、未标记构建缓存、其他 Docker 镜像或证据文件。
-- Issue #10 的修复将 Webman 固定镜像设为 `waimao-harness-webman:latest`，并用 GitHub workflow 全仓库并发组串行检查。`cancel-in-progress: false` 保留正在运行的验证，GitHub Actions 的单 pending 语义让较新的提交替代过期待运行检查。Webman/MySQL/Redis 三个服务仍构成隔离验收环境。
-- 待完成：Compose YAML 实解析、main 分支真实 Release 的镜像/容器数量及清理证据、PR 合并与 Issue 关闭。
+候选复用项目为 `H:/code/new_live/webman_live`。此前仅核查结构，未修改该仓库。P4 验收后再评估提取公共 Composer 库。

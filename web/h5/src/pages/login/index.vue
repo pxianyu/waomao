@@ -96,7 +96,9 @@ async function submit() {
           <h1 class="dealer-title">
             {{ staff ? '厂家工作台' : applying ? '申请经销商账号' : opening ? '开通经销商账号' : '经销商登录' }}
           </h1>
-          <text class="dealer-icon i-carbon-catalog" aria-hidden="true" />
+          <view class="login-mark" aria-hidden="true">
+            <text class="dealer-icon" :class="staff ? 'i-carbon-dashboard' : 'i-carbon-shopping-bag'" />
+          </view>
         </view>
         <template v-if="applying">
           <label class="dealer-field">
@@ -227,10 +229,19 @@ async function submit() {
   letter-spacing: -0.02em;
 }
 
+.login-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--dealer-accent);
+  color: var(--dealer-on-accent);
+}
+
 .login-header .dealer-icon {
-  width: 40px;
-  height: 40px;
-  color: var(--dealer-accent);
+  width: 26px;
+  height: 26px;
 }
 
 .login-form .dealer-field {

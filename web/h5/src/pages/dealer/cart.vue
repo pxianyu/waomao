@@ -187,7 +187,7 @@ onShow(async () => {
                 :src="line.product.image_url.startsWith('/') ? imageBase + line.product.image_url : line.product.image_url"
                 class="market-cart-photo" mode="aspectFit" @error="brokenImages.push(line.product_id)"
               />
-              <text v-else class="dealer-icon i-carbon-image" />
+              <text v-else class="dealer-icon i-carbon-package" />
             </view>
             <view class="market-cart-product">
               <navigator v-if="line.product && channel?.abilities.includes('catalog')" :url="`/pages/dealer/product?store_id=${channel!.id}&product_id=${line.product_id}`">
@@ -255,6 +255,7 @@ onShow(async () => {
         <section class="dealer-paper market-cart-summary" aria-label="购物车小计">
           <view>
             <button role="button" class="market-cart-all dealer-button dealer-button--plain" :disabled="saving || !available.length" :aria-pressed="available.length > 0 && checked.length === available.length" @click="checkedIds = checked.length === available.length ? [] : null">
+              <text class="dealer-icon" :class="available.length && checked.length === available.length ? 'i-carbon-checkmark-filled' : 'i-carbon-circle-dash'" aria-hidden="true" />
               全选
             </button>
             <view class="market-cart-sum">
@@ -322,6 +323,11 @@ onShow(async () => {
   overflow: hidden;
 }
 
+.market-cart-image .dealer-icon {
+  width: 36%;
+  height: 36%;
+}
+
 .market-cart-photo {
   width: 100%;
   height: 100%;
@@ -364,7 +370,8 @@ onShow(async () => {
 }
 
 .market-cart-all {
-  padding-inline: 6px;
+  gap: 4px;
+  padding-inline: 0;
   font-size: 13px;
 }
 

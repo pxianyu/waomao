@@ -60,9 +60,10 @@ const canPay = computed(() => current.value && current.value.payment_status !== 
   && (useUserStore().userInfo as DealerProfile).channels?.some(
     channel => channel.id === current.value?.dealer_store_id && channel.abilities.includes('payment'),
   ))
-const canReorder = computed(() => (useUserStore().userInfo as DealerProfile).channels?.some(
-  channel => channel.id === current.value?.dealer_store_id && channel.abilities.includes('order'),
-))
+function allowsReorder(storeId: number) {
+  return profile.value.channels?.some(channel => channel.id === storeId && channel.abilities.includes('order'))
+}
+const canReorder = computed(() => current.value && allowsReorder(current.value.dealer_store_id))
 const canCancel = computed(() => canReorder.value && current.value && !revisionPending.value && (
   current.value.sales_status_code === 'DEALER_PENDING'
   || (current.value.sales_status_code === 'DEALER_CONFIRMED' && current.value.shipping_status !== 'SHIPPED'
@@ -737,27 +738,35 @@ onShow(() => {
           </button>
         </view>
         <view v-if="rows.length" class="dealer-paper dealer-block order-list">
-          <button v-for="row in rows" :key="row.id" class="order-row" :aria-label="`查看订单 ${row.sales_no}`" @click="open(row)">
-            <view>
-              <view class="dealer-figure order-no">
-                {{ row.sales_no }}
+          <view v-for="row in rows" :key="row.id" class="order-card">
+            <button class="order-row" :aria-label="`查看订单 ${row.sales_no}`" @click="open(row)">
+              <view>
+                <view class="dealer-figure order-no">
+                  {{ row.sales_no }}
+                </view>
+                <view class="dealer-micro order-row-meta">
+                  <text>{{ row.channel }}</text><text>{{ row.order_date }}<template v-if="row.source === 'ASSISTED'"> · 代客下单</template></text>
+                </view>
+                <view v-if="row.items.length" class="dealer-micro order-row-products">
+                  {{ row.items[0].name_zh }}<template v-if="row.items.length > 1">
+                    等 {{ row.items.length }} 种商品
+                  </template><template v-else>
+                    × {{ row.items[0].quantity }} {{ row.items[0].unit_code }}
+                  </template>
+                </view>
               </view>
-              <view class="dealer-micro order-row-meta">
-                <text>{{ row.channel }}</text><text>{{ row.order_date }}<template v-if="row.source === 'ASSISTED'"> · 代客下单</template></text>
+              <text class="dealer-pill" :class="{ 'dealer-pill--success': row.sales_status_code === 'DEALER_COMPLETED' }">{{ states[row.sales_status_code] }}</text>
+              <view class="order-amount dealer-figure">
+                ¥{{ formatDealerMoney(row.total) }}
               </view>
-              <view v-if="row.items.length" class="dealer-micro order-row-products">
-                {{ row.items[0].name_zh }}<template v-if="row.items.length > 1">
-                  等 {{ row.items.length }} 种商品
-                </template><template v-else>
-                  × {{ row.items[0].quantity }} {{ row.items[0].unit_code }}
-                </template>
-              </view>
-            </view>
-            <text class="dealer-pill" :class="{ 'dealer-pill--success': row.sales_status_code === 'DEALER_COMPLETED' }">{{ states[row.sales_status_code] }}</text>
-            <view class="order-amount dealer-figure">
-              ¥{{ formatDealerMoney(row.total) }}
-            </view>
-          </button>
+            </button>
+            <navigator
+              v-if="allowsReorder(row.dealer_store_id)" class="dealer-button order-repeat"
+              :url="`/pages/dealer/checkout?store_id=${row.dealer_store_id}&reorder_id=${row.id}`"
+            >
+              <text class="dealer-icon i-carbon-renew" aria-hidden="true" /> 再订一次
+            </navigator>
+          </view>
         </view>
         <view v-if="!rows.length && !loading && !error" class="dealer-empty order-empty">
           <text class="dealer-icon i-carbon-document" aria-hidden="true" />
@@ -878,7 +887,17 @@ onShow(() => {
   border: 0;
 }
 
-.order-row + .order-row {
+.order-repeat {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 12px auto;
+  background: var(--dealer-accent-light);
+  border-color: transparent;
+  color: var(--dealer-accent);
+  font-size: 14px;
+}
+
+.order-card + .order-card {
   border-top: 1px solid var(--dealer-rule);
 }
 

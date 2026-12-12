@@ -609,7 +609,10 @@ onShow(open)
           </h2>
           <view class="staff-overview-actions">
             <button v-if="orders && pendingCount !== undefined" class="staff-metric" @click="panel = 'orders'; scope = { status: 'DEALER_PENDING', store_id: channels[channelIndex].id }; keyword = ''; searchOrders()">
-              <text>待审核</text><strong class="dealer-figure">{{ pendingCount }} 笔</strong>
+              <view class="staff-queue-title">
+                待审核 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">{{ pendingCount }} 笔</strong>
             </button>
             <view class="staff-metric">
               <text>期间已确认</text><strong class="dealer-figure">{{ report.channels.reduce((sum, item) => sum + Number(item.confirmed_orders), 0) }} 笔</strong>
@@ -621,11 +624,11 @@ onShow(open)
             <div class="staff-period">
               <label class="dealer-field">
                 开始日期
-                <component :is="browserInput" class="dealer-input" type="date" :value="period.from" :max="period.to" @input="period.from = ($event.target as HTMLInputElement).value" />
+                <component :is="browserInput" class="dealer-input" type="date" aria-label="开始日期" :value="period.from" :max="period.to" @input="period.from = ($event.target as HTMLInputElement).value" />
               </label>
               <label class="dealer-field">
                 结束日期
-                <component :is="browserInput" class="dealer-input" type="date" :value="period.to" :min="period.from" @input="period.to = ($event.target as HTMLInputElement).value" />
+                <component :is="browserInput" class="dealer-input" type="date" aria-label="结束日期" :value="period.to" :min="period.from" @input="period.to = ($event.target as HTMLInputElement).value" />
               </label>
               <button class="dealer-button" :disabled="!period.from || !period.to || period.from > period.to" @click="load()">
                 查询期间
@@ -1047,6 +1050,12 @@ onShow(open)
   justify-content: flex-end;
   gap: var(--space-2);
 }
+.staff-queue-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .staff-overview-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1056,8 +1065,8 @@ onShow(open)
 .staff-overview .staff-metric {
   display: grid;
   flex: 1 1 110px;
-  gap: 2px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 12px;
   margin: 0;
   border-radius: var(--dealer-control-radius);
   background: var(--dealer-control-fill);

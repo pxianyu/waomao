@@ -826,7 +826,7 @@ onShow(() => {
   font-weight: 500;
 }
 
-.order-statuses .dealer-button[aria-pressed="true"] {
+.order-statuses .dealer-button[aria-pressed='true'] {
   color: var(--dealer-accent);
   font-weight: 700;
   box-shadow: inset 0 -2px var(--dealer-accent);

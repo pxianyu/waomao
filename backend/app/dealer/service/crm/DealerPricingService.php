@@ -71,7 +71,9 @@ final class DealerPricingService
             $like = '%' . $keyword . '%';
             $query->where(static fn ($query) => $query->where('p.name_zh', 'like', $like)
                 ->orWhere('p.product_no', 'like', $like)->orWhere('p.sku_no', 'like', $like)
-                ->orWhere('p.spec_zh', 'like', $like)->orWhere('p.dealer_barcode', $keyword));
+                ->orWhere('p.spec_zh', 'like', $like)->orWhere('p.dealer_barcode', $keyword)
+                ->orWhereRaw('JSON_CONTAINS(p.dealer_barcodes, JSON_QUOTE(?))', [$keyword])
+                ->orWhereRaw("JSON_SEARCH(p.dealer_order_units, 'one', ?, NULL, '$[*].barcode') IS NOT NULL", [$keyword]));
         }
         $total = (clone $query)->count();
         $definitions = collect();
@@ -186,7 +188,7 @@ final class DealerPricingService
                     or json_contains(json_extract(p.dealer_sell_scope, '$.store_ids'), json_array(cast(? as unsigned))))
             ))
             SQL, [$storeId]);
-        return $query->select(['p.id', 'p.product_no', 'p.sku_no', 'p.name_zh', 'p.spec_zh', 'p.unit_code', 'p.dealer_barcode',
+        return $query->select(['p.id', 'p.product_no', 'p.sku_no', 'p.name_zh', 'p.spec_zh', 'p.unit_code', 'p.dealer_barcode', 'p.dealer_barcodes',
             'p.dealer_min_quantity', 'p.dealer_order_multiple', 'p.dealer_max_quantity', 'p.dealer_order_units'])
             ->addSelect(['p.dealer_tiers_enabled', 'c.id as dealer_customer_id', 'c.category_id as dealer_type_id', 'level.id as dealer_level_id'])
             ->selectRaw($effective . ' as price, nullif(p.suggested_retail_price, 0) as suggested_retail_price')
@@ -201,7 +203,7 @@ final class DealerPricingService
     public function priceProduct(Product $row, ?string $unitCode = null): array
     {
         $product = $row->getAttributes();
-        unset($product['dealer_tiers_enabled'], $product['dealer_customer_id'], $product['dealer_type_id'], $product['dealer_level_id'], $product['dealer_order_units']);
+        unset($product['dealer_tiers_enabled'], $product['dealer_customer_id'], $product['dealer_type_id'], $product['dealer_level_id'], $product['dealer_order_units'], $product['dealer_barcodes']);
         $unitCode ??= $row->unit_code;
         if ($unitCode !== $row->unit_code) {
             $units = array_column($row->dealer_order_units ?? [], null, 'unit_code');

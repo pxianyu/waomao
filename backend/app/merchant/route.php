@@ -272,6 +272,8 @@ Route::group('/api', function () {
     Route::post('/dealer-rebates/save', [DealerRebateController::class, 'save']);
     Route::get('/dealer-rebates/calculate', [DealerRebateController::class, 'calculate']);
     Route::get('/dealer-rebates/export', [DealerRebateController::class, 'calculate']);
+    Route::post('/dealer-rebates/settle', [DealerRebateController::class, 'settle']);
+    Route::get('/dealer-rebates/settlements', [DealerRebateController::class, 'settlements']);
     Route::get('/dealer-compensation', [DealerCompensationController::class, 'index']);
     Route::get('/dealer-compensation/performance', [DealerCompensationController::class, 'performance']);
     Route::post('/dealer-compensation/performance', [DealerCompensationController::class, 'savePerformance']);

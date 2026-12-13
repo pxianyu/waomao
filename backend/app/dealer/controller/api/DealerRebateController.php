@@ -53,9 +53,74 @@ final class DealerRebateController extends BaseController
         $form = BaseValidate::make($request->get(), ['id' => 'required|integer|min:1'])->goCheck();
         $rows = (new DealerRebateService())->calculation((int)$form['id']);
         if ($request->path() === '/api/dealer-rebates/export') {
-            return ExcelService::download('经销商返利测算.xlsx', ['经销商', '经营账套', '核销净额', '预计返利'],
-                array_map(static fn (array $row): array => [$row['customer'], $row['book'], $row['net_amount'], $row['rebate_amount']], $rows));
+            $statusMap = ['SETTLED' => '已结算', 'PENDING' => '待结算', 'INELIGIBLE' => '未达门槛'];
+            return ExcelService::download(
+                '经销商返利测算.xlsx',
+                ['经销商', '经营账套', '核销净额', '预计返利', '结算状态', '已冲减应收', '结算流水号'],
+                array_map(static fn (array $row): array => [
+                    $row['customer'],
+                    $row['book'],
+                    $row['net_amount'],
+                    $row['rebate_amount'],
+                    $statusMap[$row['settlement_status']] ?? $row['settlement_status'],
+                    $row['allocated_amount'] ?? '0.00',
+                    $row['payout_reference'] ?? '',
+                ], $rows)
+            );
         }
         return $this->success(['records' => $rows]);
+    }
+
+    /** 确认执行返利冲减应收或线下兑付结算。 */
+    public function settle(Request $request): Response
+    {
+        $form = BaseValidate::make($request->post(), [
+            'policy_id' => 'required|integer|min:1',
+            'customer_id' => 'required|integer|min:1',
+            'accounting_store_id' => 'required|integer|min:0',
+            'mode' => 'required|in:CREDIT_OFFSET,CASH_PAYOUT',
+            'payout_reference' => 'nullable|string|max:120',
+            'remark' => 'nullable|string|max:500',
+        ], ['*' => '请选择有效的返利政策、经销商、账套与结算方式'])->goCheck();
+
+        $result = (new DealerRebateService())->settle(
+            (int)$form['policy_id'],
+            (int)$form['customer_id'],
+            (int)$form['accounting_store_id'],
+            (string)$form['mode'],
+            (string)($form['payout_reference'] ?? ''),
+            (string)($form['remark'] ?? '')
+        );
+        return $this->success($result, $form['mode'] === DealerRebateService::MODE_CREDIT_OFFSET ? '返利已生成冲账凭证并自动核销未清应收' : '返利兑付已登记');
+    }
+
+    /** 分页读取返利结算历史记录。 */
+    public function settlements(Request $request): Response
+    {
+        $page = PaginationDTO::fromArray($request->get());
+        $policyId = (int)$request->get('policy_id', 0);
+        $keyword = trim((string)$request->get('keyword', ''));
+        $query = (new DealerRebateService())->settlementsQuery($policyId > 0 ? $policyId : null, $keyword);
+        $total = (clone $query)->count();
+        $records = $query->orderByDesc('s.id')->offset($page->offset())->limit($page->limit)->get()->map(static fn ($row): array => [
+            'id' => (int)$row->id,
+            'policy_id' => (int)$row->policy_id,
+            'policy_name' => $row->policy_name,
+            'customer_id' => (int)$row->customer_id,
+            'customer' => $row->customer,
+            'accounting_store_id' => (int)$row->accounting_store_id,
+            'book' => $row->book ?? '厂家统一账套',
+            'net_amount' => \app\service\Money::format($row->net_amount, 2),
+            'rebate_amount' => \app\service\Money::format($row->rebate_amount, 2),
+            'settled_amount' => \app\service\Money::format($row->settled_amount, 2),
+            'allocated_amount' => \app\service\Money::format($row->allocated_amount, 2),
+            'mode' => $row->mode,
+            'voucher_id' => $row->voucher_id !== null ? (int)$row->voucher_id : null,
+            'payout_reference' => $row->payout_reference,
+            'remark' => $row->remark,
+            'operator' => $row->operator_name ?: $row->operator_username ?: '-',
+            'settled_at' => $row->settled_at,
+        ])->all();
+        return $this->success(['records' => $records, 'total' => $total]);
     }
 }

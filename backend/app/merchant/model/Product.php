@@ -21,7 +21,44 @@ class Product extends BaseModel
 
     protected $table = 'products';
 
-    protected $casts = ['dealer_tiers_enabled' => 'boolean', 'dealer_sell_scope' => 'array', 'custom_attributes' => 'array', 'dealer_order_units' => 'array'];
+    protected $casts = ['dealer_tiers_enabled' => 'boolean', 'dealer_sell_scope' => 'array', 'custom_attributes' => 'array', 'dealer_order_units' => 'array', 'dealer_barcodes' => 'array'];
+
+    /** 规范并去重商品的辅助条码列表（排除主条码）。 */
+    public static function normalizeBarcodes(mixed $raw, string $primary = ''): array
+    {
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+        $items = is_string($raw) ? preg_split('/[\r\n,，;；]+/u', $raw) : (is_array($raw) ? $raw : null);
+        if (!is_array($items)) {
+            throw new BusinessException('辅助条码格式无效');
+        }
+        $primaryKey = mb_strtolower(trim($primary));
+        $seen = [];
+        $barcodes = [];
+        foreach ($items as $item) {
+            if (!is_scalar($item)) {
+                throw new BusinessException('辅助条码格式无效');
+            }
+            $code = trim((string)$item);
+            if ($code === '') {
+                continue;
+            }
+            if (mb_strlen($code) > 64) {
+                throw new BusinessException('单个订货条码最多 64 个字符');
+            }
+            $key = mb_strtolower($code);
+            if ($key === $primaryKey || isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $barcodes[] = $code;
+            if (count($barcodes) > 20) {
+                throw new BusinessException('单个规格最多维护 20 个辅助条码');
+            }
+        }
+        return $barcodes;
+    }
 
     /** 校验成交数量是否满足该商品的起订量、限购和订货倍数。 */
     public static function assertDealerQuantity(array $product, int $quantity): void

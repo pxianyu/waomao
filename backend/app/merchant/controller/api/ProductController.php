@@ -615,12 +615,26 @@ final class ProductController extends BaseController
         $brand = ProductBrandValidate::make($request->post())->goCheck('assign');
         $units = \app\validate\BaseValidate::make($request->post(), [
             'dealer_order_units' => 'sometimes|nullable|array|list|max:20',
-            'dealer_order_units.*' => 'array:unit_code,factor,price,suggested_retail_price',
+            'dealer_order_units.*' => 'array:unit_code,factor,price,suggested_retail_price,barcode',
             'dealer_order_units.*.unit_code' => 'required|string|max:60|distinct:ignore_case',
             'dealer_order_units.*.factor' => 'required|integer|between:2,999999',
             'dealer_order_units.*.price' => ['required', 'regex:/^\d{1,14}(?:\.\d{1,4})?$/D', 'numeric', 'gt:0'],
             'dealer_order_units.*.suggested_retail_price' => ['nullable', 'regex:/^\d{1,14}(?:\.\d{1,4})?$/D'],
-        ], ['*' => '请填写有效的订货单位、换算倍数和单位价格'])->goCheck();
+            'dealer_order_units.*.barcode' => 'nullable|string|max:64',
+            'dealer_barcodes' => 'sometimes|nullable|array|list|max:20',
+            'dealer_barcodes.*' => 'required|string|max:64',
+            'sync_common_to_variants' => 'sometimes|boolean',
+            'variant_updates' => 'sometimes|nullable|array|list|max:100',
+            'variant_updates.*' => 'required|array:id,sku_no,dealer_standard_price,suggested_retail_price,dealer_barcode,dealer_barcodes,dealer_order_units,status',
+            'variant_updates.*.id' => 'required|integer|min:1',
+            'variant_updates.*.sku_no' => 'sometimes|string|max:60',
+            'variant_updates.*.dealer_standard_price' => ['sometimes', 'regex:/^\d{1,14}(?:\.\d{1,4})?$/D', 'numeric', 'gt:0'],
+            'variant_updates.*.suggested_retail_price' => ['sometimes', 'nullable', 'regex:/^\d{1,14}(?:\.\d{1,4})?$/D'],
+            'variant_updates.*.dealer_barcode' => 'sometimes|nullable|string|max:64',
+            'variant_updates.*.dealer_barcodes' => 'sometimes|nullable|array|list|max:20',
+            'variant_updates.*.dealer_order_units' => 'sometimes|nullable|array|list|max:20',
+            'variant_updates.*.status' => 'sometimes|integer|in:0,1',
+        ], ['*' => '请填写有效的订货单位、条码、换算倍数及规格定价'])->goCheck();
         $spec = ProductSpecValidate::make($request->post())->goCheck('variants');
         $variants = $spec['variants'] ?? [];
         if ($variants !== [] && !CurrentUserContext::canAny(['waimao.page.product_list.create'])) {
@@ -634,6 +648,9 @@ final class ProductController extends BaseController
             }
             if (array_key_exists('suggested_retail_price', $variant)) {
                 $variant['suggested_retail_price'] = trim((string)$variant['suggested_retail_price']);
+            }
+            if (array_key_exists('dealer_barcode', $variant)) {
+                $variant['dealer_barcode'] = trim((string)($variant['dealer_barcode'] ?? ''));
             }
         }
         unset($variant);

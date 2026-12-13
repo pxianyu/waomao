@@ -147,16 +147,30 @@ final class DealerCartImportService
         $codes = array_values(array_unique(array_column($entries, 'sku')));
         $ids = array_values(array_filter($codes, static fn (string $code): bool => preg_match('/^[1-9]\d{0,17}$/D', $code) === 1));
         $products = $codes === [] ? collect() : (new DealerPricingService())->pricedProducts($account->tenant_id, $account->customer_id, $channel)
-            ->where(static fn ($query) => $query->whereIn('p.product_no', $codes)->orWhereIn('p.sku_no', $codes)
-                ->orWhereIn('p.dealer_barcode', $codes)->orWhereIn('p.id', $ids))->get();
-        $lookup = $units = [];
+            ->where(static function ($query) use ($codes, $ids): void {
+                $query->whereIn('p.product_no', $codes)->orWhereIn('p.sku_no', $codes)
+                    ->orWhereIn('p.dealer_barcode', $codes)->orWhereIn('p.id', $ids);
+                foreach ($codes as $code) {
+                    $query->orWhereRaw('JSON_CONTAINS(p.dealer_barcodes, JSON_QUOTE(?))', [$code])
+                        ->orWhereRaw("JSON_SEARCH(p.dealer_order_units, 'one', ?, NULL, '$[*].barcode') IS NOT NULL", [$code]);
+                }
+            })->get();
+        $lookup = $units = $baseUnits = [];
         foreach ($products as $product) {
             foreach ([$product->unit_code, ...array_column($product->dealer_order_units ?? [], 'unit_code')] as $unit) {
                 $units[$product->id][mb_strtolower((string)$unit)] = $unit;
             }
-            foreach ([$product->sku_no, $product->product_no, $product->dealer_barcode, (string)$product->id] as $code) {
+            foreach ([$product->sku_no, $product->product_no, $product->dealer_barcode, (string)$product->id, ...($product->dealer_barcodes ?? [])] as $code) {
                 if ($code !== null && $code !== '') {
-                    $lookup[mb_strtolower($code)][$product->id] = $product->unit_code;
+                    $lookup[mb_strtolower((string)$code)][$product->id] = $product->unit_code;
+                }
+            }
+            $productId = $product->getKey();
+            $baseUnits[$productId] = $product->getAttribute('unit_code');
+            foreach ($product->dealer_order_units ?? [] as $orderUnit) {
+                $unitBarcode = trim((string)($orderUnit['barcode'] ?? ''));
+                if ($unitBarcode !== '' && isset($orderUnit['unit_code'])) {
+                    $lookup[mb_strtolower($unitBarcode)][$productId] = (string)$orderUnit['unit_code'];
                 }
             }
         }
@@ -175,7 +189,7 @@ final class DealerCartImportService
                 $errors[] = ['line' => $entry['line'], 'source' => $entry['source'], 'message' => $error];
                 continue;
             }
-            $key = $unit === $matched[$id] ? $id : $id . ':' . $unit;
+            $key = $unit === $baseUnits[$id] ? $id : $id . ':' . $unit;
             $sources[$key] = $entry;
             $counts[$key] = ($counts[$key] ?? 0) + $entry['quantity'];
         }

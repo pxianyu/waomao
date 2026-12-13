@@ -53,42 +53,45 @@
     </template>
 
     <div v-if="rows.length" class="spec-table-head">
-      <strong>规格组合（{{ rows.length }}）</strong>
-      <span v-if="newRows.length">每行可单独订货，请填写货号和价格。</span>
+      <strong>规格 × 单位定价矩阵（{{ rows.length }}）</strong>
+      <span>支持行内批量维护各规格货号、条码、基本价及辅助单位价。</span>
     </div>
     <p v-if="combination.error" class="spec-error" role="status">{{ combination.error }}</p>
     <p v-else-if="!rows.length" class="spec-note">填写规格名称与规格值后，组合会自动出现在这里。</p>
 
-    <div v-if="newRows.length > 1" class="spec-toolbar">
+    <div v-if="rows.length > 1" class="spec-toolbar">
       <ElInputNumber
         v-model="batchStandardPrice"
         aria-label="批量订货价"
-        placeholder="订货价"
+        placeholder="批量订货价"
         :min="0.0001"
         :controls="false"
       />
       <ElInputNumber
         v-model="batchRetailPrice"
         aria-label="批量建议零售价"
-        placeholder="建议零售价"
+        placeholder="批量建议零售价"
         :min="0"
         :controls="false"
       />
       <ElButton
         :disabled="batchStandardPrice == null && batchRetailPrice == null"
         @click="applyPrices"
-        >批量填入待保存组合</ElButton
+        >批量填入全部规格</ElButton
       >
+      <ElButton v-if="activeAuxUnits.length" plain type="primary" @click="fillAuxUnitPrices">
+        按基本价×换算倍数填充单位价
+      </ElButton>
     </div>
 
     <ElTable v-if="rows.length" :data="rows" row-key="key" size="small" border>
-      <ElTableColumn label="规格组合" min-width="145">
+      <ElTableColumn label="规格组合" min-width="140" fixed="left">
         <template #default="{ row }">
           <div>{{ row.spec_zh || '默认规格' }}</div>
           <small v-if="row.key === 'current'" class="spec-note">当前商品</small>
         </template>
       </ElTableColumn>
-      <ElTableColumn label="规格货号" min-width="130">
+      <ElTableColumn label="规格货号" min-width="125">
         <template #default="{ row }">
           <ElInput
             v-if="!row.id"
@@ -103,21 +106,41 @@
             aria-label="规格货号"
             maxlength="60"
           />
+          <ElInput v-else-if="canEdit" v-model="row.sku_no" aria-label="规格货号" maxlength="60" />
           <span v-else>{{ row.sku_no || '—' }}</span>
         </template>
       </ElTableColumn>
-      <ElTableColumn label="订货价（元）" width="116">
+      <ElTableColumn label="主条码" min-width="130">
+        <template #default="{ row }">
+          <ElInput
+            v-if="!row.id"
+            v-model="row.dealer_barcode"
+            aria-label="规格主条码"
+            placeholder="选填"
+            maxlength="64"
+          />
+          <ElInput
+            v-else-if="row.key === 'current'"
+            v-model="current.dealer_barcode"
+            aria-label="规格主条码"
+            placeholder="选填"
+            maxlength="64"
+          />
+          <ElInput
+            v-else-if="canEdit"
+            v-model="row.dealer_barcode"
+            aria-label="规格主条码"
+            placeholder="选填"
+            maxlength="64"
+          />
+          <span v-else>{{ row.dealer_barcode || '—' }}</span>
+        </template>
+      </ElTableColumn>
+      <ElTableColumn label="订货价（元）" width="112">
         <template #default="{ row }">
           <ElInputNumber
-            v-if="!row.id"
-            v-model="row.dealer_standard_price"
-            aria-label="订货价"
-            :min="0.0001"
-            :controls="false"
-          />
-          <ElInputNumber
-            v-else-if="row.key === 'current'"
-            v-model="current.dealer_standard_price"
+            v-if="!row.id || canEdit"
+            v-model="priceTarget(row).dealer_standard_price"
             aria-label="订货价"
             :min="0.0001"
             :controls="false"
@@ -125,18 +148,11 @@
           <span v-else>{{ row.dealer_standard_price }}</span>
         </template>
       </ElTableColumn>
-      <ElTableColumn label="建议零售价（元）" width="127">
+      <ElTableColumn label="建议零售价（元）" width="122">
         <template #default="{ row }">
           <ElInputNumber
-            v-if="!row.id"
-            v-model="row.suggested_retail_price"
-            aria-label="建议零售价"
-            :min="0"
-            :controls="false"
-          />
-          <ElInputNumber
-            v-else-if="row.key === 'current'"
-            v-model="current.suggested_retail_price"
+            v-if="!row.id || canEdit"
+            v-model="priceTarget(row).suggested_retail_price"
             aria-label="建议零售价"
             :min="0"
             :controls="false"
@@ -144,14 +160,34 @@
           <span v-else>{{ row.suggested_retail_price }}</span>
         </template>
       </ElTableColumn>
-      <ElTableColumn v-if="savedGroup" label="操作" width="78">
+      <ElTableColumn
+        v-for="unit in activeAuxUnits"
+        :key="unit.unit_code"
+        :label="`${unit.unit_code}价（×${unit.factor}）`"
+        width="120"
+      >
+        <template #default="{ row }">
+          <span v-if="row.key === 'current'" class="spec-note"> ¥{{ unit.price ?? '—' }} </span>
+          <ElInputNumber
+            v-else-if="!row.id || canEdit"
+            :model-value="readRowUnitPrice(row, unit.unit_code)"
+            :aria-label="`${row.spec_zh || '规格'}${unit.unit_code}订货价`"
+            placeholder="沿用主档"
+            :min="0.0001"
+            :controls="false"
+            @update:model-value="(val) => setRowUnitPrice(row, unit, val)"
+          />
+          <span v-else>{{ readRowUnitPrice(row, unit.unit_code) ?? '—' }}</span>
+        </template>
+      </ElTableColumn>
+      <ElTableColumn v-if="savedGroup" label="操作" width="76" fixed="right">
         <template #default="{ row }">
           <ElButton
             v-if="canEdit && row.id && row.key !== 'current'"
             type="primary"
             link
             @click="emit('edit', row.id)"
-            >编辑</ElButton
+            >详情</ElButton
           >
           <span v-else-if="!row.id" class="spec-note">待保存</span>
         </template>
@@ -164,9 +200,11 @@
   import { Close } from '@element-plus/icons-vue'
   import {
     fetchProductSpecTemplates,
+    type ProductOrderUnit,
     type ProductSpecTemplate,
     type ProductVariant,
-    type ProductVariantDraft
+    type ProductVariantDraft,
+    type ProductVariantUpdate
   } from '@/api/waimao/product'
 
   interface SpecValue {
@@ -178,8 +216,16 @@
     values: SpecValue[]
   }
 
+  interface EditableVariantRow extends ProductVariantDraft {
+    key: string
+    id?: number
+    status?: number
+    unitPrices: Record<string, number | undefined>
+  }
+
   const props = defineProps<{
     existing: ProductVariant[]
+    auxiliaryUnits?: ProductOrderUnit[]
     savedGroup: boolean
     canCreate: boolean
     canEdit: boolean
@@ -194,6 +240,10 @@
   const loading = ref(false)
   let nextId = 0
   let latestSearch = 0
+
+  const activeAuxUnits = computed(() =>
+    (props.auxiliaryUnits ?? []).filter((item) => item.unit_code && Number(item.factor) >= 2)
+  )
 
   const addOption = () =>
     options.value.push({ id: ++nextId, name: '', values: [{ id: ++nextId, name: '' }] })
@@ -234,19 +284,57 @@
     return { rows, error: '' }
   })
 
+  // 已保存同组规格支持行内集中调价与编辑条码。
+  const existingDrafts = reactive(new Map<number, EditableVariantRow>())
+  watch(
+    () => props.existing,
+    (list) => {
+      existingDrafts.clear()
+      for (const item of list) {
+        const unitPrices: Record<string, number | undefined> = {}
+        for (const u of item.dealer_order_units ?? []) {
+          unitPrices[u.unit_code] = u.price != null ? Number(u.price) : undefined
+        }
+        existingDrafts.set(item.id, {
+          key: String(item.id),
+          id: item.id,
+          status: item.status,
+          spec_zh: item.spec_zh,
+          sku_no: item.sku_no,
+          dealer_standard_price: Number(item.dealer_standard_price),
+          suggested_retail_price: Number(item.suggested_retail_price ?? 0),
+          dealer_barcode: item.dealer_barcode ?? '',
+          dealer_barcodes: [...(item.dealer_barcodes ?? [])],
+          dealer_order_units: [...(item.dealer_order_units ?? [])],
+          unitPrices
+        })
+      }
+    },
+    { immediate: true }
+  )
+
   // 录入中的规格以选项 ID 标识，改名时保留已填写的货号和价格。
-  const drafts = reactive(new Map<string, ProductVariantDraft & { key: string }>())
+  const drafts = reactive(new Map<string, EditableVariantRow>())
   watch(
     combination,
     ({ rows }) => {
       for (const row of rows) {
         const draft = drafts.get(row.key)
         if (draft) draft.spec_zh = row.spec_zh
-        else drafts.set(row.key, { ...row, sku_no: '', suggested_retail_price: 0 })
+        else {
+          drafts.set(row.key, {
+            ...row,
+            sku_no: '',
+            dealer_barcode: '',
+            suggested_retail_price: 0,
+            unitPrices: {}
+          })
+        }
       }
     },
     { flush: 'sync' }
   )
+
   const newRows = computed(() => {
     const savedNames = new Set(props.existing.map((row) => row.spec_zh.trim().toLowerCase()))
     if (props.savedGroup) savedNames.add(current.value.spec_zh.trim().toLowerCase())
@@ -254,15 +342,37 @@
       .filter((row) => !savedNames.has(row.spec_zh.toLowerCase()))
       .map((row) => ({ key: row.key, draft: drafts.get(row.key)! }))
   })
-  const rows = computed(() => [
+
+  const rows = computed<EditableVariantRow[]>(() => [
     ...(props.savedGroup
       ? [
-          { key: 'current', id: -1, ...current.value },
-          ...props.existing.map((row) => ({ ...row, key: String(row.id) }))
+          {
+            key: 'current',
+            id: -1,
+            ...current.value,
+            unitPrices: {}
+          },
+          ...props.existing.map((row) => existingDrafts.get(row.id)!)
         ]
       : []),
     ...newRows.value.map(({ draft }) => draft)
   ])
+
+  function priceTarget(row: EditableVariantRow): ProductVariantDraft {
+    return row.key === 'current' ? current.value : row
+  }
+
+  function readRowUnitPrice(row: EditableVariantRow, unitCode: string): number | undefined {
+    return row.unitPrices[unitCode]
+  }
+
+  function setRowUnitPrice(
+    row: EditableVariantRow,
+    unit: ProductOrderUnit,
+    value: number | null | undefined
+  ) {
+    row.unitPrices[unit.unit_code] = value == null ? undefined : Number(value)
+  }
 
   async function searchTemplates(keyword: string) {
     const requestId = ++latestSearch
@@ -286,13 +396,61 @@
   }
 
   function applyPrices() {
+    if (props.savedGroup && props.canEdit) {
+      if (batchStandardPrice.value != null)
+        current.value.dealer_standard_price = batchStandardPrice.value
+      if (batchRetailPrice.value != null)
+        current.value.suggested_retail_price = batchRetailPrice.value
+      for (const draft of existingDrafts.values()) {
+        if (batchStandardPrice.value != null) draft.dealer_standard_price = batchStandardPrice.value
+        if (batchRetailPrice.value != null) draft.suggested_retail_price = batchRetailPrice.value
+      }
+    }
     for (const { draft } of newRows.value) {
       if (batchStandardPrice.value != null) draft.dealer_standard_price = batchStandardPrice.value
       if (batchRetailPrice.value != null) draft.suggested_retail_price = batchRetailPrice.value
     }
   }
 
-  /** 商品提交前核对待保存的组合，并剥离表格行标识。 */
+  function fillAuxUnitPrices() {
+    for (const row of rows.value) {
+      if (row.key === 'current') continue
+      const base = Number(row.dealer_standard_price)
+      if (!(base > 0)) continue
+      for (const unit of activeAuxUnits.value) {
+        const factor = Number(unit.factor)
+        if (factor >= 2) {
+          row.unitPrices[unit.unit_code] = Number((base * factor).toFixed(4))
+        }
+      }
+    }
+  }
+
+  function buildOrderUnitsForRow(row: EditableVariantRow): ProductOrderUnit[] | undefined {
+    const existingByCode = new Map(
+      (row.dealer_order_units ?? []).map((item) => [item.unit_code, item])
+    )
+    const built: ProductOrderUnit[] = []
+    for (const unit of activeAuxUnits.value) {
+      const customPrice = row.unitPrices[unit.unit_code]
+      const prev = existingByCode.get(unit.unit_code)
+      const resolvedPrice = customPrice ?? (prev?.price != null ? Number(prev.price) : undefined)
+      if (resolvedPrice != null && resolvedPrice > 0) {
+        built.push({
+          unit_code: unit.unit_code,
+          factor: Number(unit.factor),
+          price: String(resolvedPrice),
+          suggested_retail_price:
+            prev?.suggested_retail_price == null ? null : String(prev.suggested_retail_price),
+          ...(prev?.barcode ? { barcode: prev.barcode } : {})
+        })
+      }
+    }
+    if (built.length > 0) return built
+    return row.dealer_order_units?.length ? row.dealer_order_units : undefined
+  }
+
+  /** 商品提交前核对待保存的组合及同组既有规格修改。 */
   function prepareSave() {
     const error = combination.value.error
     if (error) return { error }
@@ -302,18 +460,51 @@
     if (!props.savedGroup && newRows.value.length < 2) {
       return { error: '多规格商品至少需要两个组合。只有一个组合时可选择单规格。' }
     }
-    const variants = newRows.value.map(({ draft }) => ({
-      spec_zh: draft.spec_zh,
-      sku_no: draft.sku_no.trim(),
-      dealer_standard_price: draft.dealer_standard_price,
-      suggested_retail_price: draft.suggested_retail_price
-    }))
-    const skuNos = new Set(
-      props.existing.map((row) => row.sku_no.trim().toLowerCase()).filter(Boolean)
-    )
+
+    const skuNos = new Set<string>()
     if (props.savedGroup && current.value.sku_no.trim()) {
       skuNos.add(current.value.sku_no.trim().toLowerCase())
     }
+
+    const variantUpdates: ProductVariantUpdate[] = []
+    if (props.savedGroup && props.canEdit) {
+      for (const draft of existingDrafts.values()) {
+        const skuNo = draft.sku_no.trim()
+        if (!skuNo || skuNos.has(skuNo.toLowerCase())) {
+          return { error: '同组规格货号不能为空且不能重复。' }
+        }
+        skuNos.add(skuNo.toLowerCase())
+        if (!(Number(draft.dealer_standard_price) > 0)) {
+          return { error: `请为规格「${draft.spec_zh}」填写有效的订货价。` }
+        }
+        const units = buildOrderUnitsForRow(draft)
+        variantUpdates.push({
+          id: draft.id!,
+          sku_no: skuNo,
+          dealer_standard_price: String(draft.dealer_standard_price),
+          suggested_retail_price: String(draft.suggested_retail_price ?? 0),
+          dealer_barcode: (draft.dealer_barcode ?? '').trim(),
+          ...(units ? { dealer_order_units: units } : {})
+        })
+      }
+    } else {
+      for (const row of props.existing) {
+        if (row.sku_no.trim()) skuNos.add(row.sku_no.trim().toLowerCase())
+      }
+    }
+
+    const variants: ProductVariantDraft[] = newRows.value.map(({ draft }) => {
+      const units = buildOrderUnitsForRow(draft)
+      return {
+        spec_zh: draft.spec_zh,
+        sku_no: draft.sku_no.trim(),
+        dealer_standard_price: draft.dealer_standard_price,
+        suggested_retail_price: draft.suggested_retail_price,
+        dealer_barcode: (draft.dealer_barcode ?? '').trim(),
+        ...(units ? { dealer_order_units: units } : {})
+      }
+    })
+
     for (const row of variants) {
       if (!row.sku_no || skuNos.has(row.sku_no.toLowerCase())) {
         return { error: '请为各规格组合填写不同的规格货号。' }
@@ -321,7 +512,9 @@
       skuNos.add(row.sku_no.toLowerCase())
       if (!(Number(row.dealer_standard_price) > 0)) return { error: '请填写每个规格组合的订货价。' }
     }
-    return props.savedGroup ? { variants } : { first: variants.shift(), variants }
+    return props.savedGroup
+      ? { variants, variantUpdates }
+      : { first: variants.shift(), variants, variantUpdates: [] }
   }
 
   defineExpose({ prepareSave })

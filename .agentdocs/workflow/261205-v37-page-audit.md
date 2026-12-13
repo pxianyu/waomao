@@ -478,3 +478,9 @@
 - 后端与 PC 端：更新 `SalesStoreService`、`DealerPricingService`、`DealerOrderService`、`DealerReturnService`、`DealerOrderController`、`DealerQuotationController` 与 `DealerAccountHttpTest`，并顺带修复 `TenantService` 的 2 处 PHPStan 属性读取告警；PC 订单列表新增「全部类型 / 临时调货 / 常规订货」筛选与「临时调货」标签，PC 代客下单对跨渠道客户标注「临时调货」提示。
 - H5 视觉与交互重构：全面移除经销商端 10+ 页面及底部栏的渠道标识与切换入口；统一二级页左侧 `< 返回` 导航与单边框搜索框；修复禁用主按钮对比度、原生 `<select>` 下拉箭头被背景简写覆盖、程序化标题聚焦蓝框以及窄屏卡片 `box-sizing` 溢出；重设计经销商「首页 / 订货（左分类右商品）/ 订货车 / 我的」与业务员「业务工作台（4 KPI + 快捷业务九宫格 + 临时调货筛选与徽标）」，低权限单 Tab 角色自动隐藏冗余底部导航。
 - 隔离验证与视觉基准：基于重建的 `waimao-harness-webman:latest` 在隔离容器 `ui-transfer-1213` 跑通 Business Laws（4 项 62 断言）、租户隔离（5 项 94 断言）、并发（3 项 21 断言）、临时调货全链路真实 HTTP+MySQL 验证（选项标注、代客试算/提交、归属字段、商户筛选、经销商合并列表与取消）以及 8 张核心页面真机宽度（390×844）逐屏视觉复检；Windows 与 WSL Linux 四个 `checkout.png` 视觉基准均已同步更新并通过 **2/2 零像素比对** 与 axe WCAG 2.0/2.1 A/AA 零违规验证（隔离容器及卷已清理）。
+
+## 2026-12-13 返利冲账兑付、商品多条码与规格矩阵、复杂采购单识别增强
+
+- 经销商返利实际兑付/冲账结算：新增幂等表 `dealer_rebate_settlements`（唯一键 `tenant_id + policy_id + customer_id + accounting_store_id`），在 `DealerRebateService` / `DealerRebateController` 落地 `POST /api/dealer-rebates/settle` 与 `GET /api/dealer-rebates/settlements`；选择「冲减应收账款（`CREDIT_OFFSET`）」自动生成已确认付款凭证并按到期日升序核销同账套未清应收（余款保留为预收凭证），选择「线下兑付（`CASH_PAYOUT`）」登记流水号并防重复结算；PC 端返利页新增测算状态列、结算确认弹窗与结算流水页签。
+- 商品规格×单位批量定价矩阵、公共资料同步与多条码：`products` 新增幂等字段 `dealer_barcodes`（辅助条码列表）并支持辅助订货单位维护独立 `barcode`；`DealerPricingService::catalog()` 与 `DealerCartImportService::preview()` 均支持多条码检索，扫描/录入单位条码时自动匹配对应订货单位；`ProductCrudService::productSave()` 支持同事务行内批量更新同组规格（`variant_updates`）与公共资料一键同步（`sync_common_to_variants`）；PC 端商品编辑表单升级为「规格×单位定价矩阵」与多条码标签编辑器。
+- 采购单识别复杂样张增强（#5）：在 `@waimao/order-recognition` 内联 `normalizeOrderText()`，支持全角字符转半角、千分位数量清洗（`1,200` → `1200`）、多列表格表头识别提取（序号/货号/品名/单位/数量/单价/金额）、OCR 粘连单位拆分（`10箱`、`25BOX`）及页脚合计过滤，同时保留前导零与异常行供人工校对；补充 `order-recognition.test.ts` 4 项单测与 `e2e/order-recognition.spec.ts` 复杂多列表格 PDF / 粘连 OCR 图 Chromium 实测（3/3 通过）。

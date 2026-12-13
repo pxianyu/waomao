@@ -94,6 +94,11 @@ final class ProductsDataBase
                 $table->json('dealer_order_units')->nullable()->comment('辅助订货单位、基础单位换算倍数及独立价格');
             });
         }
+        if (!$schema->hasColumn(self::TABLE, 'dealer_barcodes')) {
+            $schema->schema()->table($schema->schemaTableName(self::TABLE), static function (Blueprint $table): void {
+                $table->json('dealer_barcodes')->nullable()->comment('辅助订货条码列表');
+            });
+        }
         if (!$schema->hasColumn(self::TABLE, 'brand_id')) {
             $schema->schema()->table(self::TABLE, static function (Blueprint $table): void {
                 $table->unsignedBigInteger('brand_id')->nullable()->comment('商品关联的商户品牌');

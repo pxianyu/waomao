@@ -149,7 +149,11 @@
           <ElTableColumn
             v-for="column in columns[kind]"
             :key="column.key"
-            :label="column.label"
+            :label="
+              kind === 'store_settlements' && column.key === 'period_month'
+                ? '结算月份'
+                : column.label
+            "
             :prop="column.key"
             show-overflow-tooltip
           >
@@ -395,6 +399,7 @@
         <ElFormItem label="受益门店" required>
           <ElSelect
             v-model="storeSettlement.store_id"
+            placeholder="请选择受益门店"
             filterable
             remote
             :remote-method="searchSettlementStores"
@@ -414,9 +419,15 @@
               value="independent"
           /></ElSelect>
         </ElFormItem>
-        <ElFormItem label="结算月份" required
-          ><ElDatePicker v-model="storeSettlement.month" type="month" value-format="YYYY-MM"
-        /></ElFormItem>
+        <ElFormItem label="结算月份" required>
+          <ElDatePicker
+            v-model="storeSettlement.month"
+            type="month"
+            value-format="YYYY-MM"
+            placeholder="请选择已结束的月份"
+            :disabled-date="isUnfinishedMonth"
+          />
+        </ElFormItem>
         <ElFormItem label="结算凭据" required
           ><ElInput v-model.trim="storeSettlement.reference" maxlength="120"
         /></ElFormItem>
@@ -529,7 +540,12 @@
     store_settlement_id: settledEventId.value
   }))
   const settlementStores = ref<Option[]>([])
-  const storeSettlement = reactive({ store_id: 0, mode: '', month: '', reference: '' })
+  const storeSettlement = reactive({
+    store_id: undefined as number | undefined,
+    mode: '',
+    month: '',
+    reference: ''
+  })
   const adjustment = reactive({
     id: 0,
     user: 0,
@@ -736,7 +752,14 @@
     return value
   }
 
+  watch(kind, () => {
+    rows.value = []
+    total.value = 0
+  })
+
+  let latestRequest = 0
   async function load() {
+    const requestId = ++latestRequest
     loading.value = true
     try {
       if (kind.value === 'performance') {
@@ -751,6 +774,7 @@
           }),
           manager.value ? fetchOptions('independent', '') : []
         ])
+        if (requestId !== latestRequest) return
         performance.value = result
         performanceMonth.value = result.month
         performanceStores.value = books
@@ -766,10 +790,11 @@
           ...(kind.value === 'events' ? commissionFilters.value : {})
         }
       })
+      if (requestId !== latestRequest) return
       rows.value = result.records
       total.value = result.total
     } finally {
-      loading.value = false
+      if (requestId === latestRequest) loading.value = false
     }
   }
 
@@ -855,11 +880,19 @@
     settlementStores.value = await fetchOptions('store', keyword)
   }
 
+  function isUnfinishedMonth(date: Date) {
+    const today = new Date()
+    return date >= new Date(today.getFullYear(), today.getMonth(), 1)
+  }
+
   async function openStoreSettlement() {
     Object.assign(storeSettlement, {
-      store_id: 0,
+      store_id: undefined,
       mode: '',
-      month: month.value,
+      month:
+        month.value && !isUnfinishedMonth(new Date(month.value + '-01T00:00:00'))
+          ? month.value
+          : '',
       reference: ''
     })
     storeSettlementVisible.value = true

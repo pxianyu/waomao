@@ -79,6 +79,13 @@ function ordersUrl(result: DealerPurchaseStatistics, item?: DealerPurchaseStatis
   return item ? `${url}&product_id=${item.product_id}&unit_code=${encodeURIComponent(item.unit_code ?? '')}` : url
 }
 
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/dealer/members' })
+}
+
 onLoad((query) => {
   if (query?.store_id !== undefined)
     storeId.value = Number(query.store_id)
@@ -90,9 +97,9 @@ onLoad((query) => {
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
       <header class="dealer-nav-head">
-        <navigator class="dealer-nav-back" url="/pages/dealer/members" open-type="redirect">
+        <button class="dealer-nav-back" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
-        </navigator>
+        </button>
         <h1 class="dealer-title">
           采购统计
         </h1>
@@ -145,7 +152,7 @@ onLoad((query) => {
         </button>
       </view>
       <view v-else-if="!statistics" class="dealer-empty" role="status">
-        当前账号没有可查看订单的渠道。
+        当前账号暂未开放采购统计。
       </view>
       <template v-else>
         <section class="dealer-paper dealer-block" aria-label="采购概览">
@@ -219,7 +226,6 @@ onLoad((query) => {
   gap: 12px;
 }
 
-.stats-filters > :first-child,
 .stats-query,
 .stats-date-note {
   grid-column: 1 / -1;
@@ -296,10 +302,9 @@ onLoad((query) => {
 
 @media (min-width: 720px) {
   .stats-filters {
-    grid-template-columns: minmax(160px, 1fr) repeat(2, minmax(140px, auto)) auto;
+    grid-template-columns: repeat(2, minmax(150px, 1fr)) auto;
   }
 
-  .stats-filters > :first-child,
   .stats-query,
   .stats-metrics > :first-child,
   .stats-product strong {

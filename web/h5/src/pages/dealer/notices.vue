@@ -24,6 +24,13 @@ async function load() {
   }
 }
 
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/dealer/members' })
+}
+
 onShow(load)
 </script>
 
@@ -31,9 +38,9 @@ onShow(load)
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
       <header class="dealer-nav-head">
-        <navigator class="dealer-nav-back" url="/pages/dealer/members" open-type="redirect">
+        <button class="dealer-nav-back" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
-        </navigator>
+        </button>
         <h1 class="dealer-title">
           消息公告
         </h1>

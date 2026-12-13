@@ -30,6 +30,7 @@ function updateApplicationField(key: keyof typeof applicationForm, event: Event)
 // #endif
 onLoad((options) => {
   staff.value = options?.staff === '1'
+  uni.setNavigationBarTitle({ title: staff.value ? '厂家员工登录' : '经销商登录' })
 })
 
 function changeMode(mode: 'login' | 'open' | 'apply') {
@@ -93,10 +94,15 @@ async function submit() {
     <view class="dealer-shell login-shell">
       <view class="dealer-paper login-form">
         <view class="login-header">
-          <h1 class="dealer-title">
-            {{ staff ? '厂家工作台' : applying ? '申请经销商账号' : opening ? '开通经销商账号' : '经销商登录' }}
-          </h1>
-          <view class="login-mark" aria-hidden="true">
+          <view class="login-heading-group">
+            <h1 class="dealer-title">
+              {{ staff ? '厂家员工登录' : applying ? '申请经销商账号' : opening ? '开通经销商账号' : '经销商登录' }}
+            </h1>
+            <text class="dealer-micro">
+              {{ staff ? '业务员 / 仓管 / 财务 / 管理员工作台' : applying ? '凭厂家提供的申请口令提交开户资料或查询进度' : opening ? '输入厂家下发的开通口令并设置登录密码' : '输入账号进入经销商自主订货商城' }}
+            </text>
+          </view>
+          <view class="login-mark" :class="{ 'login-mark--staff': staff }" aria-hidden="true">
             <text class="dealer-icon" :class="staff ? 'i-carbon-dashboard' : 'i-carbon-shopping-bag'" />
           </view>
         </view>
@@ -142,10 +148,12 @@ async function submit() {
               提交申请
             </button>
           </template>
-          <view v-else-if="application" class="dealer-block" role="status">
-            {{ { PENDING: '等待厂家审核', APPROVED: '审核通过，请向厂家获取开通口令。', REJECTED: '申请未通过' }[application.status] }}
-            <view v-if="application.review_reason" class="dealer-micro">
-              {{ application.review_reason }}
+          <view v-else-if="application" class="dealer-banner dealer-block" :class="application.status === 'APPROVED' ? 'dealer-banner--success' : application.status === 'REJECTED' ? 'dealer-banner--error' : 'dealer-banner--warn'" role="status">
+            <view>
+              <view>{{ { PENDING: '等待厂家审核', APPROVED: '审核通过，请向厂家获取开通口令。', REJECTED: '申请未通过' }[application.status] }}</view>
+              <view v-if="application.review_reason" class="dealer-micro">
+                {{ application.review_reason }}
+              </view>
             </view>
           </view>
           <button v-if="application?.status !== 'INVITED'" class="dealer-button dealer-button--primary dealer-block login-action" :disabled="saving || !applicationForm.code" @click="apply('status')">
@@ -158,13 +166,13 @@ async function submit() {
         <template v-else>
           <component :is="fieldForm" @submit.prevent="submit">
             <label class="dealer-field">
-              <text>{{ opening ? '邀请口令' : '登录名' }}</text>
+              <text>{{ opening ? '开通口令' : '登录名' }}</text>
               <!-- #ifdef H5 -->
-              <component :is="field" v-if="opening" id="invitation" name="invitation" :value="invitation" class="dealer-input" aria-label="邀请口令" maxlength="48" autocomplete="off" :disabled="saving" @input="invitation = ($event.target as HTMLInputElement).value.trim()" />
+              <component :is="field" v-if="opening" id="invitation" name="invitation" :value="invitation" class="dealer-input" aria-label="开通口令" maxlength="48" autocomplete="off" :disabled="saving" @input="invitation = ($event.target as HTMLInputElement).value.trim()" />
               <component :is="field" v-else id="username" name="username" :value="username" class="dealer-input" aria-label="登录名" maxlength="64" autocomplete="username" :disabled="saving" @input="username = ($event.target as HTMLInputElement).value.trim()" />
               <!-- #endif -->
               <!-- #ifndef H5 -->
-              <input v-if="opening" id="invitation" v-model="invitation" name="invitation" class="dealer-input" aria-label="邀请口令" :maxlength="48">
+              <input v-if="opening" id="invitation" v-model="invitation" name="invitation" class="dealer-input" aria-label="开通口令" :maxlength="48">
               <input v-else id="username" v-model="username" name="username" class="dealer-input" aria-label="登录名" :maxlength="64">
               <!-- #endif -->
             </label>
@@ -181,17 +189,17 @@ async function submit() {
               {{ opening ? '开通账号' : '登录' }}
             </button>
             <button v-if="!staff" class="dealer-button dealer-button--plain dealer-block login-action" :disabled="saving" @click="changeMode(opening ? 'login' : 'open')">
-              {{ opening ? '返回登录' : '使用邀请口令开通' }}
+              {{ opening ? '返回登录' : '使用开通口令激活账号' }}
             </button>
             <button v-if="!opening && !staff" class="dealer-button dealer-button--plain login-action" :disabled="saving" @click="changeMode('apply')">
               申请账号或查看进度
             </button>
           </component>
         </template>
-        <navigator v-if="!applying && !opening" class="dealer-button dealer-button--plain dealer-block login-action" open-type="redirect" :url="staff ? '/pages/login/index' : '/pages/staff/index'">
-          {{ staff ? '切换经销商登录' : '厂家员工入口' }}
+        <navigator v-if="!applying && !opening" class="dealer-button dealer-button--plain dealer-block login-action login-switch-link" open-type="redirect" :url="staff ? '/pages/login/index' : '/pages/login/index?staff=1'">
+          {{ staff ? '切换经销商登录' : '切换厂家员工登录' }}
         </navigator>
-        <view v-if="error" class="dealer-error dealer-block" role="alert">
+        <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
           {{ error }}
         </view>
       </view>
@@ -212,16 +220,21 @@ async function submit() {
 .login-form {
   width: 100%;
   box-sizing: border-box;
-  padding: 32px 24px 24px;
-  border-radius: 24px;
+  padding: 28px 22px 22px;
+  border-radius: var(--radius-lg);
 }
 
 .login-header {
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 28px;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.login-heading-group {
+  display: grid;
+  gap: 6px;
 }
 
 .login-header .dealer-title {
@@ -237,6 +250,11 @@ async function submit() {
   border-radius: 16px;
   background: var(--dealer-accent);
   color: var(--dealer-on-accent);
+}
+
+.login-mark--staff {
+  background: var(--dealer-board);
+  color: var(--dealer-on-board);
 }
 
 .login-header .dealer-icon {
@@ -260,7 +278,7 @@ async function submit() {
   font-size: 16px;
 }
 
-.login-form > .login-action {
+.login-switch-link {
   border-top: 1px solid var(--dealer-rule);
   border-radius: 0;
   padding-top: 12px;

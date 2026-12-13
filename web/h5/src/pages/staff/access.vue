@@ -63,8 +63,8 @@ onShow(load)
       <view v-if="loading" class="dealer-paper dealer-block" role="status">
         正在读取当前授权…
       </view>
-      <view v-else-if="error" class="dealer-paper dealer-error dealer-block" role="alert">
-        {{ error }}
+      <view v-else-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        <text>{{ error }}</text>
         <button class="dealer-button" @click="load">
           重试
         </button>
@@ -80,7 +80,7 @@ onShow(load)
                 {{ access.department || '未分配部门' }}
               </p>
             </view>
-            <text class="dealer-pill dealer-pill--success shrink-0">只读授权</text>
+            <text class="dealer-pill dealer-pill--accent shrink-0">权限清单</text>
           </view>
           <dl class="dealer-rule-row grid grid-cols-3 m-0 mt-3 gap-2 pb-0">
             <div>
@@ -146,8 +146,17 @@ onShow(load)
               </view>
             </view>
           </section>
+          <p class="dealer-micro mt-3">
+            权限由管理员在 PC 后台统一配置。
+          </p>
         </section>
       </template>
     </main>
   </view>
 </template>
+
+<style scoped>
+.staff-shell {
+  max-width: var(--staff-measure);
+}
+</style>

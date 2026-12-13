@@ -63,7 +63,7 @@ async function load() {
     brokenImages.value = []
   }
   catch {
-    error.value = '购物车读取失败，请重试。'
+    error.value = '订货车读取失败，请重试。'
   }
   finally {
     loading.value = false
@@ -90,9 +90,12 @@ async function update(line: DealerCart['items'][number], quantity: number) {
     })).filter(item => item.quantity > 0)
     await saveDealerCart(channel.value.id, items)
     await load()
+    if (quantity === 0)
+      uni.showToast({ title: '已移除商品', icon: 'none' })
   }
   catch {
-    error.value = '购物车修改失败，请重试。'
+    error.value = '订货车修改失败，请重试。'
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     saving.value = false
@@ -142,8 +145,8 @@ onShow(async () => {
         <text v-if="cart?.items.length" class="dealer-micro">共 {{ cart.items.length }} 项</text>
       </header>
 
-      <view v-if="error" class="dealer-paper dealer-block dealer-error" role="alert">
-        {{ error }}
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        <text>{{ error }}</text>
         <button v-if="channel && !cart" class="dealer-button" :disabled="loading" @click="load()">
           重试
         </button>
@@ -159,7 +162,7 @@ onShow(async () => {
       <view v-else-if="cart && !cart.items.length" class="market-cart-empty dealer-paper dealer-block">
         <text class="dealer-icon i-carbon-shopping-cart" aria-hidden="true" />
         <h2 class="dealer-heading">
-          购物车还是空的
+          订货车还是空的
         </h2>
         <navigator class="dealer-button dealer-button--primary" url="/pages/dealer/ordering" open-type="redirect">
           去选商品
@@ -251,7 +254,7 @@ onShow(async () => {
             </view>
           </view>
         </section>
-        <section class="dealer-paper market-cart-summary" aria-label="购物车小计">
+        <section class="dealer-paper market-cart-summary" aria-label="订货车小计">
           <view>
             <button role="button" class="market-cart-all dealer-button dealer-button--plain" :disabled="saving || !available.length" :aria-pressed="available.length > 0 && checked.length === available.length" @click="checkedIds = checked.length === available.length ? [] : null">
               <text class="dealer-icon" :class="available.length && checked.length === available.length ? 'i-carbon-checkmark-filled' : 'i-carbon-circle-dash'" aria-hidden="true" />
@@ -371,7 +374,12 @@ onShow(async () => {
 .market-cart-all {
   gap: 4px;
   padding-inline: 0;
+  color: var(--dealer-muted);
   font-size: 13px;
+}
+
+.market-cart-all[aria-pressed='true'] {
+  color: var(--dealer-accent);
 }
 
 .market-cart-sum {

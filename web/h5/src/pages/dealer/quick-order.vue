@@ -59,14 +59,23 @@ async function add() {
   try {
     const { items, preview_key } = result.value
     await addDealerCartImport(channel.value.id, items.map(({ product_id, quantity, unit_code }) => ({ product_id, quantity, unit_code })), preview_key)
+    uni.showToast({ title: '已加入订货车', icon: 'success' })
     uni.redirectTo({ url: '/pages/dealer/cart' })
   }
   catch (failure) {
     error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     saving.value = false
   }
+}
+
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/index/index' })
 }
 
 async function open() {
@@ -90,14 +99,19 @@ onLoad(open)
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell quick-order">
       <header class="market-page-head">
-        <h1 class="dealer-title">
-          快速订货
-        </h1>
+        <view class="dealer-nav-head">
+          <button class="dealer-nav-back" @click="goBack">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+          </button>
+          <h1 class="dealer-title">
+            快速订货
+          </h1>
+        </view>
         <navigator v-if="canOrder" class="dealer-button" url="/pages/dealer/purchase-lists" open-type="redirect">
           采购清单
         </navigator>
       </header>
-      <view v-if="error" class="dealer-error dealer-block" role="alert">
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
         {{ error }}
       </view>
       <view v-if="loading" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取订货信息">
@@ -131,14 +145,14 @@ onLoad(open)
         <label v-if="!file" class="dealer-field">
           粘贴订货明细
           <!-- #ifdef H5 -->
-          <component :is="browserTextarea" :value="text" class="dealer-input quick-text" aria-label="粘贴订货明细" placeholder="SKU | 单位 | 数量" :disabled="saving" @input="text = ($event.target as HTMLTextAreaElement).value" />
+          <component :is="browserTextarea" :value="text" class="dealer-input quick-text" aria-label="粘贴订货明细" placeholder="货号(SKU) | 单位 | 数量，例如：SKU001 | 箱 | 10" :disabled="saving" @input="text = ($event.target as HTMLTextAreaElement).value" />
           <!-- #endif -->
           <!-- #ifndef H5 -->
-          <textarea v-model="text" :maxlength="-1" class="dealer-input quick-text" aria-label="粘贴订货明细" placeholder="SKU | 单位 | 数量" :disabled="saving" />
+          <textarea v-model="text" :maxlength="-1" class="dealer-input quick-text" aria-label="粘贴订货明细" placeholder="货号(SKU) | 单位 | 数量，例如：SKU001 | 箱 | 10" :disabled="saving" />
           <!-- #endif -->
         </label>
         <view v-if="!file" class="dealer-micro dealer-rule-row">
-          可直接粘贴 Excel 单元格，单位可留空，最多 1,000 行。
+          可直接粘贴 Excel 单元格（支持主/辅/单位条码），单位可留空，最多 1,000 行。
         </view>
         <view v-if="!file || !saving" class="quick-actions dealer-rule-row">
           <button class="dealer-button" :disabled="saving || (!file && !text.trim())" @click="preview">

@@ -219,16 +219,38 @@ async function close() {
   }
 }
 
+function rfqStatusTone(code: string) {
+  if (code === 'ACCEPTED' || code === 'CONVERTED')
+    return 'dealer-pill--success'
+  if (code === 'CLOSED' || code === 'EXPIRED')
+    return 'dealer-pill--danger'
+  if (code === 'QUOTED')
+    return 'dealer-pill--accent'
+  return 'dealer-pill--transfer'
+}
+
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: staff.value ? '/pages/staff/index' : '/pages/dealer/members' })
+}
+
 async function acceptQuote() {
   if (!current.value?.current_quote || loading.value)
     return
+  if (!(await uni.showModal({ title: '接受报价', content: `确认接受正式报价 ${current.value.quote_version || ''}（合计 ¥${formatDealerMoney(current.value.current_quote.final_amount)}）？` })).confirm)
+    return
   loading.value = true
+  error.value = ''
   try {
     await acceptDealerRfq(current.value.id, current.value.current_quote.id)
     await open(current.value.id)
+    uni.showToast({ title: '已接受报价', icon: 'success' })
   }
   catch (failure) {
     error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     loading.value = false
@@ -304,9 +326,9 @@ onShow(() => {
           <button v-if="current || createMode" class="dealer-nav-back" :disabled="loading" @click="current = undefined; createMode = false; load()">
             <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />列表
           </button>
-          <navigator v-else-if="staff" class="dealer-nav-back" url="/pages/staff/index" open-type="redirect">
-            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
-          </navigator>
+          <button v-else class="dealer-nav-back" @click="goBack">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ staff ? '工作台' : '返回' }}
+          </button>
           <h1 class="dealer-title">
             {{ createMode ? '提交询价' : current ? `询价 #${current.id}` : staff ? '询价中心' : '我的询价' }}
           </h1>
@@ -315,7 +337,7 @@ onShow(() => {
           新增询价
         </button>
       </header>
-      <view v-if="error" class="dealer-paper dealer-error dealer-block" role="alert">
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
         {{ error }}
       </view>
       <view v-if="loading" class="dealer-micro dealer-block" role="status">
@@ -327,7 +349,7 @@ onShow(() => {
           <h2 class="dealer-heading">
             选择商品
           </h2>
-          <component :is="browserInput" :value="productKeyword" class="dealer-control" aria-label="搜索商品" placeholder="搜索商品名称或 SKU" @input="productKeyword = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="loadProducts" />
+          <component :is="browserInput" :value="productKeyword" class="dealer-control" aria-label="搜索商品" placeholder="搜索商品名称或货号" @input="productKeyword = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="loadProducts" />
           <button class="dealer-button" :disabled="loading" @click="loadProducts">
             搜索
           </button>
@@ -375,13 +397,13 @@ onShow(() => {
       <template v-else-if="current">
         <section class="dealer-paper dealer-block rfq-detail">
           <view class="dealer-summary-line">
-            <strong>状态</strong><span class="dealer-pill">{{ statusLabels[current.status] }}</span>
+            <strong>状态</strong><span class="dealer-pill" :class="rfqStatusTone(current.status)">{{ statusLabels[current.status] }}</span>
           </view>
           <view v-if="staff" class="dealer-summary-line dealer-rule-row">
             <span>接单渠道</span><strong>{{ channels.find(item => item.id === current?.store_id)?.name ?? '厂家直营' }}</strong>
           </view>
           <view v-if="current.customer_po_no" class="dealer-summary-line dealer-rule-row">
-            <span>客户采购单</span><strong>{{ current.customer_po_no }}</strong>
+            <span>客户采购单号</span><strong>{{ current.customer_po_no }}</strong>
           </view>
           <view v-if="current.requested_date" class="dealer-summary-line dealer-rule-row">
             <span>期望交货日期</span><strong>{{ current.requested_date }}</strong>
@@ -443,8 +465,8 @@ onShow(() => {
             <p v-if="item.message" class="dealer-micro">
               {{ item.message }}
             </p>
-            <navigator v-if="item.quote_id && !staff" :url="`/pages/dealer/quotes?id=${item.quote_id}`" class="dealer-link">
-              打开报价 {{ item.quote_id }}
+            <navigator v-if="item.quote_id && !staff" :url="`/pages/dealer/quotes?id=${item.quote_id}`" class="market-link">
+              查看正式报价 <text class="dealer-icon i-carbon-chevron-right" aria-hidden="true" />
             </navigator>
             <p class="dealer-micro">
               {{ item.created_at }}
@@ -480,9 +502,12 @@ onShow(() => {
           </button>
         </view>
         <view v-if="rows.length" class="dealer-paper dealer-account-list dealer-block">
-          <button v-for="item in rows" :key="item.id" class="dealer-account-row" :disabled="loading" @click="open(item.id)">
-            <span><strong>询价 #{{ item.id }}</strong><small>{{ item.items.length }} 种商品 · {{ item.customer_po_no || '未填写采购单' }}</small></span>
-            <span class="dealer-pill">{{ statusLabels[item.status] }}</span>
+          <button v-for="item in rows" :key="item.id" class="dealer-account-row rfq-list-row" :disabled="loading" @click="open(item.id)">
+            <view class="rfq-row-copy">
+              <strong>询价 #{{ item.id }}</strong>
+              <text class="dealer-micro">{{ item.items.length }} 种商品 · {{ item.customer_po_no || '未填写采购单号' }}</text>
+            </view>
+            <span class="dealer-pill" :class="rfqStatusTone(item.status)">{{ statusLabels[item.status] }}</span>
           </button>
         </view>
         <view v-else-if="!loading" class="dealer-paper dealer-block dealer-micro">
@@ -515,6 +540,17 @@ onShow(() => {
 .rfq-results {
   max-height: 18rem;
   overflow-y: auto;
+}
+
+.rfq-list-row {
+  justify-content: space-between;
+}
+
+.rfq-row-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
 }
 
 .rfq-detail .dealer-summary-line > :first-child {

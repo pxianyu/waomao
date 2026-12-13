@@ -29,6 +29,7 @@ interface SupplyDetail extends Supply {
 }
 const endpoint = '/api/stores/replenishments'
 const statuses = { PENDING: '待确认', CONFIRMED: '履约中', COMPLETED: '已完成' }
+const statusTone = { PENDING: 'dealer-pill--transfer', CONFIRMED: 'dealer-pill--accent', COMPLETED: 'dealer-pill--success' } as const
 const stores = ref<Array<{ id: number, name: string, enabled: number }>>([])
 const storeId = ref(0)
 const store = computed(() => stores.value.find(item => item.id === storeId.value))
@@ -37,6 +38,7 @@ const total = ref(0)
 const page = ref(1)
 const detail = ref<SupplyDetail>()
 const loading = ref(false)
+const saving = ref(false)
 const error = ref('')
 const notice = ref('')
 const editor = ref<{ mode: 'request' | 'receive', shipment?: number, key: string }>()
@@ -140,11 +142,16 @@ function edit(batch?: typeof batches.value[number]) {
   }
 }
 
+function fillAllReceive() {
+  for (const line of lines.value)
+    line.quantity = line.max
+}
+
 async function save() {
-  if (!editor.value || !valid.value || loading.value)
+  if (!editor.value || !valid.value || loading.value || saving.value)
     return
   const { mode, shipment, key } = editor.value
-  loading.value = true
+  saving.value = true
   error.value = ''
   let record: number
   try {
@@ -165,7 +172,7 @@ async function save() {
     return
   }
   finally {
-    loading.value = false
+    saving.value = false
   }
   editor.value = undefined
   notice.value = mode === 'request' ? '补货申请已提交' : '本批收货已入库'
@@ -173,13 +180,31 @@ async function save() {
 }
 
 function goBack() {
+  if (editor.value) {
+    editor.value = undefined
+    error.value = ''
+    return
+  }
+  if (detail.value) {
+    detail.value = undefined
+    notice.value = ''
+    void load()
+    return
+  }
   if (getCurrentPages().length > 1)
     uni.navigateBack()
   else
-    uni.redirectTo({ url: '/pages/staff/index' })
+    uni.reLaunch({ url: '/pages/staff/index' })
 }
 
-onLoad(() => load())
+onShow(() => {
+  if (!staffSession()) {
+    uni.redirectTo({ url: '/pages/login/index?staff=1' })
+    return
+  }
+  if (!editor.value)
+    void load(1, detail.value?.id)
+})
 </script>
 
 <template>
@@ -199,22 +224,25 @@ onLoad(() => load())
           <option v-for="item in stores" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
       </label>
-      <view v-if="loading" class="dealer-micro dealer-block" role="status">
-        正在读取或提交…
+      <view v-if="loading || saving" class="dealer-micro dealer-block" role="status">
+        {{ saving ? '正在提交…' : '正在加载…' }}
       </view>
-      <view v-if="error" class="dealer-error dealer-block" role="alert">
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
         {{ error }}
       </view>
-      <view v-if="notice" class="dealer-paper dealer-block" role="status">
+      <view v-if="notice" class="dealer-banner dealer-banner--success dealer-block" role="status">
         {{ notice }}
       </view>
 
-      <section v-if="editor" class="dealer-paper dealer-block" :aria-busy="loading">
+      <section v-if="editor" class="dealer-paper dealer-block" :aria-busy="loading || saving">
         <view class="dealer-section-head">
           <h2 class="dealer-heading">
-            {{ editor.mode === 'request' ? '申请补货' : `收货批次 ${editor.shipment}` }}
+            {{ editor.mode === 'request' ? '申请补货' : `收货批次 #${editor.shipment}` }}
           </h2>
-          <button class="dealer-button" :disabled="loading" @click="editor = undefined; error = ''">
+          <button v-if="editor.mode === 'receive'" class="dealer-button" :disabled="loading || saving" @click="fillAllReceive">
+            全部收齐
+          </button>
+          <button v-else class="dealer-button" :disabled="loading || saving" @click="editor = undefined; error = ''">
             返回
           </button>
         </view>
@@ -239,11 +267,17 @@ onLoad(() => load())
             </button>
           </view>
         </template>
-        <label v-for="line in lines" :key="line.id" class="dealer-field supply-line">
-          <view>{{ line.name }} <text v-if="editor.mode === 'receive'" class="dealer-micro">待收 {{ line.max }} {{ line.unit }}</text></view>
-          <input v-model.number="line.quantity" type="number" inputmode="numeric" min="0" :max="line.max" step="1" :aria-label="`${line.name} ${editor.mode === 'request' ? '补货数量' : '本次收货数量'}`" :disabled="loading" placeholder="0">
-        </label>
-        <button class="dealer-button dealer-button--primary dealer-block" :disabled="loading || !valid" @click="save">
+        <view v-for="(line, index) in lines" :key="line.id" class="dealer-rule-row supply-line">
+          <view class="supply-line-name">
+            <view>{{ line.name }}</view>
+            <text v-if="editor.mode === 'receive'" class="dealer-micro">待收 {{ line.max }} {{ line.unit }}</text>
+          </view>
+          <input v-model.number="line.quantity" class="dealer-control supply-line-input" type="number" inputmode="numeric" min="0" :max="line.max" step="1" :aria-label="`${line.name} ${editor.mode === 'request' ? '补货数量' : '本次收货数量'}`" :disabled="loading || saving" placeholder="0">
+          <button v-if="editor.mode === 'request'" class="dealer-button dealer-button--plain" :disabled="loading || saving" @click="lines.splice(index, 1)">
+            移除
+          </button>
+        </view>
+        <button class="dealer-button dealer-button--primary dealer-block" :disabled="loading || saving || !valid" @click="save">
           {{ editor.mode === 'request' ? '提交补货申请' : '确认批次收货' }}
         </button>
       </section>
@@ -252,9 +286,9 @@ onLoad(() => load())
         <view class="dealer-paper dealer-block">
           <view class="dealer-section-head">
             <h2 class="dealer-heading">
-              补货单 {{ detail.id }}
+              补货单 #{{ detail.id }}
             </h2>
-            <text class="dealer-pill">{{ statuses[detail.status] }}</text>
+            <text class="dealer-pill" :class="statusTone[detail.status]">{{ statuses[detail.status] }}</text>
           </view>
           <view class="dealer-micro">
             {{ store?.name }} · {{ detail.created_at }}
@@ -300,12 +334,15 @@ onLoad(() => load())
         <button v-if="store.enabled" class="dealer-button dealer-button--primary dealer-block" :disabled="loading" @click="edit()">
           申请补货
         </button>
+        <view v-else class="dealer-banner dealer-banner--warn dealer-block">
+          该门店当前已停用，仅可查看历史补货记录。
+        </view>
         <view v-if="!loading && !orders.length && !error" class="dealer-empty">
           当前门店暂无补货记录
         </view>
         <view v-for="order in orders" :key="order.id" class="dealer-paper dealer-block">
           <view class="dealer-summary-line">
-            <text>补货单 {{ order.id }}</text><text class="dealer-pill">{{ statuses[order.status] }}</text>
+            <strong>补货单 #{{ order.id }}</strong><text class="dealer-pill" :class="statusTone[order.status]">{{ statuses[order.status] }}</text>
           </view>
           <view class="dealer-summary-line">
             <text class="dealer-micro">{{ order.created_at }}</text>
@@ -330,12 +367,21 @@ onLoad(() => load())
 
 <style scoped>
 .supply-shell {
-  max-width: 760px;
+  max-width: var(--staff-measure);
 }
 .supply-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(72px, 94px);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+.supply-line-name {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.supply-line-input {
+  width: 92px;
+  margin-top: 0;
 }
 </style>

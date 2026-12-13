@@ -241,17 +241,34 @@ async function submitReturn() {
   }
 }
 
+function orderStatusTone(code: string) {
+  if (code === 'DEALER_COMPLETED')
+    return 'dealer-pill--success'
+  if (code === 'DEALER_PENDING')
+    return 'dealer-pill--transfer'
+  if (code === 'DEALER_CONFIRMED')
+    return 'dealer-pill--accent'
+  if (code === 'DEALER_CANCELLED' || code === 'DEALER_REJECTED')
+    return 'dealer-pill--danger'
+  return ''
+}
+
 async function receive(shipment: DealerShipment) {
   const row = current.value
   if (!row || receiving.value)
     return
+  if (!(await uni.showModal({ title: '确认收货', content: '确认已收到本批次全部商品？确认后将更新订单收货进度。' })).confirm)
+    return
   receiving.value = true
+  error.value = ''
   try {
     row.sales_status_code = (await receiveDealerShipment(row.id, shipment.id)).status
     await open(row)
+    uni.showToast({ title: '已确认收货', icon: 'success' })
   }
   catch {
     error.value = '签收未完成，请重试。'
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     receiving.value = false
@@ -352,10 +369,10 @@ onShow(() => {
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell">
       <view v-if="current || linkedOrderId" class="dealer-topbar">
-        <button class="dealer-button" :disabled="receiving" @click="goBack">
+        <button class="dealer-nav-back" :disabled="receiving" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
         </button>
-        <text v-if="current" class="dealer-pill" :class="{ 'dealer-pill--success': current.sales_status_code === 'DEALER_COMPLETED' }">
+        <text v-if="current" class="dealer-pill" :class="orderStatusTone(current.sales_status_code)">
           {{ states[current.sales_status_code] }}
         </text>
       </view>
@@ -404,7 +421,7 @@ onShow(() => {
         <view class="dealer-paper dealer-block">
           <view class="dealer-summary-line">
             <text class="dealer-figure order-no">{{ current.sales_no }}</text>
-            <text class="dealer-micro dealer-figure">{{ current.order_date }}<template v-if="current.is_temporary_transfer"> · 临时调货</template><template v-else-if="current.source === 'ASSISTED'"> · 代客下单</template></text>
+            <text class="dealer-micro dealer-figure">{{ current.order_date }}<template v-if="!current.is_temporary_transfer && current.source === 'ASSISTED'"> · 代客下单</template></text>
           </view>
           <view class="dealer-summary-line order-channel">
             <text v-if="current.is_temporary_transfer" class="dealer-pill dealer-pill--transfer">临时调货</text>
@@ -673,7 +690,7 @@ onShow(() => {
             <view class="dealer-micro">
               {{ item.reason }}
             </view>
-            <navigator v-if="item.exchange_order_id" class="dealer-link" :url="`/pages/dealer/orders?id=${item.exchange_order_id}`">
+            <navigator v-if="item.exchange_order_id" class="market-link" :url="`/pages/dealer/orders?id=${item.exchange_order_id}`">
               查看换出单 {{ item.exchange_order_no }} · 差额 ¥{{ formatDealerMoney(item.exchange_difference ?? '0') }}
             </navigator>
             <view v-if="Number(item.refund_amount) > 0" class="dealer-figure">
@@ -759,7 +776,7 @@ onShow(() => {
                   </template>
                 </view>
               </view>
-              <text class="dealer-pill" :class="{ 'dealer-pill--success': row.sales_status_code === 'DEALER_COMPLETED' }">{{ states[row.sales_status_code] }}</text>
+              <text class="dealer-pill" :class="orderStatusTone(row.sales_status_code)">{{ states[row.sales_status_code] }}</text>
             </button>
             <view class="order-footer">
               <strong class="order-amount dealer-figure">¥{{ formatDealerMoney(row.total) }}</strong>
@@ -772,23 +789,28 @@ onShow(() => {
             </view>
           </view>
         </view>
-        <view v-if="!rows.length && !loading && !error" class="dealer-empty order-empty">
+        <view v-if="loading && !rows.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取订单">
+          <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+          <view class="dealer-skeleton-line" />
+          <view class="dealer-skeleton-line dealer-skeleton-line--short" />
+        </view>
+        <view v-else-if="!rows.length && !loading && !error" class="dealer-empty order-empty">
           <text class="dealer-icon i-carbon-document" aria-hidden="true" />
           <view>{{ selectedStatus || keyword || from || to ? '没有符合条件的订单' : '还没有订单' }}</view>
           <navigator v-if="!selectedStatus && !keyword && !from && !to && scopedStore === undefined && !scopedProduct" class="dealer-button dealer-button--primary dealer-block" url="/pages/index/index" open-type="redirect">
             去选商品
           </navigator>
         </view>
-        <button v-if="rows.length < total || loading" class="dealer-button dealer-block" :loading="loading" :disabled="loading" @click="load(page + 1)">
+        <button v-if="rows.length && rows.length < total" class="dealer-button dealer-block" :loading="loading" :disabled="loading" @click="load(page + 1)">
           加载更多
         </button>
         <button v-if="error && !rows.length" class="dealer-button dealer-block" @click="load()">
           重新加载
         </button>
       </template>
-      <view v-if="error" class="dealer-error dealer-block" role="alert">
-        {{ error }}
-        <navigator v-if="current && profile.afterSalesEnabled === false" class="dealer-button dealer-block" :url="`/pages/dealer/contact?store_id=${current.dealer_store_id}`">
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        <text>{{ error }}</text>
+        <navigator v-if="current && profile.afterSalesEnabled === false" class="dealer-button" :url="`/pages/dealer/contact?store_id=${current.dealer_store_id}`">
           联系业务员
         </navigator>
       </view>
@@ -952,7 +974,7 @@ onShow(() => {
 
 @media (hover: hover) {
   .order-row:hover .order-no {
-    color: var(--dealer-coral);
+    color: var(--dealer-accent);
   }
 }
 </style>

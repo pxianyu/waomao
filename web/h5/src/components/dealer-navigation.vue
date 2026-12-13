@@ -58,7 +58,7 @@ const availableLinks = computed(() => {
         class="market-nav-item"
         :class="{
           'market-nav-active': active === link.id,
-          'dealer-portal-current-account': (active === 'billing' || active === 'rfqs') && link.id === 'mine',
+          'dealer-portal-current-account': ((active === 'billing' || active === 'rfqs' || active === 'catalogs' || active === 'quotes' || active === 'documents') && link.id === 'mine') || (active === 'quick' && link.id === 'ordering'),
           'dealer-portal-desktop-link': !link.label,
           'dealer-portal-account': link.id === 'mine',
         }"

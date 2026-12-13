@@ -48,10 +48,12 @@ function selectProvince(value: string) {
 
 <template>
   <fieldset class="shipping-address" :disabled="props.disabled">
-    <legend>收货地址</legend>
-    <button class="dealer-button dealer-button--plain shipping-address-mode" :disabled="props.disabled" @click="manual = !manual; sync()">
-      {{ manual ? '选择省市区' : '手动填写地址' }}
-    </button>
+    <view class="shipping-address-head">
+      <legend>收货地址</legend>
+      <button class="dealer-button dealer-button--plain shipping-address-mode" :disabled="props.disabled" @click="manual = !manual; sync()">
+        {{ manual ? '选择省市区' : '手动填写地址' }}
+      </button>
+    </view>
     <view v-if="!manual" class="shipping-address-region">
       <select class="dealer-control" aria-label="省份" :value="province" @change="selectProvince(($event.target as HTMLSelectElement).value)">
         <option value="" disabled>
@@ -92,23 +94,28 @@ function selectProvince(value: string) {
 
 <style scoped>
 .shipping-address {
-  position: relative;
   min-width: 0;
   margin: 14px 0 0;
-  padding: 8px 0 0;
+  padding: 0;
   border: 0;
+}
+
+.shipping-address-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .shipping-address legend {
   padding: 0;
+  font-size: 14px;
   font-weight: 650;
 }
 
 .shipping-address-mode {
-  position: absolute;
-  top: -33px;
-  right: 0;
-  padding-inline: 8px;
+  min-height: 36px;
+  padding-inline: 6px;
   color: var(--dealer-accent);
   font-size: 13px;
 }
@@ -121,8 +128,18 @@ function selectProvince(value: string) {
 
 .shipping-address-region .dealer-control {
   min-width: 0;
-  padding-inline: 6px;
+  padding: 0 26px 0 8px;
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 9px) 50%;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 400px) {
+  .shipping-address-region {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
 }
 
 .shipping-address .dealer-field {

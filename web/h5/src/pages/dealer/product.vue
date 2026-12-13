@@ -73,7 +73,7 @@ async function load() {
       cart.value = (await fetchDealerCart(storeId)).items
   }
   catch {
-    error.value = '读取商品或购物车失败，请重试。'
+    error.value = '读取商品或订货车失败，请重试。'
   }
   finally {
     loading.value = false
@@ -104,6 +104,15 @@ function chooseUnit(code: string) {
   quantity.value = minimum.value
 }
 
+function stepQuantity(direction: -1 | 1) {
+  if (!product.value || !unit.value)
+    return
+  const current = Number.isFinite(quantity.value) ? quantity.value : minimum.value
+  const next = direction > 0 ? Math.max(minimum.value, current + quantityStep.value) : Math.max(minimum.value, current - quantityStep.value)
+  const maxUnits = product.value.dealer_max_quantity ? Math.floor(product.value.dealer_max_quantity / unit.value.factor) : 999999
+  quantity.value = Math.min(Math.max(minimum.value, next), Math.max(minimum.value, maxUnits))
+}
+
 async function add() {
   if (!product.value || !cart.value || saving.value || !validQuantity.value)
     return
@@ -111,6 +120,7 @@ async function add() {
   const total = cartQuantity.value + quantity.value
   if (!dealerQuantityAllowed(product.value, total * (unit.value?.factor ?? 1))) {
     error.value = '当前数量已达限购上限，请在订货车调整。'
+    uni.showToast({ title: error.value, icon: 'none' })
     return
   }
   items.push({ product_id: productId, quantity: total, unit_code: cartUnit.value })
@@ -119,10 +129,11 @@ async function add() {
   try {
     await saveDealerCart(storeId, items)
     cart.value = items
-    uni.showToast({ title: '已加入购物车', icon: 'success' })
+    uni.showToast({ title: '已加入订货车', icon: 'success' })
   }
   catch {
-    error.value = '加入购物车失败，请重试。'
+    error.value = '加入订货车失败，请重试。'
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     saving.value = false
@@ -136,6 +147,12 @@ async function add() {
       <view class="dealer-topbar">
         <button class="dealer-nav-back" role="button" tabindex="0" @click="backToCatalog" @keydown.enter.space.prevent="backToCatalog">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />商品目录
+        </button>
+      </view>
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        <text>{{ error }}</text>
+        <button v-if="!cart" class="dealer-button" @click="load">
+          重试
         </button>
       </view>
       <view v-if="loading" class="dealer-empty" role="status">
@@ -191,15 +208,33 @@ async function add() {
             建议零售价 ¥{{ formatDealerMoney(unit.suggested_retail_price) }}
           </view>
           <view v-if="unit && channel?.abilities.includes('order')" class="dealer-block">
-            <label class="dealer-field product-quantity">
-              订货数量（{{ unit.unit_code }}）
+            <view class="dealer-section-head">
+              <text class="product-qty-label">订货数量（{{ unit.unit_code }}）</text>
+              <text v-if="cartQuantity > 0" class="dealer-pill dealer-pill--accent dealer-figure">
+                订货车已有 {{ cartQuantity }} {{ unit.unit_code }}
+              </text>
+            </view>
+            <view class="product-stepper">
+              <button
+                class="dealer-button dealer-button--icon" aria-label="减少订货数量"
+                :disabled="saving || quantity <= minimum" @click="stepQuantity(-1)"
+              >
+                −
+              </button>
               <!-- #ifdef H5 -->
-              <component :is="browserInput" :aria-label="`订货数量（${unit.unit_code}）`" class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number(($event.target as HTMLInputElement).value)" />
+              <component :is="browserInput" :aria-label="`订货数量（${unit.unit_code}）`" class="dealer-input product-stepper-input dealer-figure" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number(($event.target as HTMLInputElement).value)" />
               <!-- #endif -->
               <!-- #ifndef H5 -->
-              <input class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="(event) => { quantity = Number(event.detail.value) }">
+              <input class="dealer-input product-stepper-input dealer-figure" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="(event) => { quantity = Number(event.detail.value) }">
               <!-- #endif -->
-            </label>
+              <button
+                class="dealer-button dealer-button--icon" aria-label="增加订货数量"
+                :disabled="saving || Boolean(product.dealer_max_quantity && (quantity + quantityStep) * unit.factor > product.dealer_max_quantity)"
+                @click="stepQuantity(1)"
+              >
+                +
+              </button>
+            </view>
             <view v-if="unit.factor > 1 && validQuantity" class="dealer-micro dealer-figure">
               共 {{ quantity * unit.factor }} {{ product.unit_code }}
             </view>
@@ -227,20 +262,14 @@ async function add() {
       <view v-else-if="!error" class="dealer-empty">
         商品当前不可订或账号没有查看权限
       </view>
-      <view v-if="error" class="dealer-block dealer-error" role="alert">
-        {{ error }}
-        <button v-if="!cart" class="dealer-button" @click="load">
-          重试
-        </button>
-      </view>
     </view>
     <view v-if="product && cart" class="dealer-dock">
       <view class="dealer-action-row">
         <navigator class="dealer-button" :url="`/pages/dealer/cart?store_id=${storeId}`">
-          购物车 <text class="dealer-figure">{{ cart.length }}</text>
+          订货车 <text class="dealer-figure">{{ cart.length }}</text>
         </navigator>
         <button class="dealer-button dealer-button--primary" :disabled="!validQuantity || saving" @click="add">
-          加入购物车
+          加入订货车
         </button>
       </view>
     </view>
@@ -282,11 +311,35 @@ async function add() {
 
 .product-unit--selected {
   color: var(--dealer-accent);
+  background: var(--dealer-accent-light);
   border-color: currentColor;
 }
 
-.product-quantity {
-  max-width: 190px;
+.product-qty-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.product-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 220px;
+}
+
+.product-stepper-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--dealer-control-height);
+  margin-top: 0;
+  padding: 0 10px;
+  border: 1px solid var(--dealer-rule);
+  border-radius: var(--dealer-control-radius);
+  background: var(--dealer-control-fill);
+  color: var(--dealer-ink);
+  font-size: 16px;
+  text-align: center;
 }
 
 .product-description {

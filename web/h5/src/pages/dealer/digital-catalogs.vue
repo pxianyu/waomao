@@ -63,7 +63,15 @@ const total = ref(0)
 const loading = ref(false)
 const error = ref('')
 const statusLabels = { ALL: '全部', ACTIVE: '有效', EXPIRED: '已过期', REVOKED: '已撤销', ACCESS_CHANGED: '授权变更' }
+const statusTone = { ACTIVE: 'dealer-pill--success', EXPIRED: '', REVOKED: 'dealer-pill--danger', ACCESS_CHANGED: 'dealer-pill--transfer' } as const
 const statusCounts = ref({ ALL: 0, ACTIVE: 0, EXPIRED: 0, REVOKED: 0, ACCESS_CHANGED: 0 })
+
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: staff.value ? '/pages/staff/index' : '/pages/dealer/members' })
+}
 interface CatalogPage { records: Catalog[], total: number, status_counts: typeof statusCounts.value }
 const kinds = [{ key: '', label: '全部目录' }, { key: 'PUBLIC', label: '普通目录' }, { key: 'DEALER', label: '专属目录' }]
 const canSave = computed(() => form.name.trim() && (form.kind === 'PUBLIC' || form.customer) && (
@@ -284,216 +292,209 @@ onLoad(async (options) => {
 </script>
 
 <template>
-  <view class="market-page catalog-page">
-    <view class="catalog-header">
-      <button v-if="choosing && creating" class="catalog-link" @click="choosing = false">
-        返回目录表单
-      </button>
-      <button v-else-if="detail && creating" class="catalog-link" @click="detail = undefined">
-        返回目录表单
-      </button>
-      <button v-else-if="detail" class="catalog-link" @click="detail = undefined">
-        {{ creating ? '返回目录表单' : '返回列表' }}
-      </button>
-      <button v-else-if="creating" class="catalog-link" @click="creating = false">
-        取消创建
-      </button>
-      <navigator v-else-if="staff" url="/pages/staff/index" class="catalog-link">
-        返回工作台
-      </navigator>
-      <navigator v-else url="/pages/dealer/members" open-type="redirect" class="catalog-link">
-        <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 返回
-      </navigator>
-      <h1>{{ detail?.name || (creating ? (choosing ? '选择商品' : '创建目录') : '商品目录') }}</h1>
-    </view>
-    <view v-if="error" class="catalog-message" role="alert">
-      {{ error }}
-    </view>
-    <view v-if="creating && choosing" class="catalog-stack">
-      <view class="catalog-search">
-        <component :is="browserInput" :value="productSearch" class="catalog-control catalog-search-input" aria-label="搜索商品" placeholder="商品名称或货号" @input="productSearch = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="findProducts()" />
-        <button class="catalog-link" :disabled="loading" @click="findProducts()">
-          查询
+  <view class="dealer-screen" :class="{ 'dealer-screen--dock': !staff }">
+    <main class="dealer-shell catalog-page">
+      <header class="dealer-nav-head catalog-header">
+        <button v-if="choosing && creating" class="dealer-nav-back" @click="choosing = false">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />目录表单
         </button>
-      </view>
-      <view v-for="product in productOptions" :key="product.id" class="catalog-card catalog-line">
-        <view><strong>{{ product.name_zh }}</strong><text class="catalog-muted">{{ product.sku_no }}</text></view>
-        <button class="catalog-link" :aria-pressed="selected.some(item => item.id === product.id)" @click="toggleProduct(product)">
-          {{ selected.some(item => item.id === product.id) ? '移除' : '选择' }}
+        <button v-else-if="detail && creating" class="dealer-nav-back" @click="detail = undefined">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />目录表单
         </button>
-      </view>
-      <view v-if="!productOptions.length && !loading" class="catalog-message">
-        暂无可选商品
-      </view>
-      <view v-if="productTotal > productLimit" class="catalog-line">
-        <button class="catalog-link" :disabled="loading || productPage === 1" @click="findProducts(productPage - 1)">
-          上一页
+        <button v-else-if="detail" class="dealer-nav-back" @click="detail = undefined">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />列表
         </button>
-        <text>{{ productPage }} / {{ Math.ceil(productTotal / productLimit) }}</text>
-        <button class="catalog-link" :disabled="loading || productPage * productLimit >= productTotal" @click="findProducts(productPage + 1)">
-          下一页
+        <button v-else-if="creating" class="dealer-nav-back" @click="creating = false">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />取消
         </button>
+        <button v-else class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </button>
+        <h1 class="dealer-title">
+          {{ detail?.name || (creating ? (choosing ? '选择商品' : '创建目录') : '商品目录') }}
+        </h1>
+      </header>
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        {{ error }}
       </view>
-      <button class="catalog-link" @click="choosing = false">
-        确定 · 已选 {{ selected.length }} 件
-      </button>
-    </view>
-    <view v-else-if="creating && !detail" class="catalog-card">
-      <label>目录名称<component :is="browserInput" :value="form.name" class="catalog-control" aria-label="目录名称" maxlength="255" @input="form.name = ($event.target as HTMLInputElement).value" /></label>
-      <label>目录类型
-        <select v-model="form.kind" class="catalog-control" :disabled="loading" @change="changeKind">
-          <option value="PUBLIC">普通商品目录</option>
-          <option value="DEALER" :disabled="!channels.length">经销商专属目录</option>
-        </select>
-      </label>
-      <template v-if="form.kind === 'DEALER'">
-        <label v-if="channels.length > 1">供货渠道
-          <select v-model="form.store" class="catalog-control" :disabled="loading" @change="changeStore">
-            <option value="">选择供货渠道</option>
-            <option v-for="channel in channels" :key="channel.id" :value="String(channel.id)">{{ channel.name }}</option>
-          </select>
-        </label>
-        <view v-if="form.store !== ''" class="catalog-search catalog-customer-search">
-          <component :is="browserInput" :value="customerSearch" class="catalog-control catalog-search-input" aria-label="搜索经销商" placeholder="经销商名称或编号" @input="customerSearch = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="searchCustomers" />
-          <button class="catalog-link" :disabled="loading" @click="searchCustomers">
-            查找
+      <view v-if="creating && choosing" class="catalog-stack">
+        <view class="catalog-search">
+          <component :is="browserInput" :value="productSearch" class="catalog-control catalog-search-input" aria-label="搜索商品" placeholder="商品名称或货号" @input="productSearch = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="findProducts()" />
+          <button class="catalog-link" :disabled="loading" @click="findProducts()">
+            查询
           </button>
         </view>
-        <label>经销商
-          <select v-model="form.customer" class="catalog-control" :disabled="loading || form.store === ''" @change="selected = []">
-            <option value="">选择经销商</option>
-            <option v-for="customer in customers" :key="customer.id" :value="String(customer.id)">{{ customer.name_zh }}</option>
-          </select>
-        </label>
-      </template>
-      <label>版式
-        <select v-model="form.template" class="catalog-control">
-          <option v-for="item in templates" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
-        </select>
-      </label>
-      <label>有效期至<component :is="browserInput" :value="form.valid" class="catalog-control" type="date" @input="form.valid = ($event.target as HTMLInputElement).value" /></label>
-      <label class="catalog-line">显示商品价格<component :is="browserInput" :checked="form.showPrice" type="checkbox" @change="form.showPrice = ($event.target as HTMLInputElement).checked" /></label>
-      <template v-if="form.kind === 'PUBLIC' || form.customer">
-        <label>商品范围
-          <select v-model="productScope" class="catalog-control" aria-label="商品范围">
-            <option value="MANUAL">手动选择</option>
-            <option value="ALL">全部可售商品</option>
-            <option value="CATEGORY">按分类选择</option>
-            <option value="BRAND">按品牌选择</option>
-          </select>
-        </label>
-        <label v-if="productScope === 'CATEGORY'">商品分类
-          <select v-model="categoryId" class="catalog-control" aria-label="商品分类">
-            <option value="">选择分类，包含其子分类</option>
-            <option v-for="category in categories" :key="category.value" :value="String(category.value)">{{ category.label }}</option>
-          </select>
-        </label>
-        <label v-if="productScope === 'BRAND'">商品品牌
-          <select v-model="brandId" class="catalog-control" aria-label="商品品牌">
-            <option value="">选择品牌</option>
-            <option v-for="brand in brands" :key="brand.value" :value="String(brand.value)">{{ brand.label }}</option>
-          </select>
-        </label>
-        <button v-if="productScope === 'MANUAL'" class="catalog-link" :disabled="loading" @click="findProducts()">
-          选择商品 · 已选 {{ selected.length }} 件
-        </button>
-      </template>
-      <view class="catalog-form-actions">
-        <button class="catalog-link" :disabled="loading || !canSave" @click="submitForm(true)">
-          保存前预览
-        </button>
-        <button class="catalog-link catalog-primary" :disabled="loading || !canSave" @click="submitForm()">
-          保存目录
+        <view v-for="product in productOptions" :key="product.id" class="catalog-card catalog-line">
+          <view><strong>{{ product.name_zh }}</strong><text class="catalog-muted">{{ product.sku_no }}</text></view>
+          <button class="catalog-link" :aria-pressed="selected.some(item => item.id === product.id)" @click="toggleProduct(product)">
+            {{ selected.some(item => item.id === product.id) ? '移除' : '选择' }}
+          </button>
+        </view>
+        <view v-if="!productOptions.length && !loading" class="catalog-message">
+          暂无可选商品
+        </view>
+        <view v-if="productTotal > productLimit" class="catalog-line">
+          <button class="catalog-link" :disabled="loading || productPage === 1" @click="findProducts(productPage - 1)">
+            上一页
+          </button>
+          <text>{{ productPage }} / {{ Math.ceil(productTotal / productLimit) }}</text>
+          <button class="catalog-link" :disabled="loading || productPage * productLimit >= productTotal" @click="findProducts(productPage + 1)">
+            下一页
+          </button>
+        </view>
+        <button class="catalog-link" @click="choosing = false">
+          确定 · 已选 {{ selected.length }} 件
         </button>
       </view>
-    </view>
-    <view v-else-if="detail" class="catalog-stack">
-      <text v-if="creating" class="catalog-muted">未保存的目录预览</text>
-      <text v-if="detail.show_company_info && detail.template_snapshot?.company" class="catalog-company">{{ detail.template_snapshot.company }}</text>
-      <text class="catalog-muted">有效期至 {{ detail.valid_until || '长期有效' }}</text>
-      <view
-        class="catalog-stack"
-        :class="{ 'catalog-sheet': detail.template_snapshot?.layout === 'LIST', 'catalog-album': detail.template_snapshot?.layout === 'ALBUM' }"
-      >
-        <view v-for="product in detail.products" :key="product.sku_no" class="catalog-card catalog-product">
-          <image v-if="(detail.show_image ?? detail.template_snapshot?.show_image) && product.pic_url" :src="product.pic_url" class="catalog-image" mode="aspectFit" />
-          <view class="catalog-product-copy">
-            <strong>{{ product.name_zh }}</strong>
-            <text class="catalog-muted">{{ [product.sku_no, product.spec_zh, product.unit_name].filter(Boolean).join(' · ') }}</text>
-            <text v-if="product.dealer_standard_price !== null" class="catalog-price">{{ product.currency_code }} {{ formatDealerMoney(product.dealer_standard_price) }} / {{ product.unit_name }}</text>
-            <text v-for="tier in product.quantity_tiers" :key="tier.min_quantity" class="catalog-muted">
-              {{ dealerQuantityRange(tier) }} · {{ formatDealerMoney(tier.price) }}
-            </text>
+      <view v-else-if="creating && !detail" class="catalog-card">
+        <label>目录名称<component :is="browserInput" :value="form.name" class="catalog-control" aria-label="目录名称" maxlength="255" @input="form.name = ($event.target as HTMLInputElement).value" /></label>
+        <label>目录类型
+          <select v-model="form.kind" class="catalog-control" :disabled="loading" @change="changeKind">
+            <option value="PUBLIC">普通商品目录</option>
+            <option value="DEALER" :disabled="!channels.length">经销商专属目录</option>
+          </select>
+        </label>
+        <template v-if="form.kind === 'DEALER'">
+          <label v-if="channels.length > 1">供货渠道
+            <select v-model="form.store" class="catalog-control" :disabled="loading" @change="changeStore">
+              <option value="">选择供货渠道</option>
+              <option v-for="channel in channels" :key="channel.id" :value="String(channel.id)">{{ channel.name }}</option>
+            </select>
+          </label>
+          <view v-if="form.store !== ''" class="catalog-search catalog-customer-search">
+            <component :is="browserInput" :value="customerSearch" class="catalog-control catalog-search-input" aria-label="搜索经销商" placeholder="经销商名称或编号" @input="customerSearch = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="searchCustomers" />
+            <button class="catalog-link" :disabled="loading" @click="searchCustomers">
+              查找
+            </button>
+          </view>
+          <label>经销商
+            <select v-model="form.customer" class="catalog-control" :disabled="loading || form.store === ''" @change="selected = []">
+              <option value="">选择经销商</option>
+              <option v-for="customer in customers" :key="customer.id" :value="String(customer.id)">{{ customer.name_zh }}</option>
+            </select>
+          </label>
+        </template>
+        <label>版式
+          <select v-model="form.template" class="catalog-control">
+            <option v-for="item in templates" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
+          </select>
+        </label>
+        <label>有效期至<component :is="browserInput" :value="form.valid" class="catalog-control" type="date" @input="form.valid = ($event.target as HTMLInputElement).value" /></label>
+        <label class="catalog-line">显示商品价格<component :is="browserInput" :checked="form.showPrice" type="checkbox" @change="form.showPrice = ($event.target as HTMLInputElement).checked" /></label>
+        <template v-if="form.kind === 'PUBLIC' || form.customer">
+          <label>商品范围
+            <select v-model="productScope" class="catalog-control" aria-label="商品范围">
+              <option value="MANUAL">手动选择</option>
+              <option value="ALL">全部可售商品</option>
+              <option value="CATEGORY">按分类选择</option>
+              <option value="BRAND">按品牌选择</option>
+            </select>
+          </label>
+          <label v-if="productScope === 'CATEGORY'">商品分类
+            <select v-model="categoryId" class="catalog-control" aria-label="商品分类">
+              <option value="">选择分类，包含其子分类</option>
+              <option v-for="category in categories" :key="category.value" :value="String(category.value)">{{ category.label }}</option>
+            </select>
+          </label>
+          <label v-if="productScope === 'BRAND'">商品品牌
+            <select v-model="brandId" class="catalog-control" aria-label="商品品牌">
+              <option value="">选择品牌</option>
+              <option v-for="brand in brands" :key="brand.value" :value="String(brand.value)">{{ brand.label }}</option>
+            </select>
+          </label>
+          <button v-if="productScope === 'MANUAL'" class="catalog-link" :disabled="loading" @click="findProducts()">
+            选择商品 · 已选 {{ selected.length }} 件
+          </button>
+        </template>
+        <view class="catalog-form-actions">
+          <button class="catalog-link" :disabled="loading || !canSave" @click="submitForm(true)">
+            保存前预览
+          </button>
+          <button class="catalog-link catalog-primary" :disabled="loading || !canSave" @click="submitForm()">
+            保存目录
+          </button>
+        </view>
+      </view>
+      <view v-else-if="detail" class="catalog-stack">
+        <text v-if="creating" class="catalog-muted">未保存的目录预览</text>
+        <text v-if="detail.show_company_info && detail.template_snapshot?.company" class="catalog-company">{{ detail.template_snapshot.company }}</text>
+        <text class="catalog-muted">有效期至 {{ detail.valid_until || '长期有效' }}</text>
+        <view
+          class="catalog-stack"
+          :class="{ 'catalog-sheet': detail.template_snapshot?.layout === 'LIST', 'catalog-album': detail.template_snapshot?.layout === 'ALBUM' }"
+        >
+          <view v-for="product in detail.products" :key="product.sku_no" class="catalog-card catalog-product">
+            <image v-if="(detail.show_image ?? detail.template_snapshot?.show_image) && product.pic_url" :src="product.pic_url" class="catalog-image" mode="aspectFit" />
+            <view class="catalog-product-copy">
+              <strong>{{ product.name_zh }}</strong>
+              <text class="catalog-muted">{{ [product.sku_no, product.spec_zh, product.unit_name].filter(Boolean).join(' · ') }}</text>
+              <text v-if="product.dealer_standard_price !== null" class="catalog-price">{{ product.currency_code }} {{ formatDealerMoney(product.dealer_standard_price) }} / {{ product.unit_name }}</text>
+              <text v-for="tier in product.quantity_tiers" :key="tier.min_quantity" class="catalog-muted">
+                {{ dealerQuantityRange(tier) }} · {{ formatDealerMoney(tier.price) }}
+              </text>
+            </view>
           </view>
         </view>
-      </view>
-      <view v-if="!detail.products.length" class="catalog-message">
-        暂无可展示商品
-      </view>
-    </view>
-    <view v-else class="catalog-stack">
-      <view v-if="staff" class="catalog-filters" aria-label="目录类型">
-        <button v-for="item in kinds" :key="item.key" class="catalog-link" :aria-pressed="kind === item.key" :disabled="loading" @click="filterKind(item.key)">
-          {{ item.label }}
-        </button>
-      </view>
-      <button v-if="staffCanCreate" class="catalog-link catalog-primary" :disabled="loading" @click="create">
-        创建目录
-      </button>
-      <view class="catalog-search">
-        <component :is="browserInput" :value="keyword" class="catalog-control catalog-search-input" aria-label="搜索目录名称" placeholder="搜索目录名称" @input="keyword = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="load()" />
-        <button class="catalog-link" :disabled="loading" @click="load()">
-          查询
-        </button>
-      </view>
-      <view class="catalog-filters catalog-status-filters" aria-label="目录状态">
-        <button v-for="(label, key) in statusLabels" :key="key" class="catalog-link" :aria-pressed="(status || 'ALL') === key" :disabled="loading" @click="filter(key === 'ALL' ? '' : key)">
-          <text>{{ label }}</text><text class="catalog-status-count">{{ statusCounts[key] }}</text>
-        </button>
-      </view>
-      <view v-for="row in rows" :key="row.id" class="catalog-card">
-        <view class="catalog-line">
-          <strong>{{ row.name }}</strong><text :class="row.status === 'ACCESS_CHANGED' ? 'catalog-warning' : 'catalog-muted'">{{ statusLabels[row.status] }}</text>
+        <view v-if="!detail.products.length" class="catalog-message">
+          暂无可展示商品
         </view>
-        <text v-if="staff && row.channel" class="catalog-muted">{{ row.channel }}</text>
-        <text v-if="row.status === 'ACCESS_CHANGED'" class="catalog-muted">
-          {{ staff ? '请在商户后台重新选择当前可售的商品。' : '该目录的商品授权已变更，请联系供货方更新。' }}
-        </text>
-        <view class="catalog-line">
-          <text class="catalog-muted">{{ row.valid_until || '长期有效' }}</text>
-          <button v-if="row.status === 'ACTIVE' || (staff && row.status !== 'ACCESS_CHANGED')" class="catalog-link" :disabled="loading" @click="open(row)">
-            查看目录
+      </view>
+      <view v-else class="catalog-stack">
+        <view v-if="staff" class="catalog-filters" aria-label="目录类型">
+          <button v-for="item in kinds" :key="item.key" class="catalog-link" :aria-pressed="kind === item.key" :disabled="loading" @click="filterKind(item.key)">
+            {{ item.label }}
+          </button>
+        </view>
+        <button v-if="staffCanCreate" class="catalog-link catalog-primary" :disabled="loading" @click="create">
+          创建目录
+        </button>
+        <view class="catalog-search">
+          <component :is="browserInput" :value="keyword" class="catalog-control catalog-search-input" aria-label="搜索目录名称" placeholder="搜索目录名称" @input="keyword = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="load()" />
+          <button class="catalog-link" :disabled="loading" @click="load()">
+            查询
+          </button>
+        </view>
+        <view class="catalog-filters catalog-status-filters" aria-label="目录状态">
+          <button v-for="(label, key) in statusLabels" :key="key" class="catalog-link" :aria-pressed="(status || 'ALL') === key" :disabled="loading" @click="filter(key === 'ALL' ? '' : key)">
+            <text>{{ label }}</text><text class="catalog-status-count">{{ statusCounts[key] }}</text>
+          </button>
+        </view>
+        <view v-for="row in rows" :key="row.id" class="catalog-card">
+          <view class="catalog-line">
+            <strong>{{ row.name }}</strong><text class="dealer-pill" :class="statusTone[row.status]">{{ statusLabels[row.status] }}</text>
+          </view>
+          <text v-if="staff && row.channel" class="catalog-muted">{{ row.channel }}</text>
+          <text v-if="row.status === 'ACCESS_CHANGED'" class="catalog-muted">
+            {{ staff ? '请在商户后台重新选择当前可售的商品。' : '该目录的商品授权已变更，请联系供货方更新。' }}
+          </text>
+          <view class="catalog-line">
+            <text class="catalog-muted">{{ row.valid_until || '长期有效' }}</text>
+            <button v-if="row.status === 'ACTIVE' || (staff && row.status !== 'ACCESS_CHANGED')" class="catalog-link" :disabled="loading" @click="open(row)">
+              查看目录
+            </button>
+          </view>
+        </view>
+        <view v-if="!rows.length && !error" class="catalog-message">
+          {{ loading ? '正在读取目录' : '暂无商品目录' }}
+        </view>
+        <view v-if="total > 12" class="catalog-line">
+          <button class="catalog-link" :disabled="loading || page <= 1" @click="load(page - 1)">
+            上一页
+          </button>
+          <text>{{ page }} / {{ Math.ceil(total / 12) }}</text>
+          <button class="catalog-link" :disabled="loading || page * 12 >= total" @click="load(page + 1)">
+            下一页
           </button>
         </view>
       </view>
-      <view v-if="!rows.length && !error" class="catalog-message">
-        {{ loading ? '正在读取目录' : '暂无商品目录' }}
-      </view>
-      <view v-if="total > 12" class="catalog-line">
-        <button class="catalog-link" :disabled="loading || page <= 1" @click="load(page - 1)">
-          上一页
-        </button>
-        <text>{{ page }} / {{ Math.ceil(total / 12) }}</text>
-        <button class="catalog-link" :disabled="loading || page * 12 >= total" @click="load(page + 1)">
-          下一页
-        </button>
-      </view>
-    </view>
+    </main>
     <DealerNavigation v-if="!staff" active="catalogs" />
   </view>
 </template>
 
 <style scoped>
 .catalog-page {
-  box-sizing: border-box;
-  width: min(100%, 56rem);
-  margin: 0 auto;
-  padding: 20px 16px 100px;
-}
-@media (min-width: 1024px) {
-  .catalog-page:has(.dealer-portal-nav) {
-    padding-top: calc(var(--market-nav-height) + 20px);
-  }
+  max-width: 900px;
 }
 .catalog-status-filters {
   display: grid;
@@ -508,12 +509,7 @@ onLoad(async (options) => {
   font-weight: 700;
 }
 .catalog-header {
-  margin-bottom: 18px;
-}
-.catalog-header h1 {
-  font-size: 24px;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  margin-bottom: 14px;
 }
 .catalog-stack,
 .catalog-card {
@@ -523,17 +519,18 @@ onLoad(async (options) => {
 .catalog-card,
 .catalog-search {
   min-width: 0;
-  padding: 14px;
-  background: #fff;
-  border: 1px solid #e3eaf2;
-  border-radius: 12px;
+  padding: 16px;
+  background: var(--dealer-paper);
+  border: 1px solid color-mix(in srgb, var(--dealer-rule) 72%, transparent);
+  border-radius: var(--dealer-radius);
+  box-shadow: var(--dealer-card-shadow);
   overflow-wrap: anywhere;
 }
 .catalog-image {
   width: 100%;
   height: 150px;
-  border-radius: 8px;
-  background: #f4f7fb;
+  border-radius: var(--radius-sm);
+  background: var(--dealer-raised);
 }
 .catalog-product-copy {
   display: grid;
@@ -554,8 +551,8 @@ onLoad(async (options) => {
   height: 64px;
 }
 .catalog-price {
-  color: #174479;
-  font-weight: 600;
+  color: var(--dealer-accent);
+  font-weight: 700;
 }
 .catalog-card label {
   display: grid;
@@ -570,30 +567,34 @@ onLoad(async (options) => {
   gap: 8px;
 }
 .catalog-warning {
-  color: #925215;
+  color: var(--dealer-warn);
   font-size: 13px;
   flex-shrink: 0;
 }
 .catalog-control {
   box-sizing: border-box;
   width: 100%;
-  min-height: 42px;
-  padding: 8px 10px;
-  border: 1px solid #dce3ed;
-  border-radius: 8px;
-  background: white;
+  min-height: var(--dealer-control-height);
+  padding: 8px 12px;
+  border: 1px solid var(--dealer-rule);
+  border-radius: var(--dealer-control-radius);
+  background: var(--dealer-control-fill);
+  color: var(--dealer-ink);
 }
 .catalog-control:focus {
-  outline: 2px solid #2f6aae;
-  outline-offset: 2px;
+  outline: 2px solid var(--dealer-focus);
+  outline-offset: 0;
+  background: var(--dealer-paper);
 }
 .catalog-customer-search {
   padding: 0;
   border: 0;
+  box-shadow: none;
+  background: transparent;
 }
 .catalog-link.catalog-primary {
-  color: white;
-  background: #174479;
+  color: var(--dealer-on-accent);
+  background: var(--dealer-accent);
 }
 .catalog-line,
 .catalog-search,
@@ -612,34 +613,36 @@ onLoad(async (options) => {
   min-width: 0;
 }
 .catalog-muted {
-  color: #516479;
+  color: var(--dealer-muted);
   font-size: 13px;
 }
 .catalog-message {
-  padding: 16px;
-  color: #516479;
+  padding: 20px 12px;
+  text-align: center;
+  color: var(--dealer-muted);
 }
 .catalog-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: var(--size-touch);
   margin: 0;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border: 0;
-  border-radius: 8px;
-  background: #edf5ff;
-  color: #174479;
+  border-radius: var(--dealer-control-radius);
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
   font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 .catalog-link[aria-pressed='true'] {
-  background: #174479;
-  color: white;
+  background: var(--dealer-accent);
+  color: var(--dealer-on-accent);
 }
 .catalog-link[disabled] {
-  background: var(--dealer-raised);
-  color: var(--dealer-muted);
+  background: var(--dealer-disabled-bg);
+  color: var(--dealer-disabled-ink);
   cursor: not-allowed;
 }
 .catalog-link[aria-pressed='true'][disabled] {

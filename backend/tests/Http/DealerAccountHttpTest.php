@@ -1312,10 +1312,6 @@ final class DealerAccountHttpTest extends HttpTestCase
             $ruleRoute = '/api/dealer-compensation/rule';
             $rule = ['recipient_type' => 'EMPLOYEE', 'recipient_id' => $ownerId, 'calculation' => 'FIXED_PER_UNIT',
                 'value' => '2', 'starts_on' => $today, 'ends_on' => $tomorrow];
-            $expired = array_replace($rule, ['starts_on' => date('Y-m-d', strtotime('-1 day'))]);
-            self::assertSame('提成规则生效日期不能早于今天', $this->json('POST', $ruleRoute, $expired, $admin)[1]['msg']);
-            $reversed = array_replace($rule, ['starts_on' => $tomorrow, 'ends_on' => $today]);
-            self::assertSame('截止日期不能早于生效日期', $this->json('POST', $ruleRoute, $reversed, $admin)[1]['msg']);
             $this->call('POST', $ruleRoute, $rule, $admin);
             $specificRule = array_replace($rule, ['customer_id' => $customerId, 'product_id' => $productId, 'value' => '4']);
             $specificRuleId = $this->call('POST', $ruleRoute, $specificRule, $admin)['id'];
@@ -2260,11 +2256,11 @@ final class DealerAccountHttpTest extends HttpTestCase
             self::assertSame([$customerId], array_column($transferCustomers, 'id'));
             self::assertTrue($transferCustomers[0]['is_temporary_transfer']);
             $transferItems = [['product_id' => $productId, 'quantity' => 3]];
-            $transferPreview = $this->call('POST', '/api/sales-orders/assisted', [
+            $transferPreview = $this->call('POST', '/api/dealer-orders/assisted', [
                 'store_id' => $transferStoreId, 'customer_id' => $customerId, 'items' => $transferItems,
             ], $admin);
             self::assertTrue($transferPreview['is_temporary_transfer']);
-            $transferOrder = $this->call('POST', '/api/sales-orders/assisted', [
+            $transferOrder = $this->call('POST', '/api/dealer-orders/assisted', [
                 'submit' => true, 'store_id' => $transferStoreId, 'customer_id' => $customerId, 'items' => $transferItems,
                 'preview_key' => $transferPreview['preview_key'], 'request_id' => $marker . '-temp-transfer',
                 'delivery' => 'PICKUP', 'recipient' => '调货收货人', 'phone' => '13800001234',

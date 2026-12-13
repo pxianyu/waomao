@@ -149,13 +149,19 @@
           <ElTableColumn
             v-for="column in columns[kind]"
             :key="column.key"
-            :label="column.label"
+            :label="
+              kind === 'store_settlements' && column.key === 'period_month'
+                ? '结算月份'
+                : column.label
+            "
             :prop="column.key"
+            :min-width="columnWidths[column.key] ?? 100"
+            :align="moneyColumns.has(column.key) ? 'right' : 'left'"
             show-overflow-tooltip
           >
             <template #default="{ row }">{{ cell(column.key, row) }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="kind === 'store_settlements'" label="操作" width="125">
+          <ElTableColumn v-if="kind === 'store_settlements'" label="操作" fixed="right" width="125">
             <template #default="{ row }">
               <ElButton link type="primary" @click="viewStoreSettlement(row)"
                 >查看计提明细</ElButton
@@ -165,7 +171,8 @@
           <ElTableColumn
             v-if="manager && ['profiles', 'slips'].includes(kind)"
             label="操作"
-            width="185"
+            fixed="right"
+            width="105"
           >
             <template #default="{ row }">
               <ElButton v-if="kind === 'profiles'" link @click="open('salary', row)">编辑</ElButton>
@@ -299,6 +306,15 @@
           /></ElFormItem>
         </template>
         <template v-else-if="action === 'rule'">
+          <ElAlert
+            type="info"
+            :closable="false"
+            :title="
+              form.recipient_type === 'EMPLOYEE'
+                ? '请在薪资档案和商品中开启「参与销售提成」。订单按下单时的规则在发货时计提。'
+                : '请同时开启门店佣金和对应经销商的佣金，并确认商品参与销售提成。'
+            "
+          />
           <ElFormItem label="经销商范围">
             <ElSelect v-model="form.customer_id" filterable remote :remote-method="searchCustomers">
               <ElOption label="全部经销商" :value="0" /><ElOption
@@ -333,14 +349,16 @@
             required
             ><ElInput v-model="form.value"
           /></ElFormItem>
-          <ElFormItem label="生效区间" required
-            ><ElDatePicker
+          <ElFormItem label="生效区间" required>
+            <ElDatePicker
               v-model="form.dates"
               type="daterange"
               value-format="YYYY-MM-DD"
               start-placeholder="生效日期"
               end-placeholder="截止日期"
-          /></ElFormItem>
+            />
+            <span class="text-sm">生效日期可选今天或以后，截止日期当天仍有效。</span>
+          </ElFormItem>
         </template>
         <ElFormItem v-else label="工资月份" required
           ><ElDatePicker v-model="form.month" type="month" value-format="YYYY-MM"
@@ -384,6 +402,7 @@
         <ElFormItem label="受益门店" required>
           <ElSelect
             v-model="storeSettlement.store_id"
+            placeholder="请选择受益门店"
             filterable
             remote
             :remote-method="searchSettlementStores"
@@ -403,9 +422,15 @@
               value="independent"
           /></ElSelect>
         </ElFormItem>
-        <ElFormItem label="结算月份" required
-          ><ElDatePicker v-model="storeSettlement.month" type="month" value-format="YYYY-MM"
-        /></ElFormItem>
+        <ElFormItem label="结算月份" required>
+          <ElDatePicker
+            v-model="storeSettlement.month"
+            type="month"
+            value-format="YYYY-MM"
+            placeholder="请选择已结束的月份"
+            :disabled-date="isUnfinishedMonth"
+          />
+        </ElFormItem>
         <ElFormItem label="结算凭据" required
           ><ElInput v-model.trim="storeSettlement.reference" maxlength="120"
         /></ElFormItem>
@@ -518,7 +543,12 @@
     store_settlement_id: settledEventId.value
   }))
   const settlementStores = ref<Option[]>([])
-  const storeSettlement = reactive({ store_id: 0, mode: '', month: '', reference: '' })
+  const storeSettlement = reactive({
+    store_id: undefined as number | undefined,
+    mode: '',
+    month: '',
+    reference: ''
+  })
   const adjustment = reactive({
     id: 0,
     user: 0,
@@ -589,22 +619,38 @@
     store_settlement_id: '门店结算 ID',
     status: '状态'
   }
+  const moneyColumns = new Set([
+    'basic_salary',
+    'commission_amount',
+    'total_earning',
+    'total_deduction',
+    'net_salary',
+    'amount'
+  ])
+  const columnWidths: Record<string, number> = {
+    sales_no: 210,
+    created_at: 175,
+    calculation_base: 140,
+    store_settlement_id: 125,
+    reference: 190,
+    status: 135
+  }
   const columns = Object.fromEntries(
     Object.entries({
       events: [
         'sales_no',
-        'shipment_id',
-        'customer_name',
-        'product_name',
         'recipient_type',
         'recipient_name',
-        'accounting_store_id',
         'event_type',
+        'amount',
         'calculation_base',
+        'customer_name',
+        'product_name',
+        'accounting_store_id',
+        'shipment_id',
         'rule_id',
         'reverses_id',
         'store_settlement_id',
-        'amount',
         'created_at'
       ],
       slips: [
@@ -696,6 +742,9 @@
 
   function cell(key: string, row: Row) {
     const value = row[key]
+    if (moneyColumns.has(key) && value != null) {
+      return String(value).replace(/(\.\d{2}\d*?)0+$/, '$1')
+    }
     if (key === 'sales_no') return value ?? row.order_id
     if (key === 'recipient_name')
       return (
@@ -725,7 +774,14 @@
     return value
   }
 
+  watch(kind, () => {
+    rows.value = []
+    total.value = 0
+  })
+
+  let latestRequest = 0
   async function load() {
+    const requestId = ++latestRequest
     loading.value = true
     try {
       if (kind.value === 'performance') {
@@ -740,6 +796,7 @@
           }),
           manager.value ? fetchOptions('independent', '') : []
         ])
+        if (requestId !== latestRequest) return
         performance.value = result
         performanceMonth.value = result.month
         performanceStores.value = books
@@ -755,10 +812,11 @@
           ...(kind.value === 'events' ? commissionFilters.value : {})
         }
       })
+      if (requestId !== latestRequest) return
       rows.value = result.records
       total.value = result.total
     } finally {
-      loading.value = false
+      if (requestId === latestRequest) loading.value = false
     }
   }
 
@@ -844,11 +902,19 @@
     settlementStores.value = await fetchOptions('store', keyword)
   }
 
+  function isUnfinishedMonth(date: Date) {
+    const today = new Date()
+    return date >= new Date(today.getFullYear(), today.getMonth(), 1)
+  }
+
   async function openStoreSettlement() {
     Object.assign(storeSettlement, {
-      store_id: 0,
+      store_id: undefined,
       mode: '',
-      month: month.value,
+      month:
+        month.value && !isUnfinishedMonth(new Date(month.value + '-01T00:00:00'))
+          ? month.value
+          : '',
       reference: ''
     })
     storeSettlementVisible.value = true

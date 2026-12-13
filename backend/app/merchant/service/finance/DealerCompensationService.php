@@ -404,7 +404,13 @@ final class DealerCompensationService
                 throw new BusinessException('请选择规则生效及截止日期');
             }
         }
-        if (!in_array($type, ['EMPLOYEE', 'STORE'], true) || $recipient <= 0 || $start < date('Y-m-d') || $end < $start
+        if ($start < date('Y-m-d')) {
+            throw new BusinessException('提成规则生效日期不能早于今天');
+        }
+        if ($end < $start) {
+            throw new BusinessException('截止日期不能早于生效日期');
+        }
+        if (!in_array($type, ['EMPLOYEE', 'STORE'], true) || $recipient <= 0
             || !in_array($method, ['RATE', 'FIXED_PER_UNIT', 'FIXED_PER_ORDER'], true)
             || !preg_match('/^\d{1,8}(?:\.\d{1,4})?$/D', $value) || !Money::gt($value, '0')
             || ($method === 'RATE' && Money::gt($value, '100'))) {

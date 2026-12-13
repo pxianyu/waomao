@@ -17,6 +17,32 @@ const browserInput = 'input'
   />
   <!-- #endif -->
   <!-- #ifndef H5 -->
-  <input v-model="keyword" confirm-type="search" :aria-label="label" :placeholder="placeholder" :disabled="disabled" @confirm="emit('confirm')">
+  <input v-model="keyword" class="dealer-search-input" confirm-type="search" :aria-label="label" :placeholder="placeholder" :disabled="disabled" @confirm="emit('confirm')">
   <!-- #endif -->
 </template>
+
+<style scoped>
+.dealer-search-input:not(.dealer-input) {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--dealer-control-height, 44px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  appearance: none;
+  background: transparent;
+  color: var(--dealer-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.dealer-search-input:not(.dealer-input):focus {
+  outline: none;
+}
+
+.dealer-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+</style>

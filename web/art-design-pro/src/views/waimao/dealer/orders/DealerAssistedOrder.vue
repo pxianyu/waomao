@@ -48,9 +48,22 @@
             v-for="customer in customers"
             :key="customer.id"
             :value="customer.id"
-            :label="customer.name_zh + ' · ' + customer.customer_no"
+            :label="
+              customer.name_zh +
+              ' · ' +
+              customer.customer_no +
+              (customer.is_temporary_transfer ? '（临时调货）' : '')
+            "
           />
         </ElSelect>
+        <ElTag
+          v-if="selectedCustomer?.is_temporary_transfer"
+          type="warning"
+          size="small"
+          class="mt-2"
+        >
+          非本店直属经销商，本次代客下单将标记为「临时调货」
+        </ElTag>
       </ElFormItem>
       <ElFormItem v-if="importPage && form.customer_id && !importApplied" label="采购单明细">
         <div class="w-full">
@@ -410,6 +423,13 @@
       <p v-if="preview.tax" class="mt-3 text-right"
         >{{ dealerOrderTaxLabel(preview.tax) }} ¥{{ preview.tax.amount }}</p
       >
+      <ElAlert
+        v-if="preview.is_temporary_transfer"
+        class="mt-3"
+        type="warning"
+        :closable="false"
+        title="本笔订单为跨渠道「临时调货」，将按当前门店履约库存并同步显示在经销商订单中。"
+      />
       <p class="mt-3 text-right font-semibold">订货合计 ¥{{ preview.total }}</p>
       <p v-if="preview.exchange_difference !== undefined" class="mt-2 text-right">
         原单冲减 ¥{{ preview.exchange_credit }} · 换货差额 ¥{{ preview.exchange_difference }}
@@ -513,7 +533,12 @@
     errors: Array<{ line: number; source: string; message: string }>
   }>()
   const channels = ref<Array<{ id: number; name: string }>>([])
-  const customers = ref<Array<{ id: number; name_zh: string; customer_no: string }>>([])
+  const customers = ref<
+    Array<{ id: number; name_zh: string; customer_no: string; is_temporary_transfer?: boolean }>
+  >([])
+  const selectedCustomer = computed(() =>
+    customers.value.find((item) => item.id === form.customer_id)
+  )
   const addresses = ref<Array<{ id: number; recipient: string; phone: string; address: string }>>(
     []
   )
@@ -541,6 +566,7 @@
       gift?: { name: string; quantity: number; unit: string }
     }
     total: string
+    is_temporary_transfer?: boolean
     preview_key: string
     tax: DealerOrderTax | null
     exchange_credit?: string

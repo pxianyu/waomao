@@ -233,18 +233,23 @@ onLoad(async () => {
 <template>
   <view class="dealer-screen">
     <main class="dealer-shell prospects-shell">
-      <nav class="dealer-topbar">
-        <navigator url="/pages/staff/index" open-type="reLaunch" class="dealer-button">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 员工工作台
+      <header class="dealer-nav-head">
+        <navigator url="/pages/staff/index" open-type="reLaunch" class="dealer-nav-back">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
         </navigator>
-      </nav>
-      <h1 class="dealer-title">
-        我的经销商
-      </h1>
+        <h1 class="dealer-title">
+          我的经销商
+        </h1>
+      </header>
       <p v-if="error" class="dealer-error dealer-block" role="alert">
         {{ error }}
       </p>
-      <p v-if="busy" class="dealer-micro dealer-block" role="status">
+      <view v-if="busy && !dealers.length && !rows.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在加载经销商">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
+      </view>
+      <p v-else-if="busy" class="dealer-micro dealer-block" role="status">
         正在处理…
       </p>
       <p v-if="notice" class="dealer-paper dealer-block" role="status">

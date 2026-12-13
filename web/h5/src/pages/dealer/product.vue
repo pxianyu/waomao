@@ -134,10 +134,9 @@ async function add() {
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell">
       <view class="dealer-topbar">
-        <button class="dealer-button" role="button" tabindex="0" @click="backToCatalog" @keydown.enter.space.prevent="backToCatalog">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 商品目录
+        <button class="dealer-nav-back" role="button" tabindex="0" @click="backToCatalog" @keydown.enter.space.prevent="backToCatalog">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />商品目录
         </button>
-        <text v-if="channel" class="dealer-micro">{{ channel.name }}</text>
       </view>
       <view v-if="loading" class="dealer-empty" role="status">
         正在读取商品…

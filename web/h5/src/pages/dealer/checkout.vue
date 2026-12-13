@@ -183,18 +183,13 @@ onLoad(async (options) => {
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell">
-      <header class="market-page-head">
-        <view>
-          <h1 class="dealer-title">
-            {{ orderNo ? '订货结果' : quoteId ? '报价转订货单' : reorderId ? '复购确认' : '确认订货' }}
-          </h1>
-          <view v-if="channel" class="dealer-micro checkout-channel">
-            <text class="dealer-icon i-carbon-store" aria-hidden="true" /><text>{{ channel.name }}</text>
-          </view>
-        </view>
-        <button class="dealer-button" @click="goBack">
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
         </button>
+        <h1 class="dealer-title checkout-title">
+          {{ orderNo ? '订货结果' : quoteId ? '报价转订货单' : reorderId ? '复购确认' : '确认订货' }}
+        </h1>
       </header>
       <view v-if="orderNo" class="dealer-paper dealer-block checkout-success" role="status">
         <text class="dealer-icon i-carbon-checkmark-outline" aria-hidden="true" />
@@ -488,7 +483,17 @@ onLoad(async (options) => {
 .checkout-address-summary {
   display: grid;
   gap: 4px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--dealer-rule);
+  border-radius: var(--dealer-control-radius);
+  background: var(--dealer-raised);
+  color: var(--dealer-ink);
   overflow-wrap: anywhere;
+}
+
+.checkout-title {
+  font-size: 20px;
 }
 
 .checkout-contacts {

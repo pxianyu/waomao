@@ -321,13 +321,6 @@ onShow(() => {
       </view>
 
       <section v-if="createMode" class="dealer-paper dealer-block">
-        <label class="dealer-field dealer-block">
-          <span>接单渠道</span>
-          <select v-model.number="storeId" class="dealer-control" :disabled="loading || selected.length > 0" @change="products = []; loadProducts()">
-            <option v-for="channel in orderChannels" :key="channel.id" :value="channel.id">{{ channel.name }}</option>
-          </select>
-          <small v-if="selected.length && orderChannels.length > 1" class="dealer-micro">移除已选商品后可切换渠道</small>
-        </label>
         <view class="rfq-search dealer-block">
           <h2 class="dealer-heading">
             选择商品
@@ -382,7 +375,7 @@ onShow(() => {
           <view class="dealer-summary-line">
             <strong>状态</strong><span class="dealer-pill">{{ statusLabels[current.status] }}</span>
           </view>
-          <view class="dealer-summary-line dealer-rule-row">
+          <view v-if="staff" class="dealer-summary-line dealer-rule-row">
             <span>接单渠道</span><strong>{{ channels.find(item => item.id === current?.store_id)?.name ?? '厂家直营' }}</strong>
           </view>
           <view v-if="current.customer_po_no" class="dealer-summary-line dealer-rule-row">

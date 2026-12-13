@@ -8,7 +8,7 @@ import DealerAddressField from '@/components/dealer-address-field.vue'
 
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '代客下单' } })
 
-interface Customer { id: number, name_zh: string, customer_no: string }
+interface Customer { id: number, name_zh: string, customer_no: string, is_temporary_transfer?: boolean }
 interface Employee { id: number, name: string }
 type SelectedLine = DealerProduct & { quantity: number | string, order_unit?: string }
 const quoteMode = ref(false)
@@ -478,17 +478,22 @@ onLoad(async (query) => {
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell assisted-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </button>
         <h1 class="dealer-title">
           {{ exchangeId ? '登记换出单' : quoteMode ? editId ? '编辑报价' : '新建报价' : '代客下单' }}
         </h1>
-        <button class="dealer-button" @click="goBack">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 返回
-        </button>
       </header>
       <p v-if="error" class="dealer-block dealer-error" role="alert">
         {{ error }}
       </p>
+      <view v-else-if="busy && !channels?.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在加载">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
+      </view>
       <p v-else-if="busy" class="dealer-block dealer-micro" role="status">
         正在处理…
       </p>
@@ -511,6 +516,9 @@ onLoad(async (query) => {
         </h2>
         <dl class="assisted-facts">
           <div><dt>接单渠道</dt><dd>{{ channel?.name }}</dd></div>
+          <div v-if="preview.is_temporary_transfer || customer?.is_temporary_transfer">
+            <dt>订单性质</dt><dd><span class="dealer-pill dealer-pill--transfer">临时调货</span></dd>
+          </div>
           <div><dt>经销商</dt><dd>{{ customer?.name_zh }}</dd></div>
           <div v-if="quote">
             <dt>报价单</dt><dd>{{ quote.quotation_no }}</dd>
@@ -604,6 +612,7 @@ onLoad(async (query) => {
           <div v-if="customer" class="dealer-summary-line dealer-block">
             <div class="assisted-item">
               <strong>{{ customer.name_zh }}</strong>
+              <span v-if="customer.is_temporary_transfer" class="dealer-pill dealer-pill--transfer ml-2">临时调货</span>
               <div class="dealer-micro">
                 {{ customer.customer_no }}
               </div>
@@ -620,7 +629,9 @@ onLoad(async (query) => {
               </button>
             </div>
             <button v-for="item in customers" :key="item.id" class="dealer-button assisted-choice" :disabled="busy" @click="selectCustomer(item)">
-              <span class="assisted-item">{{ item.name_zh }}</span><span class="dealer-micro">{{ item.customer_no }}</span>
+              <span class="assisted-item">{{ item.name_zh }}</span>
+              <span v-if="item.is_temporary_transfer" class="dealer-pill dealer-pill--transfer">临时调货</span>
+              <span class="dealer-micro">{{ item.customer_no }}</span>
             </button>
             <p v-if="!customers.length && !busy && !error" class="dealer-micro">
               当前渠道没有符合条件的经销商。

@@ -17,7 +17,7 @@ const channel = computed(() => {
 const section = ref<'balances' | 'stats' | 'payment'>('balances')
 const canReadBills = computed(() => channel.value?.abilities.includes('bill'))
 const canReadPayments = computed(() => channel.value?.abilities.includes('payment'))
-const accountingName = computed(() => channel.value?.mode === 'SHARED' ? '厂家账套' : channel.value?.name)
+const accountingName = computed(() => '账款明细')
 const report = ref<DealerReport>()
 const statement = ref<DealerStatement>()
 const statementKinds = { SHIPMENT: '发货记账', ALLOCATION: '付款核销', REVERSAL: '核销冲正', CREDIT: '售后冲减', REFUND: '实际退款' }
@@ -209,18 +209,16 @@ onShow(openBilling)
     <view class="dealer-shell">
       <header class="market-page-head">
         <h1 class="dealer-title">
-          账单
+          账款中心
         </h1>
-        <text v-if="channel" class="market-channel">{{ channel.name }}</text>
-        <navigator class="dealer-button" url="/pages/dealer/members">
-          我的
-        </navigator>
       </header>
-      <view v-if="!error && (!profile || (saving && !report))" class="dealer-empty" role="status">
-        正在读取账务数据…
+      <view v-if="!error && (!profile || (saving && !report))" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取账务数据">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="profile && !channel" class="dealer-empty">
-        当前渠道未开放账单或付款
+        当前账号暂未开放账单或付款
       </view>
       <view v-if="channel" class="billing-tabs" role="group" aria-label="账单功能">
         <button v-if="canReadBills" class="dealer-button" :class="{ 'dealer-button--primary': section === 'balances' }" :aria-pressed="section === 'balances'" @click="section = 'balances'">

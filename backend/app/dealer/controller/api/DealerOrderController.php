@@ -249,7 +249,8 @@ final class DealerOrderController extends BaseController
                     $sku = array_column($snapshot['items'], 'sku_no', 'id');
                 } else {
                     $order = $service->view($record);
-                    $prefix = [$order['sales_no'], $order['customer'], $order['channel'], $order['order_date'], $order['sales_status_code'], $order['source']];
+                    $source = !empty($order['is_temporary_transfer']) ? 'TEMPORARY_TRANSFER' : $order['source'];
+                    $prefix = [$order['sales_no'], $order['customer'], $order['channel'], $order['order_date'], $order['sales_status_code'], $source];
                     $items = $order['items'];
                 }
                 foreach ($items as $item) {
@@ -309,6 +310,12 @@ final class DealerOrderController extends BaseController
         if ($source !== '') {
             $query->where('dealer_order_snapshot->source', $source);
         }
+        $transfer = (string)$request->get('temporary_transfer', '');
+        if ($transfer === '1') {
+            $query->where('dealer_order_snapshot->is_temporary_transfer', true);
+        } elseif ($transfer === '0') {
+            $query->whereRaw("COALESCE(JSON_EXTRACT(dealer_order_snapshot, '$.is_temporary_transfer'), CAST('false' AS JSON)) = CAST('false' AS JSON)");
+        }
         if (($quoteId = (int)$request->get('quote_id')) > 0) {
             $query->where('quotation_id', $quoteId);
         }
@@ -357,8 +364,12 @@ final class DealerOrderController extends BaseController
         $customerId = (int)$input['customer_id'];
         $channels = (new DealerQuotationService())->merchantChannels('waimao.page.dealer_orders');
         $channel = array_column($channels, null, 'id')[$storeId] ?? null;
-        if ($channel === null || !(new SalesStoreService())->dealerCustomers($storeId)->whereKey($customerId)->exists()) {
+        $storeService = new SalesStoreService();
+        if ($channel === null || !$storeService->assistedDealerCustomers($storeId)->whereKey($customerId)->exists()) {
             throw new BusinessException('经销商未启用或未获渠道授权', 403);
+        }
+        if ($storeService->isTemporaryTransfer(CurrentUserContext::tenantId(), $storeId, $customerId)) {
+            $channel['temporary_transfer'] = true;
         }
 
         $file = $request->file('file');
@@ -383,10 +394,12 @@ final class DealerOrderController extends BaseController
             throw new BusinessException('无权处理直营订货', 403);
         }
         $store = $storeId === 0 ? null : SalesStore::requireAccessible($storeId);
-        if (!(new SalesStoreService())->dealerCustomers($storeId)->whereKey($customerId)->exists()) {
+        $storeService = new SalesStoreService();
+        if (!$storeService->assistedDealerCustomers($storeId)->whereKey($customerId)->exists()) {
             throw new BusinessException('经销商未启用或未获渠道授权', 403);
         }
         $tenantId = CurrentUserContext::tenantId();
+        $temporaryTransfer = $storeService->isTemporaryTransfer($tenantId, $storeId, $customerId);
         $service = new DealerOrderService();
         $actor = CurrentUserContext::userId();
         if ($submit) {
@@ -394,7 +407,8 @@ final class DealerOrderController extends BaseController
                 'tenant_id' => $tenantId, 'customer_id' => $customerId, 'is_main' => true,
             ], $form, $actor));
         }
-        $channel = ['id' => $storeId, 'name' => $store?->name ?? '厂家直营', 'mode' => $store?->mode ?? SalesStore::SHARED];
+        $channel = ['id' => $storeId, 'name' => $store?->name ?? '厂家直营', 'mode' => $store?->mode ?? SalesStore::SHARED]
+            + ($temporaryTransfer ? ['temporary_transfer' => true] : []);
         $quantities = $service->quantities($form->items, true, true);
         $exchangeAmounts = [];
         if ($form->exchangeReturnId !== null) {
@@ -413,7 +427,11 @@ final class DealerOrderController extends BaseController
             || ((!$credit['block_overdue'] || Money::cmp($credit['overdue_amount'], '0') === 0)
                 && Money::cmp($credit['available_amount'], $amounts['total']) >= 0);
         return $this->success($service->publicAmounts($amounts) + $exchangeAmounts
-            + ['preview_key' => $service->previewKey($tenantId, $customerId, $channel, $amounts), 'credit' => $credit]);
+            + [
+                'preview_key' => $service->previewKey($tenantId, $customerId, $channel, $amounts),
+                'credit' => $credit,
+                'is_temporary_transfer' => $temporaryTransfer,
+            ]);
     }
 
     /** 登记审核拒绝原因并按订单状态释放占用。 */
@@ -495,7 +513,7 @@ final class DealerOrderController extends BaseController
             if (!$order) {
                 throw new BusinessException('订单不存在或无权签收', 403);
             }
-            (new DealerOrderService())->channel($account, (int)$order->dealer_store_id, 'receipt');
+            (new DealerOrderService())->orderChannel($account, $order, 'receipt');
             $shipments = Db::table('dealer_shipments')->where(['tenant_id' => $account->tenant_id, 'order_id' => $order->id]);
             $shipment = (clone $shipments)->where('id', (int)$request->post('shipment_id'));
             $batch = (clone $shipment)->first(['replacement_return_id']);
@@ -547,7 +565,7 @@ final class DealerOrderController extends BaseController
                 throw new BusinessException('订单不存在或无权取消', 403);
             }
             if ($dealer) {
-                $service->channel($account, (int)$order->dealer_store_id, 'order');
+                $service->orderChannel($account, $order, 'order');
             }
             $decision = (string)$request->post('decision', '');
             if (($dealer && $decision !== '') || !in_array($decision, ['', 'approve', 'reject'], true)) {
@@ -578,7 +596,7 @@ final class DealerOrderController extends BaseController
             }
             $quantities = [];
             if ($account !== null) {
-                $service->channel($account, (int)$order->dealer_store_id, 'order');
+                $service->orderChannel($account, $order, 'order');
                 $quantities = $service->quantities($request->post('items', []));
             }
             (new DealerFulfillmentService())->revise($order, $quantities, $reason,
@@ -641,13 +659,23 @@ final class DealerOrderController extends BaseController
             $billingOrders = SalesOrder::query()->where([
                 'tenant_id' => $account->tenant_id, 'customer_id' => $account->customer_id,
             ])->whereNull('deleted_at')->where('sales_status_code', '<>', 'DEALER_SUPPLY');
-            $orders = (clone $billingOrders)->where('dealer_store_id', $storeId);
+            $orders = (clone $billingOrders)->where(static function (Builder $scope) use ($storeId): void {
+                $scope->where('dealer_store_id', $storeId);
+                if ($storeId === 0) {
+                    $scope->orWhere('dealer_order_snapshot->is_temporary_transfer', true);
+                }
+            });
             if ($channel['mode'] === SalesStore::SHARED) {
                 $shared = array_filter((new DealerAccountService())->channels($account->tenant_id, $account->customer_id),
                     static fn (array $item): bool => $item['mode'] === SalesStore::SHARED
                         && ($account->is_main || in_array('bill', $account->grants[$item['id']] ?? [], true)));
-                $billingOrders->whereIn('dealer_store_id', array_column($shared, 'id'))
-                    ->where('dealer_order_snapshot->accounting_store_id', 0);
+                $billingOrders->where(static function (Builder $scope) use ($shared, $storeId): void {
+                    $scope->whereIn('dealer_store_id', array_column($shared, 'id'))
+                        ->where('dealer_order_snapshot->accounting_store_id', 0);
+                    if ($storeId === 0) {
+                        $scope->orWhere('dealer_order_snapshot->is_temporary_transfer', true);
+                    }
+                });
             } else {
                 $billingOrders->where('dealer_store_id', $storeId)
                     ->where('dealer_order_snapshot->accounting_store_id', $storeId);
@@ -871,7 +899,8 @@ final class DealerOrderController extends BaseController
         $returns = $this->returnListQuery($orders, $account?->tenant_id ?? CurrentUserContext::tenantId(), $request);
         if ($attachmentId = (int)$request->get('attachment_id')) {
             if ($account !== null) {
-                $service->channel($account, (int)$order->dealer_store_id, 'after_sales');
+                $targetOrder = $order;
+                $service->orderChannel($account, $targetOrder, 'after_sales', (int)$targetOrder->dealer_store_id);
             }
             $attachment = $returns->where('r.id', $attachmentId)->value('r.attachment');
             if ($attachment === null) {

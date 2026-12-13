@@ -132,6 +132,16 @@
           <ElOption label="自主订货" value="SELF" />
           <ElOption label="代客下单" value="ASSISTED" />
         </ElSelect>
+        <ElSelect
+          v-model="temporaryTransfer"
+          placeholder="全部类型"
+          clearable
+          class="!w-34"
+          @change="search"
+        >
+          <ElOption label="临时调货" value="1" />
+          <ElOption label="常规订货" value="0" />
+        </ElSelect>
         <ElDatePicker
           v-model="dates"
           type="daterange"
@@ -208,6 +218,13 @@
         <ElTableColumn label="经销商 / 渠道" min-width="180">
           <template #default="{ row }">
             <span>{{ row.customer }}</span>
+            <ElTag
+              v-if="row.is_temporary_transfer"
+              type="warning"
+              size="small"
+              class="ml-1 align-middle"
+              >临时调货</ElTag
+            >
             <span class="order-cell-secondary">
               {{ row.channel }} · {{ row.source === 'SELF' ? '自主订货' : '代客下单' }}
             </span>
@@ -693,6 +710,7 @@
     channel: string
     mode: 'SHARED' | 'INDEPENDENT'
     source: string
+    is_temporary_transfer?: boolean
     delivery: string
     recipient: string
     requested_date?: string | null
@@ -796,6 +814,7 @@
   const channels = ref<Array<{ id: number; name: string }>>([])
   let loadedChannels = false
   const source = ref('')
+  const temporaryTransfer = ref('')
   const dates = ref<[string, string] | undefined>(
     queryText('from') && queryText('to') ? [queryText('from'), queryText('to')] : undefined
   )
@@ -811,6 +830,7 @@
     awaiting_shipment: queue.value === 'ship' ? '1' : undefined,
     overdue: overdue.value ? '1' : undefined,
     source: source.value,
+    temporary_transfer: temporaryTransfer.value || undefined,
     store_id: scopedStore.value,
     product_id: scopedProduct.value,
     customer_id: scopedCustomer.value,

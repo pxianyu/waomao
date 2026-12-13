@@ -52,18 +52,18 @@ const cancelReason = ref<string>()
 const revisionDraft = ref<{ reason: string, quantities: Record<number, number> }>()
 const revisionPending = computed(() => current.value?.revisions.at(-1)?.status === 'PENDING')
 const linkedOrderId = ref(0)
-const canReceive = computed(() => (useUserStore().userInfo as DealerProfile).channels?.some(
-  channel => channel.id === current.value?.dealer_store_id && channel.abilities.includes('receipt'),
-))
+function orderChannel(order?: Pick<DealerOrder, 'dealer_store_id' | 'is_temporary_transfer'>) {
+  const targetStoreId = order?.is_temporary_transfer ? 0 : order?.dealer_store_id
+  return profile.value.channels?.find(channel => channel.id === targetStoreId)
+}
+const canReceive = computed(() => orderChannel(current.value)?.abilities.includes('receipt'))
 const canPay = computed(() => current.value && current.value.payment_status !== 'PAID'
   && ['DEALER_CONFIRMED', 'DEALER_COMPLETED', 'DEALER_PARTIAL_CANCELLED'].includes(current.value.sales_status_code)
-  && (useUserStore().userInfo as DealerProfile).channels?.some(
-    channel => channel.id === current.value?.dealer_store_id && channel.abilities.includes('payment'),
-  ))
-function allowsReorder(storeId: number) {
-  return profile.value.channels?.some(channel => channel.id === storeId && channel.abilities.includes('order'))
+  && orderChannel(current.value)?.abilities.includes('payment'))
+function allowsReorder(order: Pick<DealerOrder, 'dealer_store_id' | 'is_temporary_transfer'>) {
+  return orderChannel(order)?.abilities.includes('order')
 }
-const canReorder = computed(() => current.value && allowsReorder(current.value.dealer_store_id))
+const canReorder = computed(() => current.value && allowsReorder(current.value))
 const canCancel = computed(() => canReorder.value && current.value && !revisionPending.value && (
   current.value.sales_status_code === 'DEALER_PENDING'
   || (current.value.sales_status_code === 'DEALER_CONFIRMED' && current.value.shipping_status !== 'SHIPPED'
@@ -73,9 +73,7 @@ const canRevise = computed(() => canReorder.value && !current.value?.promotion &
   && current.value.shipping_status === 'NOT_SHIPPED' && !current.value.quote_id && !current.value.exchange_return_id
   && !current.value.items.some(item => item.order_unit || item.order_lines)
   && current.value.cancel_request?.status !== 'PENDING' && !revisionPending.value)
-const canViewReturnAttachment = computed(() => profile.value.channels?.some(
-  channel => channel.id === current.value?.dealer_store_id && channel.abilities.includes('after_sales'),
-))
+const canViewReturnAttachment = computed(() => orderChannel(current.value)?.abilities.includes('after_sales'))
 const canApplyReturn = computed(() => profile.value.afterSalesEnabled && canViewReturnAttachment.value)
 
 // #ifdef H5
@@ -403,10 +401,11 @@ onShow(() => {
         <view class="dealer-paper dealer-block">
           <view class="dealer-summary-line">
             <text class="dealer-figure order-no">{{ current.sales_no }}</text>
-            <text class="dealer-micro dealer-figure">{{ current.order_date }}<template v-if="current.source === 'ASSISTED'"> · 代客下单</template></text>
+            <text class="dealer-micro dealer-figure">{{ current.order_date }}<template v-if="current.is_temporary_transfer"> · 临时调货</template><template v-else-if="current.source === 'ASSISTED'"> · 代客下单</template></text>
           </view>
           <view class="dealer-summary-line order-channel">
-            <text>{{ current.channel }}</text><text class="dealer-micro">{{ shippingStates[current.shipping_status] }}</text>
+            <text v-if="current.is_temporary_transfer" class="dealer-pill dealer-pill--transfer">临时调货</text>
+            <text class="dealer-micro">{{ shippingStates[current.shipping_status] }}</text>
           </view>
           <view v-for="line in current.items" :key="line.id" class="dealer-summary-line order-line">
             <view>
@@ -697,15 +696,15 @@ onShow(() => {
             售后记录
           </navigator>
         </header>
-        <view v-if="scopedStore !== undefined || scopedProduct" class="dealer-summary-line order-scope">
-          <text>{{ profile.channels?.find(item => item.id === scopedStore)?.name }}{{ confirmedOnly ? ' · 有效订单' : '' }}{{ scopedProduct ? ' · 指定商品' : '' }}{{ scopedUnit ? ` / ${scopedUnit}` : '' }}</text>
+        <view v-if="scopedProduct || confirmedOnly" class="dealer-summary-line order-scope">
+          <text>{{ confirmedOnly ? '有效订单' : '筛选范围' }}{{ scopedProduct ? ' · 指定商品' : '' }}{{ scopedUnit ? ` / ${scopedUnit}` : '' }}</text>
           <button class="dealer-button dealer-button--plain" :disabled="loading" @click="clearOrderScope">
             清除范围
           </button>
         </view>
         <view class="dealer-search dealer-block">
           <text class="dealer-icon i-carbon-search" aria-hidden="true" />
-          <DealerSearchInput v-model="keyword" label="按订单号、采购单号或渠道搜索" placeholder="订单号、采购单号或渠道" @confirm="load()" />
+          <DealerSearchInput v-model="keyword" label="按订单号或采购单号搜索" placeholder="订单号、采购单号" @confirm="load()" />
           <button class="dealer-button" :disabled="loading" @click="load()">
             搜索
           </button>
@@ -745,7 +744,9 @@ onShow(() => {
                   {{ row.sales_no }}
                 </view>
                 <view class="dealer-micro order-row-meta">
-                  <text>{{ row.channel }}</text><text>{{ row.order_date }}<template v-if="row.source === 'ASSISTED'"> · 代客下单</template></text>
+                  <text>{{ row.order_date }}</text>
+                  <text v-if="row.is_temporary_transfer" class="dealer-pill dealer-pill--transfer">临时调货</text>
+                  <text v-else-if="row.source === 'ASSISTED'">代客下单</text>
                 </view>
                 <view v-if="row.items.length" class="dealer-micro order-row-products">
                   {{ row.items[0].name_zh }}<template v-if="row.items.length > 1">
@@ -760,7 +761,7 @@ onShow(() => {
             <view class="order-footer">
               <strong class="order-amount dealer-figure">¥{{ formatDealerMoney(row.total) }}</strong>
               <navigator
-                v-if="allowsReorder(row.dealer_store_id)" class="dealer-button order-repeat"
+                v-if="allowsReorder(row) && !row.is_temporary_transfer" class="dealer-button order-repeat"
                 :url="`/pages/dealer/checkout?store_id=${row.dealer_store_id}&reorder_id=${row.id}`"
               >
                 <text class="dealer-icon i-carbon-renew" aria-hidden="true" /> 再订一次

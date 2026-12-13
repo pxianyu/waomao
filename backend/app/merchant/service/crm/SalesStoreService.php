@@ -37,6 +37,30 @@ final class SalesStoreService
         return $query;
     }
 
+    /** 代客订货可选经销商：直营沿用客户数据范围，门店允许对租户内任意启用经销商发起临时调货。 */
+    public function assistedDealerCustomers(int $storeId = 0): Builder
+    {
+        if ($storeId === 0) {
+            return $this->dealerCustomers(0);
+        }
+
+        return Customer::queryNotDeleted()->where('dealer_status', 'ACTIVE')->where('is_public_pool', 0);
+    }
+
+    /** 判断指定门店为该经销商代客下单是否属于跨渠道临时调货。 */
+    public function isTemporaryTransfer(int $tenantId, int $storeId, int $customerId): bool
+    {
+        if ($storeId <= 0) {
+            return false;
+        }
+
+        return !Db::table('sales_store_customers')->where([
+            'tenant_id' => $tenantId,
+            'store_id' => $storeId,
+            'customer_id' => $customerId,
+        ])->exists();
+    }
+
     /** 在同一事务保存门店和它的员工、商品授权。 */
     public function save(int $id, array $fields, array $memberIds, array $productIds): int
     {

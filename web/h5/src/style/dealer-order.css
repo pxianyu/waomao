@@ -20,20 +20,20 @@ body {
   --motion-fast: 180ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --dealer-ground: #f5f6f8;
+  --dealer-ground: #f2f3f7;
   --dealer-paper: #ffffff;
-  --dealer-raised: #f7f7fa;
-  --dealer-rule: #e2e5ea;
+  --dealer-raised: #f5f6fa;
+  --dealer-rule: #e2e5ec;
   --dealer-line: var(--dealer-muted);
-  --dealer-ink: #181818;
-  --dealer-muted: #62666e;
+  --dealer-ink: #16181d;
+  --dealer-muted: #5b606b;
   --dealer-board: #124974;
   --dealer-on-board: #ffffff;
   --dealer-board-muted: #d4e7fc;
   --dealer-brand-mark: #3574aa;
   --dealer-accent: #005bbb;
-  --dealer-accent-hover: #004d9e;
-  --dealer-accent-light: #e8f1fd;
+  --dealer-accent-hover: #004999;
+  --dealer-accent-light: #eaf2fe;
   --dealer-on-accent: #ffffff;
   --dealer-focus: var(--dealer-accent);
   --market-banner: var(--dealer-accent-light);
@@ -41,8 +41,14 @@ body {
   --market-nav-height: 64px;
   --dealer-good: #176c3a;
   --dealer-good-light: #e4f5ea;
+  --dealer-warn: #85510a;
+  --dealer-warn-light: #fff3df;
   --dealer-danger: #b42332;
-  --dealer-shadow: rgb(20 35 50 / 8%);
+  --dealer-disabled-bg: #e8eaef;
+  --dealer-disabled-border: #d5d9e2;
+  --dealer-disabled-ink: #5b606b;
+  --dealer-shadow: rgb(15 23 42 / 5%);
+  --dealer-card-shadow: 0 2px 10px rgb(15 23 42 / 4%);
   --dealer-font: Geist, system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 
   --dealer-radius: var(--radius-lg);
@@ -71,8 +77,14 @@ body {
     --dealer-on-accent: #101012;
     --dealer-good: #8bdb9f;
     --dealer-good-light: #203d2d;
+    --dealer-warn: #ffd08a;
+    --dealer-warn-light: #3b2d18;
     --dealer-danger: #ffadb5;
+    --dealer-disabled-bg: #2c2c31;
+    --dealer-disabled-border: #45454b;
+    --dealer-disabled-ink: #b5b5be;
     --dealer-shadow: rgb(0 0 0 / 28%);
+    --dealer-card-shadow: 0 2px 12px rgb(0 0 0 / 22%);
   }
 
   .dealer-screen {
@@ -171,26 +183,61 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 4px 4px 12px;
+  padding: 4px 6px 4px 14px;
   border: 1px solid var(--dealer-rule);
-  border-radius: var(--dealer-control-radius);
+  border-radius: 14px;
   background: var(--dealer-paper);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
+  transition:
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+
+.dealer-search:focus-within {
+  border-color: var(--dealer-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dealer-accent) 14%, transparent);
+}
+
+.dealer-search > .dealer-icon {
+  color: var(--dealer-muted);
 }
 
 .dealer-search .dealer-button {
+  min-height: 36px;
+  padding-inline: 14px;
   border: 0;
+  border-radius: 10px;
+  background: var(--dealer-accent-light);
   color: var(--dealer-accent);
+  font-size: 14px;
 }
 
 .dealer-search .dealer-search-input,
-.dealer-search input {
-  border: 0;
-  background: transparent;
-  color: var(--dealer-ink);
-  font-size: 16px;
+.dealer-search input,
+.dealer-search uni-input {
   flex: 1;
   min-width: 0;
   min-height: var(--dealer-control-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  appearance: none;
+  background: transparent;
+  color: var(--dealer-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.dealer-search .dealer-search-input:focus,
+.dealer-search input:focus {
+  outline: none;
+}
+
+.dealer-search .dealer-search-input::-webkit-search-cancel-button,
+.dealer-search input::-webkit-search-cancel-button {
+  appearance: none;
 }
 
 .dealer-icon {
@@ -274,15 +321,20 @@ body {
 .dealer-screen .dealer-button:disabled,
 .dealer-screen .dealer-button[disabled],
 .market-page .dealer-button[disabled] {
-  border-color: var(--dealer-rule);
-  background: var(--dealer-raised);
-  color: var(--dealer-muted);
+  border-color: var(--dealer-disabled-border);
+  background: var(--dealer-disabled-bg);
+  color: var(--dealer-disabled-ink);
+  opacity: 1;
   cursor: not-allowed;
 }
 
 .dealer-screen :focus-visible {
   outline: 2px solid var(--dealer-focus);
   outline-offset: 2px;
+}
+
+.dealer-screen [tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .dealer-screen .dealer-button:focus-visible {
@@ -317,21 +369,41 @@ body {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  margin-top: 4px;
+  margin-top: 6px;
   padding: 0 12px;
-  border: 1px solid transparent;
+  border: 1px solid var(--dealer-rule);
   border-radius: var(--dealer-control-radius);
   min-height: var(--dealer-control-height);
-  background: var(--dealer-control-fill);
+  background-color: var(--dealer-control-fill);
   color: var(--dealer-ink);
   font-size: 15px;
   font-weight: 400;
+  transition:
+    border-color var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease);
+}
+
+.dealer-screen .dealer-field > select,
+select.dealer-control,
+select.dealer-input {
+  appearance: none;
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--dealer-muted) 50%),
+    linear-gradient(135deg, var(--dealer-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) 50%,
+    calc(100% - 12px) 50%;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
 }
 
 .dealer-field > :is(input, select, textarea, uni-input, uni-textarea, .dealer-input):focus-within,
 .dealer-control:focus {
   border-color: var(--dealer-focus);
-  background: var(--dealer-paper);
+  background-color: var(--dealer-paper);
   outline: 1px solid var(--dealer-focus);
   outline-offset: 0;
 }
@@ -369,10 +441,33 @@ body {
 }
 
 .dealer-paper {
+  box-sizing: border-box;
   min-width: 0;
   padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--dealer-rule) 72%, transparent);
   border-radius: var(--dealer-radius);
   background: var(--dealer-paper);
+  box-shadow: var(--dealer-card-shadow);
+}
+
+.dealer-skeleton-card {
+  display: grid;
+  gap: 10px;
+}
+
+.dealer-skeleton-line {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--dealer-raised);
+}
+
+.dealer-skeleton-line--title {
+  width: 44%;
+  height: 18px;
+}
+
+.dealer-skeleton-line--short {
+  width: 68%;
 }
 
 .dealer-block {
@@ -386,6 +481,7 @@ body {
 
 .dealer-record {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   margin-inline: 0;
   color: var(--dealer-ink);
@@ -421,19 +517,54 @@ body {
 }
 
 .dealer-pill {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 7px;
   background: var(--dealer-raised);
   color: var(--dealer-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.35;
   white-space: nowrap;
 }
 
 .dealer-pill--success {
   color: var(--dealer-good);
   background: var(--dealer-good-light);
+}
+
+.dealer-pill--transfer {
+  color: var(--dealer-warn);
+  background: var(--dealer-warn-light);
+}
+
+.dealer-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--size-touch);
+}
+
+.dealer-nav-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--size-touch);
+  margin: 0 0 0 -8px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: var(--dealer-control-radius);
+  background: transparent;
+  color: var(--dealer-accent);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dealer-nav-back::after {
+  border: 0;
 }
 
 .dealer-error {

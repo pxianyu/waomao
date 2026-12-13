@@ -148,7 +148,7 @@ final class TenantService
         $trialEndedAt = $payload['trialEndedAt'] ?? $payload['trial_ended_at'] ?? null;
         if ($id === 0 && $packageId > 0) {
             $package ??= Package::query()->where('id', $packageId)->whereNull('deleted_at')->first();
-            if (!$package instanceof Package || (int)$package->status !== 1) {
+            if (!$package instanceof Package || (int)$package->getAttribute('status') !== 1) {
                 throw new BusinessException('套餐不存在或已停用');
             }
             if ($packageStartedAt === null || trim((string)$packageStartedAt) === '') {
@@ -160,7 +160,7 @@ final class TenantService
                     ? Carbon::now()->addDays($durationDays)->format('Y-m-d H:i:s')
                     : null;
             }
-            if ((int)($package?->is_trial ?? 0) === 1 && ($trialEndedAt === null || trim((string)$trialEndedAt) === '')) {
+            if ((int)$package->getAttribute('is_trial') === 1 && ($trialEndedAt === null || trim((string)$trialEndedAt) === '')) {
                 $trialEndedAt = $packageExpiredAt;
             }
         }

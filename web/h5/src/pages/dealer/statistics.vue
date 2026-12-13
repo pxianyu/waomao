@@ -74,15 +74,6 @@ async function initialize() {
   }
 }
 
-function selectChannel(id: number) {
-  storeId.value = id
-  if (invalidDates.value || incompleteDates.value) {
-    from.value = statistics.value?.from ?? ''
-    to.value = statistics.value?.to ?? ''
-  }
-  load()
-}
-
 function ordersUrl(result: DealerPurchaseStatistics, item?: DealerPurchaseStatistics['records'][number]) {
   const url = `/pages/dealer/orders?store_id=${storeId.value}&from=${result.from}&to=${result.to}&confirmed=1`
   return item ? `${url}&product_id=${item.product_id}&unit_code=${encodeURIComponent(item.unit_code ?? '')}` : url
@@ -98,37 +89,16 @@ onLoad((query) => {
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <navigator class="dealer-nav-back" url="/pages/dealer/members" open-type="redirect">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </navigator>
         <h1 class="dealer-title">
           采购统计
         </h1>
-        <navigator class="dealer-button" url="/pages/dealer/members" open-type="redirect">
-          我的账户
-        </navigator>
       </header>
 
       <section v-if="channels.length && storeId !== undefined" class="dealer-paper dealer-block stats-filters" aria-label="统计筛选">
-        <label class="dealer-field">
-          <text>接单渠道</text>
-          <!-- #ifdef H5 -->
-          <select :value="storeId" aria-label="订货渠道" :disabled="loading || channels.length === 1" @change="selectChannel(Number(($event.target as HTMLSelectElement).value))">
-            <option v-for="channel in channels" :key="channel.id" :value="channel.id">
-              {{ channel.name }}
-            </option>
-          </select>
-          <!-- #endif -->
-          <!-- #ifndef H5 -->
-          <picker
-            :range="channels" range-key="name" :value="channels.findIndex(channel => channel.id === storeId)"
-            :disabled="loading || channels.length === 1" @change="selectChannel(channels[Number($event.detail.value)].id)"
-          >
-            <view class="dealer-button stats-value">
-              {{ channels.find(channel => channel.id === storeId)?.name }}
-              <text v-if="channels.length > 1" class="dealer-icon i-carbon-chevron-down" aria-hidden="true" />
-            </view>
-          </picker>
-          <!-- #endif -->
-        </label>
         <label class="dealer-field">
           <text>开始日期</text>
           <!-- #ifdef H5 -->

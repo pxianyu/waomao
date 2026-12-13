@@ -128,8 +128,9 @@ final class DealerPricingService
     public function pricedProducts(int $tenantId, int|Expression $customerId, array $channel): Builder
     {
         $storeId = (int)$channel['id'];
+        $temporaryTransfer = !empty($channel['temporary_transfer']);
         $independent = $channel['mode'] === SalesStore::INDEPENDENT;
-        $levelStoreId = $independent ? $storeId : 0;
+        $levelStoreId = ($independent && !$temporaryTransfer) ? $storeId : 0;
         $query = Product::applySystemHiddenFilter(Product::query()->from('products as p'), 'p')
             ->join('customers as c', 'c.tenant_id', '=', 'p.tenant_id')
             // MySQL 的关联子查询只能在 WHERE 中解析外层客户列。
@@ -137,22 +138,32 @@ final class DealerPricingService
             ->where(['p.tenant_id' => $tenantId, 'p.status' => 1, 'c.dealer_status' => 'ACTIVE', 'c.is_public_pool' => 0])
             ->whereNull('p.deleted_at')->whereNull('c.deleted_at');
         if ($storeId > 0) {
-            $query->join('sales_store_customers as relation', static function ($join) use ($storeId): void {
-                $join->on('relation.tenant_id', '=', 'c.tenant_id')->on('relation.customer_id', '=', 'c.id')
-                    ->where('relation.store_id', $storeId);
-            })->join('sales_stores as store', static function ($join) use ($channel): void {
-                $join->on('store.tenant_id', '=', 'relation.tenant_id')->on('store.id', '=', 'relation.store_id')
-                    ->where('store.enabled', 1)->where('store.mode', $channel['mode']);
-            })->join('sales_store_products as assortment', static function ($join): void {
-                $join->on('assortment.tenant_id', '=', 'p.tenant_id')->on('assortment.store_id', '=', 'store.id')
-                    ->on('assortment.product_id', '=', 'p.id');
-            });
+            if ($temporaryTransfer) {
+                $query->join('sales_stores as store', static function ($join) use ($storeId, $channel): void {
+                    $join->on('store.tenant_id', '=', 'p.tenant_id')->where('store.id', $storeId)
+                        ->where('store.enabled', 1)->where('store.mode', $channel['mode']);
+                })->join('sales_store_products as assortment', static function ($join): void {
+                    $join->on('assortment.tenant_id', '=', 'p.tenant_id')->on('assortment.store_id', '=', 'store.id')
+                        ->on('assortment.product_id', '=', 'p.id');
+                });
+            } else {
+                $query->join('sales_store_customers as relation', static function ($join) use ($storeId): void {
+                    $join->on('relation.tenant_id', '=', 'c.tenant_id')->on('relation.customer_id', '=', 'c.id')
+                        ->where('relation.store_id', $storeId);
+                })->join('sales_stores as store', static function ($join) use ($channel): void {
+                    $join->on('store.tenant_id', '=', 'relation.tenant_id')->on('store.id', '=', 'relation.store_id')
+                        ->where('store.enabled', 1)->where('store.mode', $channel['mode']);
+                })->join('sales_store_products as assortment', static function ($join): void {
+                    $join->on('assortment.tenant_id', '=', 'p.tenant_id')->on('assortment.store_id', '=', 'store.id')
+                        ->on('assortment.product_id', '=', 'p.id');
+                });
+            }
         }
         $effective = 'coalesce(cp.price, lp.price, p.dealer_standard_price)';
         $day = date('Y-m-d');
-        $query->leftJoin('dealer_price_levels as level', static function ($join) use ($independent, $levelStoreId): void {
+        $query->leftJoin('dealer_price_levels as level', static function ($join) use ($independent, $temporaryTransfer, $levelStoreId): void {
             $join->on('level.tenant_id', '=', 'p.tenant_id')
-                ->on('level.id', '=', $independent ? 'relation.level_id' : 'c.dealer_price_level_id')
+                ->on('level.id', '=', ($independent && !$temporaryTransfer) ? 'relation.level_id' : 'c.dealer_price_level_id')
                 ->where('level.store_id', $levelStoreId)->where('level.status', 1);
         })->leftJoin('dealer_level_prices as lp', static function ($join) use ($day): void {
             $join->on('lp.tenant_id', '=', 'level.tenant_id')->on('lp.store_id', '=', 'level.store_id')

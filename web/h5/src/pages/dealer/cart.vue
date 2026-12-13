@@ -124,7 +124,7 @@ onShow(async () => {
     await load()
   }
   catch {
-    error.value = '接单渠道读取失败，请重新打开购物车。'
+    error.value = '订货车读取失败，请重新打开页面。'
   }
   finally {
     loading.value = false
@@ -139,10 +139,7 @@ onShow(async () => {
         <h1 class="dealer-title">
           订货车
         </h1>
-        <text v-if="channel" class="market-channel">{{ channel.name }}</text>
-        <navigator class="dealer-button" url="/pages/dealer/members">
-          我的
-        </navigator>
+        <text v-if="cart?.items.length" class="dealer-micro">共 {{ cart.items.length }} 项</text>
       </header>
 
       <view v-if="error" class="dealer-paper dealer-block dealer-error" role="alert">
@@ -151,11 +148,13 @@ onShow(async () => {
           重试
         </button>
       </view>
-      <view v-if="loading && !cart" class="dealer-empty" role="status">
-        正在读取购物车…
+      <view v-if="loading && !cart" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取订货车">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="!channel && !error" class="dealer-empty">
-        当前渠道未开放订货。
+        当前账号暂未开放订货。
       </view>
       <view v-else-if="cart && !cart.items.length" class="market-cart-empty dealer-paper dealer-block">
         <text class="dealer-icon i-carbon-shopping-cart" aria-hidden="true" />
@@ -204,7 +203,7 @@ onShow(async () => {
                 <text v-if="line.unit_code"> · 1 {{ line.unit_code }} = {{ line.unit_factor }} {{ line.product.unit_code }}</text>
               </view>
               <view v-else class="dealer-micro dealer-error">
-                {{ line.unit_code ? `${line.unit_code} 当前不可订购，请移除` : '当前渠道不可订购，请移除' }}
+                {{ line.unit_code ? `${line.unit_code} 当前不可订购，请移除` : '商品当前不可订购，请移除' }}
               </view>
               <view v-if="line.product && !available.includes(line)" class="dealer-micro dealer-error">
                 请调整数量 · {{ dealerMinimumOrder(line.product, line.unit_factor ?? 1) }} {{ line.unit_code ?? line.product.unit_code }}起

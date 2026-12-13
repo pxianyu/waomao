@@ -48,6 +48,14 @@ final class DealerOrderService
         return $channels[$storeId];
     }
 
+    /** 验证经销商对指定订单具备本动作权限，临时调货单按默认厂家直营渠道校验。 */
+    public function orderChannel(stdClass $account, object $order, string $ability, ?int $storeId = null): array
+    {
+        $resolvedStore = $storeId ?? (method_exists($order, 'getAttribute') ? (int)$order->getAttribute('dealer_store_id') : 0);
+        $snapshot = method_exists($order, 'getAttribute') ? $order->getAttribute('dealer_order_snapshot') : null;
+        return $this->channel($account, is_array($snapshot) && !empty($snapshot['is_temporary_transfer']) ? 0 : $resolvedStore, $ability);
+    }
+
     /** 履约按商品汇总，订货和购物车按商品与计价单位汇总。 */
     public function quantities(mixed $lines, bool $combine = false, bool $byUnit = false): array
     {
@@ -363,19 +371,24 @@ final class DealerOrderService
                 $account->is_main = $liveAccount->is_main;
                 $account->grants = json_decode($liveAccount->grants, true, flags: JSON_THROW_ON_ERROR);
             }
+            $store = null;
             if ($storeId > 0) {
-                $store = Db::table('sales_stores')->where(['tenant_id' => $tenantId, 'id' => $storeId])->lockForUpdate()->first(['id']);
-                if (!$store) {
-                    throw new BusinessException('门店不存在', 403);
+                $store = Db::table('sales_stores')->where(['tenant_id' => $tenantId, 'id' => $storeId])->lockForUpdate()->first(['id', 'name', 'mode', 'enabled']);
+                if (!$store || !$store->enabled) {
+                    throw new BusinessException('门店不存在或已停用', 403);
                 }
                 if ($employeeId !== null) {
                     SalesStore::requireAccessible($storeId);
                 }
             }
-            if ($employeeId !== null && !(new SalesStoreService())->dealerCustomers($storeId)->whereKey($customerId)->exists()) {
+            $storeService = new SalesStoreService();
+            if ($employeeId !== null && !$storeService->assistedDealerCustomers($storeId)->whereKey($customerId)->exists()) {
                 throw new BusinessException('经销商未启用或未获渠道授权', 403);
             }
-            $channel = $this->channel($account, $storeId, 'order');
+            $temporaryTransfer = $employeeId !== null && $storeService->isTemporaryTransfer($tenantId, $storeId, $customerId);
+            $channel = $temporaryTransfer
+                ? ['id' => $storeId, 'name' => (string)$store->name, 'mode' => (string)$store->mode, 'temporary_transfer' => true]
+                : $this->channel($account, $storeId, 'order');
             $orders = SalesOrder::query()->where('tenant_id', $tenantId)->whereNotNull('dealer_store_id');
             $existing = (clone $orders)->where('dealer_request_key', $requestKey)->first();
             if ($existing) {
@@ -419,6 +432,7 @@ final class DealerOrderService
                 'customer_developer_id' => $customer->created_by, 'channel' => $channel['name'],
                 'mode' => $channel['mode'], 'accounting_store_id' => $accountingStoreId,
                 'source' => $employeeId === null ? 'SELF' : 'ASSISTED',
+                'is_temporary_transfer' => $temporaryTransfer,
                 'dealer_user_id' => $employeeId === null ? $account->id : null, 'employee_id' => $employeeId,
                 'delivery' => $delivery, 'recipient' => $recipient, 'phone' => $phone, 'address' => $address,
                 'requested_date' => $requestedDate ?: null,
@@ -444,7 +458,7 @@ final class DealerOrderService
                 'sales_no' => 'DO' . strtoupper(bin2hex(random_bytes(8))), 'order_date' => date('Y-m-d'),
                 'currency_code' => 'CNY', 'sales_status_code' => 'DEALER_PENDING', 'total_amount' => $amounts['subtotal'],
                 'final_amount' => $amounts['total'], 'discount_amount' => $amounts['discount'],
-                'other_fee_amount' => $amounts['fees'], 'owner_user_id' => $storeId === 0 ? $customer->owner_user_id : null,
+                'other_fee_amount' => $amounts['fees'], 'owner_user_id' => ($storeId === 0 || $temporaryTransfer) ? $customer->owner_user_id : null,
                 'remark' => $remark, 'dealer_store_id' => $storeId, 'dealer_order_snapshot' => $snapshot, 'dealer_request_key' => $requestKey,
             ]);
             $rows = [];
@@ -529,7 +543,13 @@ final class DealerOrderService
                 $granted[] = $channel['id'];
             }
         }
-        return $orders->whereIn('dealer_store_id', $granted);
+        $canSeeTransfers = in_array(0, $granted, true);
+        return $orders->where(static function (Builder $scope) use ($granted, $canSeeTransfers): void {
+            $scope->whereIn('dealer_store_id', $granted);
+            if ($canSeeTransfers) {
+                $scope->orWhere('dealer_order_snapshot->is_temporary_transfer', true);
+            }
+        });
     }
 
     /** 按订货日统计有效商品，按发货日统计正常发货批次。 */
@@ -647,7 +667,7 @@ final class DealerOrderService
             ];
         }
         return $order->only(['id', 'dealer_store_id', 'sales_no', 'order_date', 'sales_status_code', 'shipping_status', 'receipt_status', 'payment_status', 'remark'])
-            + ['revisions' => $revisions]
+            + ['revisions' => $revisions, 'is_temporary_transfer' => (bool)($snapshot['is_temporary_transfer'] ?? false)]
             + array_intersect_key($snapshot, array_flip(['customer', 'channel', 'mode', 'source', 'delivery', 'recipient', 'phone',
                 'address', 'settlement', 'requested_date', 'customer_po_no', 'cancel_request', 'exchange_return_id', 'exchange_original_no',
                 'exchange_credit', 'exchange_difference']))
@@ -690,9 +710,11 @@ final class DealerOrderService
             ->when($employeeId > 0, static function (Builder $query) use ($employeeId): void {
                 $query->where(static function (Builder $assigned) use ($employeeId): void {
                     $assigned->where(static function (Builder $direct) use ($employeeId): void {
-                        $direct->where(['dealer_store_id' => 0, 'sales_orders.owner_user_id' => $employeeId])->whereRaw(
-                            "NOT COALESCE(JSON_CONTAINS(dealer_order_snapshot, JSON_OBJECT('type', 'EMPLOYEE'), '$.commission.participants'), 0)"
-                        );
+                        $direct->where('sales_orders.owner_user_id', $employeeId)
+                            ->where(static fn (Builder $scope) => $scope->where('dealer_store_id', 0)->orWhere('dealer_order_snapshot->is_temporary_transfer', true))
+                            ->whereRaw(
+                                "NOT COALESCE(JSON_CONTAINS(dealer_order_snapshot, JSON_OBJECT('type', 'EMPLOYEE'), '$.commission.participants'), 0)"
+                            );
                     })->orWhereRaw(
                         "JSON_CONTAINS(dealer_order_snapshot, JSON_OBJECT('type', 'EMPLOYEE', 'id', CAST(? AS UNSIGNED)), '$.commission.participants')",
                         [$employeeId]

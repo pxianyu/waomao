@@ -30,6 +30,7 @@ final class DealerAccountHttpTest extends HttpTestCase
         $tenantId = 1;
         $customerId = 0;
         $storeId = 0;
+        $transferStoreId = 0;
         $productId = 0;
         $splitProductIds = [];
         $categoryIds = [];
@@ -2245,6 +2246,35 @@ final class DealerAccountHttpTest extends HttpTestCase
             self::assertSame(409, $this->json('POST', '/api/dealer/orders/submit', array_replace($conversion, [
                 'request_id' => $marker . '-mixed-quote-duplicate',
             ]), $mainToken)[1]['code']);
+
+            // 跨门店临时调货：未关联该门店的经销商可由该门店代客下单，保留归属业务员并在经销商订单列表合并可见。
+            $transferStoreId = $this->call('POST', '/api/stores/save', [
+                'name' => $marker . '调货店', 'mode' => 'SHARED', 'enabled' => 1, 'manager_id' => 1,
+                'product_ids' => [$productId], 'customer_pricing_enabled' => 0,
+            ], $admin)['id'];
+            $transferCustomers = $this->call('GET', '/api/dealer-orders/options?store_id=' . $transferStoreId . '&keyword=' . $customerNo, null, $admin)['customers'];
+            self::assertSame([$customerId], array_column($transferCustomers, 'id'));
+            self::assertTrue($transferCustomers[0]['is_temporary_transfer']);
+            $transferItems = [['product_id' => $productId, 'quantity' => 3]];
+            $transferPreview = $this->call('POST', '/api/dealer-orders/assisted', [
+                'store_id' => $transferStoreId, 'customer_id' => $customerId, 'items' => $transferItems,
+            ], $admin);
+            self::assertTrue($transferPreview['is_temporary_transfer']);
+            $transferOrder = $this->call('POST', '/api/dealer-orders/assisted', [
+                'submit' => true, 'store_id' => $transferStoreId, 'customer_id' => $customerId, 'items' => $transferItems,
+                'preview_key' => $transferPreview['preview_key'], 'request_id' => $marker . '-temp-transfer',
+                'delivery' => 'PICKUP', 'recipient' => '调货收货人', 'phone' => '13800001234',
+            ], $admin);
+            $transferRow = Db::table('sales_orders')->where('id', $transferOrder['id'])->first(['dealer_store_id', 'owner_user_id']);
+            self::assertSame($transferStoreId, (int)$transferRow->dealer_store_id);
+            self::assertSame((int)Db::table('customers')->where('id', $customerId)->value('owner_user_id'), (int)$transferRow->owner_user_id);
+            $filteredTransfers = $this->call('GET', '/api/dealer-orders?temporary_transfer=1&id=' . $transferOrder['id'], null, $admin)['records'];
+            self::assertCount(1, $filteredTransfers);
+            self::assertTrue($filteredTransfers[0]['is_temporary_transfer']);
+            self::assertSame([], $this->call('GET', '/api/dealer-orders?temporary_transfer=0&id=' . $transferOrder['id'], null, $admin)['records']);
+            $dealerMergedOrders = $this->call('GET', '/api/dealer/orders?id=' . $transferOrder['id'], null, $mainToken)['records'];
+            self::assertCount(1, $dealerMergedOrders);
+            self::assertTrue($dealerMergedOrders[0]['is_temporary_transfer']);
         } finally {
             $audit->delete();
             $standardFormat = Db::table('system_settings')->where($standardFormatKey);
@@ -2333,6 +2363,12 @@ final class DealerAccountHttpTest extends HttpTestCase
                     Db::table($table)->where($scope)->delete();
                 }
                 Db::table('customers')->where(['tenant_id' => $tenantId, 'id' => $customerId])->delete();
+            }
+            if ($transferStoreId > 0) {
+                foreach (['sales_store_users', 'sales_store_products', 'dealer_store_stock_ledgers'] as $table) {
+                    Db::table($table)->where(['tenant_id' => $tenantId, 'store_id' => $transferStoreId])->delete();
+                }
+                Db::table('sales_stores')->where(['tenant_id' => $tenantId, 'id' => $transferStoreId])->delete();
             }
             if ($storeId > 0) {
                 foreach (['sales_store_users', 'sales_store_products', 'dealer_store_stock_ledgers'] as $table) {

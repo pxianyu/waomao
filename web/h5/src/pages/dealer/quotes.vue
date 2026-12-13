@@ -244,13 +244,13 @@ onShow(() => {
 <template>
   <view class="dealer-screen">
     <main class="dealer-shell quote-shell">
-      <header class="market-page-head quote-ui">
+      <header class="dealer-nav-head quote-ui">
+        <button v-if="!publicView" class="dealer-nav-back" :disabled="loading" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ current ? '报价列表' : '返回' }}
+        </button>
         <h1 class="dealer-title">
           {{ current || publicView ? '报价单' : staff ? '报价管理' : '我的报价' }}
         </h1>
-        <button v-if="!publicView" class="dealer-button" :disabled="loading" @click="goBack">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ current ? '报价列表' : '返回' }}
-        </button>
       </header>
 
       <view v-if="error" class="dealer-paper dealer-block dealer-error quote-ui" role="alert">
@@ -271,7 +271,7 @@ onShow(() => {
                 {{ current.format.title }}
               </h2>
               <view class="dealer-micro">
-                {{ current.format.company }} · {{ current.channel }}
+                {{ staff && current.channel ? `${current.format.company} · ${current.channel}` : current.format.company }}
               </view>
               <view v-if="current.format.company !== current.manufacturer" class="dealer-micro">
                 {{ current.manufacturer }}
@@ -429,8 +429,8 @@ onShow(() => {
           <button v-for="quote in quotes" :key="quote.id" class="dealer-account-row quote-record" :disabled="loading" @click="openQuote(quote.id)">
             <view>
               <strong class="dealer-figure">{{ quote.quotation_no }}</strong>
-              <view class="dealer-micro">
-                {{ staff ? quote.customer : quote.channel }}
+              <view v-if="staff" class="dealer-micro">
+                {{ quote.customer }}
               </view>
               <view class="dealer-micro">
                 有效期至 {{ quote.valid_until }}

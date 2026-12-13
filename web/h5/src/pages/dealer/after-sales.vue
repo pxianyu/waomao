@@ -59,13 +59,13 @@ onShow(async () => {
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
-      <header v-if="detail" class="market-page-head">
+      <header v-if="detail" class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="detail = undefined; load()">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />售后记录
+        </button>
         <h1 class="dealer-title">
           售后详情
         </h1>
-        <button class="dealer-button" @click="detail = undefined; load()">
-          返回售后记录
-        </button>
       </header>
       <header v-else class="market-page-head">
         <h1 class="dealer-title">
@@ -105,11 +105,10 @@ onShow(async () => {
         </view>
       </article>
       <section v-else class="dealer-paper dealer-block" aria-label="筛选售后记录">
-        <view class="after-search">
-          <label class="dealer-field">
-            <DealerSearchInput v-model="keyword" placeholder="搜索售后单、订单或商品" label="搜索售后单" :disabled="loading" @confirm="search" />
-          </label>
-          <button class="dealer-button dealer-button--primary" :disabled="loading" @click="search">
+        <view class="dealer-search" role="search">
+          <text class="dealer-icon i-carbon-search" aria-hidden="true" />
+          <DealerSearchInput v-model="keyword" placeholder="搜索售后单、订单或商品" label="搜索售后单" :disabled="loading" @confirm="search" />
+          <button class="dealer-button" :disabled="loading" @click="search">
             查询
           </button>
         </view>

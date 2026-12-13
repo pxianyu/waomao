@@ -85,13 +85,13 @@ onShow(open)
 <template>
   <view class="dealer-screen">
     <view class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <navigator class="dealer-nav-back" url="/pages/staff/index" open-type="redirect">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
+        </navigator>
         <h1 class="dealer-title">
           工作任务
         </h1>
-        <navigator class="dealer-button" url="/pages/staff/index" open-type="redirect">
-          返回工作台
-        </navigator>
       </header>
       <view v-if="error" class="dealer-error dealer-block" role="alert">
         {{ error }}

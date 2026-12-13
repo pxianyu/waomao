@@ -233,16 +233,16 @@ onShow(() => load())
 <template>
   <view class="dealer-screen">
     <view class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <navigator class="dealer-nav-back" open-type="redirect" :url="`/pages/staff/index?order=${encodeURIComponent(order)}`">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ orderId === undefined ? '工作台' : '订单' }}
+        </navigator>
         <view>
           <h1 class="dealer-title">
             售后处理
           </h1>
           <text v-if="allowed && !error" class="dealer-micro">{{ order }}</text>
         </view>
-        <navigator class="dealer-button" open-type="redirect" :url="`/pages/staff/index?order=${encodeURIComponent(order)}`">
-          {{ orderId === undefined ? '返回工作台' : '返回订单' }}
-        </navigator>
       </header>
       <view v-if="loading" class="dealer-micro dealer-block" role="status">
         正在读取售后记录…

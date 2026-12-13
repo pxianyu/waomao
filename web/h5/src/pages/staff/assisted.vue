@@ -468,8 +468,9 @@ onLoad(async (query) => {
   else if (customer.value && quoteMode.value) {
     await load('products')
   }
-  else if (!quoteId.value && channels.value?.length === 1) {
-    storeId.value = channels.value[0].id
+  else if (!quoteId.value && channels.value?.length) {
+    const preferred = channels.value.find(item => item.id === 0) ?? channels.value[0]
+    storeId.value = preferred.id
     await chooseChannel()
   }
 })

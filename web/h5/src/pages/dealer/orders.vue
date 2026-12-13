@@ -56,6 +56,9 @@ function orderChannel(order?: Pick<DealerOrder, 'dealer_store_id' | 'is_temporar
   const targetStoreId = order?.is_temporary_transfer ? 0 : order?.dealer_store_id
   return profile.value.channels?.find(channel => channel.id === targetStoreId)
 }
+function orderTargetStoreId(order: Pick<DealerOrder, 'dealer_store_id' | 'is_temporary_transfer'>) {
+  return order.is_temporary_transfer ? 0 : order.dealer_store_id
+}
 const canReceive = computed(() => orderChannel(current.value)?.abilities.includes('receipt'))
 const canPay = computed(() => current.value && current.value.payment_status !== 'PAID'
   && ['DEALER_CONFIRMED', 'DEALER_COMPLETED', 'DEALER_PARTIAL_CANCELLED'].includes(current.value.sales_status_code)
@@ -367,7 +370,7 @@ onShow(() => {
             <view v-if="current.customer_po_no">
               客户采购单号 {{ current.customer_po_no }}
             </view>
-            <view>{{ current.channel }}  {{ states[current.sales_status_code] }}</view>
+            <view>{{ current.is_temporary_transfer ? '临时调货  ' : '' }}{{ states[current.sales_status_code] }}</view>
             <view>{{ current.delivery === 'PICKUP' ? '自提' : '配送' }}  {{ current.recipient }}  {{ current.phone }}</view>
             <view v-if="current.address">
               {{ current.address }}
@@ -548,13 +551,13 @@ onShow(() => {
           <view class="order-actions">
             <navigator
               v-if="canReorder" class="dealer-button dealer-button--primary"
-              :url="`/pages/dealer/checkout?store_id=${current.dealer_store_id}&reorder_id=${current.id}`"
+              :url="`/pages/dealer/checkout?store_id=${orderTargetStoreId(current)}&reorder_id=${current.id}`"
             >
               再订一次
             </navigator>
             <navigator
               v-if="canPay" class="dealer-button"
-              :url="`/pages/dealer/billing?store_id=${current.dealer_store_id}&section=payment`"
+              :url="`/pages/dealer/billing?store_id=${orderTargetStoreId(current)}&section=payment`"
             >
               查看收款账户
             </navigator>
@@ -761,8 +764,8 @@ onShow(() => {
             <view class="order-footer">
               <strong class="order-amount dealer-figure">¥{{ formatDealerMoney(row.total) }}</strong>
               <navigator
-                v-if="allowsReorder(row) && !row.is_temporary_transfer" class="dealer-button order-repeat"
-                :url="`/pages/dealer/checkout?store_id=${row.dealer_store_id}&reorder_id=${row.id}`"
+                v-if="allowsReorder(row)" class="dealer-button order-repeat"
+                :url="`/pages/dealer/checkout?store_id=${orderTargetStoreId(row)}&reorder_id=${row.id}`"
               >
                 <text class="dealer-icon i-carbon-renew" aria-hidden="true" /> 再订一次
               </navigator>

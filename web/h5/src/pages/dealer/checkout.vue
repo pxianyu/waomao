@@ -135,13 +135,13 @@ async function submit() {
 }
 
 onLoad(async (options) => {
-  storeId.value = Number(options?.store_id)
+  storeId.value = Number(options?.store_id ?? 0)
   quoteId.value = Number(options?.quote_id ?? 0)
   reorderId.value = Number(options?.reorder_id ?? 0)
   try {
     if (reorderId.value) {
       const [order] = (await fetchDealerOrders(1, { id: reorderId.value })).records
-      if (!order || order.dealer_store_id !== storeId.value) {
+      if (!order || (order.dealer_store_id !== storeId.value && !(storeId.value === 0 && order.is_temporary_transfer))) {
         error.value = '原订单不存在或没有复购权限。'
         return
       }

@@ -301,6 +301,9 @@ onLoad(async (options) => {
       <navigator v-else-if="staff" url="/pages/staff/index" class="catalog-link">
         返回工作台
       </navigator>
+      <navigator v-else url="/pages/dealer/members" open-type="redirect" class="catalog-link">
+        <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 返回
+      </navigator>
       <h1>{{ detail?.name || (creating ? (choosing ? '选择商品' : '创建目录') : '商品目录') }}</h1>
     </view>
     <view v-if="error" class="catalog-message" role="alert">
@@ -452,7 +455,7 @@ onLoad(async (options) => {
         <view class="catalog-line">
           <strong>{{ row.name }}</strong><text :class="row.status === 'ACCESS_CHANGED' ? 'catalog-warning' : 'catalog-muted'">{{ statusLabels[row.status] }}</text>
         </view>
-        <text v-if="row.channel" class="catalog-muted">{{ row.channel }}</text>
+        <text v-if="staff && row.channel" class="catalog-muted">{{ row.channel }}</text>
         <text v-if="row.status === 'ACCESS_CHANGED'" class="catalog-muted">
           {{ staff ? '请在商户后台重新选择当前可售的商品。' : '该目录的商品授权已变更，请联系供货方更新。' }}
         </text>

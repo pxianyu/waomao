@@ -2275,6 +2275,9 @@ final class DealerAccountHttpTest extends HttpTestCase
             $dealerMergedOrders = $this->call('GET', '/api/dealer/orders?id=' . $transferOrder['id'], null, $mainToken)['records'];
             self::assertCount(1, $dealerMergedOrders);
             self::assertTrue($dealerMergedOrders[0]['is_temporary_transfer']);
+            $dealerDirectScoped = $this->call('GET', '/api/dealer/orders?store_id=0&id=' . $transferOrder['id'], null, $mainToken)['records'];
+            self::assertCount(1, $dealerDirectScoped);
+            self::assertTrue($dealerDirectScoped[0]['is_temporary_transfer']);
         } finally {
             $audit->delete();
             $standardFormat = Db::table('system_settings')->where($standardFormatKey);

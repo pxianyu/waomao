@@ -2,10 +2,12 @@
 import type { DealerAddress } from '@/api/dealer'
 import { deleteDealerAddress, fetchDealerAddresses, saveDealerAddress } from '@/api/dealer'
 import DealerAddressField from '@/components/dealer-address-field.vue'
+import { useUserStore } from '@/store/user'
 
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '收货地址' } })
 
-const storeId = ref(-1)
+const user = useUserStore()
+const storeId = ref(0)
 const addresses = ref<DealerAddress[]>([])
 const editing = ref(false)
 const saving = ref(false)
@@ -51,8 +53,16 @@ async function remove(address: DealerAddress) {
   }
 }
 
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/dealer/members' })
+}
+
 onLoad(async (options) => {
-  storeId.value = Number(options?.store_id)
+  const parsed = options?.store_id !== undefined ? Number(options.store_id) : Number.NaN
+  storeId.value = Number.isFinite(parsed) ? parsed : (user.dealerChannel?.id ?? 0)
   try {
     await load()
   }
@@ -65,13 +75,13 @@ onLoad(async (options) => {
 <template>
   <view class="dealer-screen">
     <view class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </button>
         <h1 class="dealer-title">
           收货地址
         </h1>
-        <navigator class="dealer-button" open-type="navigateBack">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
-        </navigator>
       </header>
       <view v-if="error" class="dealer-block dealer-error" role="alert">
         {{ error }}

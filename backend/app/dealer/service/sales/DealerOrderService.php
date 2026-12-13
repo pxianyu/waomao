@@ -535,7 +535,12 @@ final class DealerOrderService
             ->whereNull('deleted_at')->where('sales_status_code', '<>', 'DEALER_SUPPLY');
         if ($storeId !== null) {
             $this->channel($account, $storeId, 'orders');
-            return $orders->where('dealer_store_id', $storeId);
+            return $orders->where(static function (Builder $scope) use ($storeId): void {
+                $scope->where('dealer_store_id', $storeId);
+                if ($storeId === 0) {
+                    $scope->orWhere('dealer_order_snapshot->is_temporary_transfer', true);
+                }
+            });
         }
         $granted = [];
         foreach ((new DealerAccountService())->channels($account->tenant_id, $account->customer_id) as $channel) {

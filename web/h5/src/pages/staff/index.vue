@@ -637,19 +637,37 @@ onShow(open)
             <text v-if="orders" class="dealer-micro">点击指标查单</text>
           </view>
           <view class="staff-overview-actions">
-            <button v-if="orders && pendingCount !== undefined" class="staff-metric" :class="{ 'staff-metric--alert': pendingCount > 0 }" @click="panel = 'orders'; scope = { status: 'DEALER_PENDING', store_id: channels[channelIndex].id }; keyword = ''; searchOrders()">
+            <button v-if="orders && pendingCount !== undefined" class="staff-metric staff-metric--primary" :class="{ 'staff-metric--alert': pendingCount > 0 }" @click="panel = 'orders'; scope = { status: 'DEALER_PENDING', store_id: channels[channelIndex].id }; keyword = ''; searchOrders()">
               <view class="staff-queue-title">
                 待审核 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
               </view>
               <strong class="dealer-figure">{{ pendingCount }} 笔</strong>
             </button>
-            <view class="staff-metric">
+            <button v-if="orders" class="staff-metric" @click="panel = 'orders'; scope = { store_id: channels[channelIndex].id, from: report.from, to: report.to }; keyword = ''; searchOrders()">
+              <view class="staff-queue-title">
+                期间已确认 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">{{ report.channels.reduce((sum, item) => sum + Number(item.confirmed_orders), 0) }} 笔</strong>
+            </button>
+            <view v-else class="staff-metric">
               <text>期间已确认</text><strong class="dealer-figure">{{ report.channels.reduce((sum, item) => sum + Number(item.confirmed_orders), 0) }} 笔</strong>
             </view>
-            <view class="staff-metric">
+            <button v-if="orders" class="staff-metric" @click="panel = 'orders'; scope = { store_id: channels[channelIndex].id, from: report.from, to: report.to }; keyword = ''; searchOrders()">
+              <view class="staff-queue-title">
+                期间订货额 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">¥{{ totalConfirmedAmount }}</strong>
+            </button>
+            <view v-else class="staff-metric">
               <text>期间订货额</text><strong class="dealer-figure">¥{{ totalConfirmedAmount }}</strong>
             </view>
-            <view class="staff-metric">
+            <navigator v-if="canSettle" class="staff-metric" url="/pages/staff/finance">
+              <view class="staff-queue-title">
+                未结应收 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">¥{{ totalOutstandingAmount }}</strong>
+            </navigator>
+            <view v-else class="staff-metric">
               <text>未结应收</text><strong class="dealer-figure">¥{{ totalOutstandingAmount }}</strong>
             </view>
           </view>
@@ -792,6 +810,7 @@ onShow(open)
         </view>
         <template v-if="panel === 'personalCommission' && !loading && !error">
           <view class="dealer-search dealer-block" role="search">
+            <text class="dealer-icon i-carbon-search" aria-hidden="true" />
             <input v-model="commissionKeyword" aria-label="搜索提成" placeholder="订单、客户、商品或批次" confirm-type="search" @confirm="searchPersonalCommission">
             <button class="dealer-button" @click="searchPersonalCommission">
               查询
@@ -1139,13 +1158,23 @@ onShow(open)
   text-align: left;
 }
 
-.staff-overview button.staff-metric {
-  color: var(--dealer-accent);
-  background: var(--dealer-accent-light);
+.staff-overview button.staff-metric,
+.staff-overview .staff-metric {
   cursor: pointer;
 }
 
-.staff-overview button.staff-metric.staff-metric--alert {
+.staff-metric :deep(.navigator-wrap) {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.staff-overview .staff-metric--primary {
+  color: var(--dealer-accent);
+  background: var(--dealer-accent-light);
+}
+
+.staff-overview .staff-metric--alert {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dealer-accent) 30%, transparent);
 }
 
@@ -1159,7 +1188,7 @@ onShow(open)
   line-height: 1.2;
 }
 
-.staff-overview button.staff-metric strong {
+.staff-overview .staff-metric--primary strong {
   color: var(--dealer-accent);
 }
 

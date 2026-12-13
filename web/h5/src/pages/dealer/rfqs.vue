@@ -300,18 +300,20 @@ onShow(() => {
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
       <header class="market-page-head">
-        <h1 class="dealer-title">
-          {{ createMode ? '提交询价' : current ? `询价 #${current.id}` : staff ? '询价中心' : '我的询价' }}
-        </h1>
-        <button v-if="current || createMode" class="dealer-button" :disabled="loading" @click="current = undefined; createMode = false; load()">
-          返回列表
-        </button>
-        <button v-else-if="!staff && orderChannels.length" class="dealer-button dealer-button--primary" :disabled="loading" @click="startCreate">
+        <view class="dealer-nav-head">
+          <button v-if="current || createMode" class="dealer-nav-back" :disabled="loading" @click="current = undefined; createMode = false; load()">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />列表
+          </button>
+          <navigator v-else-if="staff" class="dealer-nav-back" url="/pages/staff/index" open-type="redirect">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
+          </navigator>
+          <h1 class="dealer-title">
+            {{ createMode ? '提交询价' : current ? `询价 #${current.id}` : staff ? '询价中心' : '我的询价' }}
+          </h1>
+        </view>
+        <button v-if="!current && !createMode && !staff && orderChannels.length" class="dealer-button dealer-button--primary" :disabled="loading" @click="startCreate">
           新增询价
         </button>
-        <navigator v-else-if="staff" class="dealer-button" url="/pages/staff/index" open-type="redirect">
-          返回工作台
-        </navigator>
       </header>
       <view v-if="error" class="dealer-paper dealer-error dealer-block" role="alert">
         {{ error }}

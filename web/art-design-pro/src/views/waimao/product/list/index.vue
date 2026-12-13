@@ -99,6 +99,27 @@
         </WaimaoTableToolbar>
       </div>
 
+      <ElAlert
+        v-if="meta && hasAuth('create') && missingSetup.length"
+        type="warning"
+        :closable="false"
+        show-icon
+      >
+        <template #title>
+          新增商品前，请先添加{{ missingSetup.map((item) => item.label).join('和') }}。
+          <template v-for="item in missingSetup" :key="item.name">
+            <ElButton
+              v-if="router.hasRoute(item.name)"
+              link
+              type="primary"
+              @click="router.push({ name: item.name })"
+            >
+              管理{{ item.label }}
+            </ElButton>
+          </template>
+          <ElButton link :loading="metaLoading" @click="loadMeta(false)">刷新选项</ElButton>
+        </template>
+      </ElAlert>
       <div v-if="meta" class="grid grid-cols-2 gap-3 md:grid-cols-4">
         <ElCard shadow="never">
           <div>商品 SPU</div>
@@ -1456,6 +1477,12 @@
     return typeMeta.value?.formFields.find((field) => field.key === 'parent_id')?.options || []
   })
   const unitOptions = computed<ProductOption[]>(() => fieldOptions('unit_code'))
+  const missingSetup = computed(() =>
+    [
+      { name: 'DmsProductCategories', label: '商品分类', options: categoryOptions.value },
+      { name: 'DmsUnits', label: '计量单位', options: unitOptions.value }
+    ].filter((item) => !item.options.length)
+  )
   const packageUnitOptions = computed<ProductOption[]>(() => fieldOptions('package_unit'))
   const bulkContentFieldOptions = [
     { value: 'sku_no', label: '产品货号' },
@@ -1779,6 +1806,8 @@
       await openForm()
     }
   }
+
+  const refreshProducts = () => Promise.all([loadMeta(false), loadRows()])
 
   const reload = () => {
     page.page = 1
@@ -2228,7 +2257,7 @@
       }
       ElMessage.success('产品已保存')
       dialogVisible.value = false
-      loadRows()
+      await refreshProducts()
     } finally {
       saving.value = false
     }
@@ -2250,7 +2279,7 @@
     try {
       const { updated } = await updateProductSaleStatus(ids, status)
       ElMessage.success(`已更新 ${updated} 个商品`)
-      await loadRows()
+      await refreshProducts()
     } finally {
       saleStatusSaving.value = false
     }
@@ -2340,7 +2369,7 @@
     }
     await fetchDeleteProduct(String(id))
     ElMessage.success('产品已删除')
-    loadRows()
+    await refreshProducts()
   }
 
   const copyRow = async (row: ProductItem) => {
@@ -2358,7 +2387,7 @@
     try {
       await fetchCopyProduct(row.id)
       ElMessage.success('产品已复制')
-      loadRows()
+      await refreshProducts()
     } finally {
       copyingId.value = 0
     }
@@ -2489,7 +2518,7 @@
         ElMessage.success(message)
         importVisible.value = false
       }
-      loadRows()
+      await refreshProducts()
     } finally {
       importing.value = false
     }

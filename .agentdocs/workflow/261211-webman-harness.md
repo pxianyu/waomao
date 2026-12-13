@@ -135,6 +135,13 @@ try {
 - 另两项失败为 pc.audit（高危 27）和 h5.audit（严重 14、高危 176）。独立工作树 `73f33db5` 结合 PR #12 与识别包后的 PC 依赖审计通过。H5 单独尝试 Vitest 3.2.6 后仍有严重 13、高危 174，涉及 miniprogram-ci 等传递依赖，未采用该锁文件。当前分支没有合入上述依赖变动。
 - 后续表单可访问性修复另见逐页审计。增量报告不能替代完整 Release。P4 仍需解决依赖审计、视觉审批、main 保护及最终提交上的完整复验。
 
+### 2026-12-13 临时调货与 H5 重构复验
+
+- 在 `feat/system-business-acceptance`（基线 `7fd2ed40`，此前 2026-12-13 已达成 26/26 本地 Release 全绿）上实施门店临时调货规则、隐藏经销商端接单渠道、重构经销商与业务员 H5 核心页面并修复 `TenantService` 的 2 处 PHPStan 告警。
+- 静态与单测：PHP 快速套件 702 项 5,144 断言、PHPStan（含 WM-001 独立治理规则）、PC ESLint/类型检查/构建、H5 ESLint/类型检查/构建/Vitest 52 项、`spec:validate` 与 `correct:validate` 全部通过。
+- 隔离容器复验（`ui-transfer-1213`）：Business Laws 4 项 62 断言、租户隔离 5 项 94 断言、并发 3 项 21 断言及门店临时调货真实 HTTP+MySQL 全链路均通过。
+- 视觉基准同步：按重构后结算界面（移除 `厂家直营` 渠道副标题、统一左返回导航与 `<select>` 箭头）同步更新 `win32` 与 `linux` 桌面/手机四张 `checkout.png`（位于 `protectedPaths`，合并时需维护者集成），Windows 与 WSL Linux 双端 Playwright 均以 **2/2 零像素差** 及 axe WCAG 2.0/2.1 A/AA 零违规通过；容器、网络与匿名卷已清理。
+
 ## P5 尚未开始
 
 候选复用项目为 `H:/code/new_live/webman_live`。此前仅核查结构，未修改该仓库。P4 验收后再评估提取公共 Composer 库。

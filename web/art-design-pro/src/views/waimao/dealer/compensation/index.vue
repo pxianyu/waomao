@@ -299,6 +299,15 @@
           /></ElFormItem>
         </template>
         <template v-else-if="action === 'rule'">
+          <ElAlert
+            type="info"
+            :closable="false"
+            :title="
+              form.recipient_type === 'EMPLOYEE'
+                ? '请在薪资档案和商品中开启「参与销售提成」。订单按下单时的规则在发货时计提。'
+                : '请同时开启门店佣金和对应经销商的佣金，并确认商品参与销售提成。'
+            "
+          />
           <ElFormItem label="经销商范围">
             <ElSelect v-model="form.customer_id" filterable remote :remote-method="searchCustomers">
               <ElOption label="全部经销商" :value="0" /><ElOption
@@ -333,14 +342,16 @@
             required
             ><ElInput v-model="form.value"
           /></ElFormItem>
-          <ElFormItem label="生效区间" required
-            ><ElDatePicker
+          <ElFormItem label="生效区间" required>
+            <ElDatePicker
               v-model="form.dates"
               type="daterange"
               value-format="YYYY-MM-DD"
               start-placeholder="生效日期"
               end-placeholder="截止日期"
-          /></ElFormItem>
+            />
+            <span class="text-sm">生效日期可选今天或以后，截止日期当天仍有效。</span>
+          </ElFormItem>
         </template>
         <ElFormItem v-else label="工资月份" required
           ><ElDatePicker v-model="form.month" type="month" value-format="YYYY-MM"

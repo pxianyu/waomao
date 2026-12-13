@@ -157,7 +157,9 @@ final class DealerOrderController extends BaseController
     public function dealerList(Request $request): Response
     {
         $service = new DealerOrderService();
-        $query = $this->orderFilters($service->dealerOrders(Context::get(DealerTokenAuthMiddleware::ACCOUNT)), $request);
+        $storeId = (int)$request->get('store_id', -1);
+        $orders = $service->dealerOrders(Context::get(DealerTokenAuthMiddleware::ACCOUNT), $storeId >= 0 ? $storeId : null);
+        $query = $this->orderFilters($orders, $request);
         if ($id = (int)$request->get('id')) {
             $query->whereKey($id);
         }
@@ -322,8 +324,6 @@ final class DealerOrderController extends BaseController
         $storeId = (int)$request->get('store_id', -1);
         if (Context::get(DealerTokenAuthMiddleware::ACCOUNT) === null) {
             (new DealerOrderService())->filterMerchantOrders($query, $storeId, (int)$request->get('customer_id'), (int)$request->get('employee_id'));
-        } elseif ($storeId >= 0) {
-            $query->where('dealer_store_id', $storeId);
         }
         if ($request->get('product_id') !== null) {
             $query->whereExists(static function ($lines) use ($request, $confirmed): void {

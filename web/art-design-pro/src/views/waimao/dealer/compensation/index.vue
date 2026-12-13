@@ -155,6 +155,8 @@
                 : column.label
             "
             :prop="column.key"
+            :min-width="columnWidths[column.key] ?? 100"
+            :align="moneyColumns.has(column.key) ? 'right' : 'left'"
             show-overflow-tooltip
           >
             <template #default="{ row }">{{ cell(column.key, row) }}</template>
@@ -616,6 +618,22 @@
     store_settlement_id: '门店结算 ID',
     status: '状态'
   }
+  const moneyColumns = new Set([
+    'basic_salary',
+    'commission_amount',
+    'total_earning',
+    'total_deduction',
+    'net_salary',
+    'amount'
+  ])
+  const columnWidths: Record<string, number> = {
+    sales_no: 210,
+    created_at: 175,
+    calculation_base: 140,
+    store_settlement_id: 125,
+    reference: 190,
+    status: 135
+  }
   const columns = Object.fromEntries(
     Object.entries({
       events: [
@@ -723,6 +741,9 @@
 
   function cell(key: string, row: Row) {
     const value = row[key]
+    if (moneyColumns.has(key) && value != null) {
+      return String(value).replace(/(\.\d{2}\d*?)0+$/, '$1')
+    }
     if (key === 'sales_no') return value ?? row.order_id
     if (key === 'recipient_name')
       return (

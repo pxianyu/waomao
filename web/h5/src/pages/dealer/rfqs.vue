@@ -300,18 +300,20 @@ onShow(() => {
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
       <header class="market-page-head">
-        <h1 class="dealer-title">
-          {{ createMode ? '提交询价' : current ? `询价 #${current.id}` : staff ? '询价中心' : '我的询价' }}
-        </h1>
-        <button v-if="current || createMode" class="dealer-button" :disabled="loading" @click="current = undefined; createMode = false; load()">
-          返回列表
-        </button>
-        <button v-else-if="!staff && orderChannels.length" class="dealer-button dealer-button--primary" :disabled="loading" @click="startCreate">
+        <view class="dealer-nav-head">
+          <button v-if="current || createMode" class="dealer-nav-back" :disabled="loading" @click="current = undefined; createMode = false; load()">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />列表
+          </button>
+          <navigator v-else-if="staff" class="dealer-nav-back" url="/pages/staff/index" open-type="redirect">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
+          </navigator>
+          <h1 class="dealer-title">
+            {{ createMode ? '提交询价' : current ? `询价 #${current.id}` : staff ? '询价中心' : '我的询价' }}
+          </h1>
+        </view>
+        <button v-if="!current && !createMode && !staff && orderChannels.length" class="dealer-button dealer-button--primary" :disabled="loading" @click="startCreate">
           新增询价
         </button>
-        <navigator v-else-if="staff" class="dealer-button" url="/pages/staff/index" open-type="redirect">
-          返回工作台
-        </navigator>
       </header>
       <view v-if="error" class="dealer-paper dealer-error dealer-block" role="alert">
         {{ error }}
@@ -321,13 +323,6 @@ onShow(() => {
       </view>
 
       <section v-if="createMode" class="dealer-paper dealer-block">
-        <label class="dealer-field dealer-block">
-          <span>接单渠道</span>
-          <select v-model.number="storeId" class="dealer-control" :disabled="loading || selected.length > 0" @change="products = []; loadProducts()">
-            <option v-for="channel in orderChannels" :key="channel.id" :value="channel.id">{{ channel.name }}</option>
-          </select>
-          <small v-if="selected.length && orderChannels.length > 1" class="dealer-micro">移除已选商品后可切换渠道</small>
-        </label>
         <view class="rfq-search dealer-block">
           <h2 class="dealer-heading">
             选择商品
@@ -382,7 +377,7 @@ onShow(() => {
           <view class="dealer-summary-line">
             <strong>状态</strong><span class="dealer-pill">{{ statusLabels[current.status] }}</span>
           </view>
-          <view class="dealer-summary-line dealer-rule-row">
+          <view v-if="staff" class="dealer-summary-line dealer-rule-row">
             <span>接单渠道</span><strong>{{ channels.find(item => item.id === current?.store_id)?.name ?? '厂家直营' }}</strong>
           </view>
           <view v-if="current.customer_po_no" class="dealer-summary-line dealer-rule-row">

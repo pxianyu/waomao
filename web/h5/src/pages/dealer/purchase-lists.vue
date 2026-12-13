@@ -2,6 +2,7 @@
 import type { CartLine, DealerCartImport, DealerProduct } from '@/api/dealer'
 import { addDealerCartImport, dealerCartKey, fetchDealerCartDetails, fetchDealerCatalog, formatDealerMoney, previewDealerCartImport } from '@/api/dealer'
 import DealerNavigation from '@/components/dealer-navigation.vue'
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import { http } from '@/http/http'
 import { useUserStore } from '@/store/user'
 
@@ -230,12 +231,9 @@ onLoad(open)
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell purchase-list-shell">
       <header class="market-page-head">
-        <view>
-          <h1 class="dealer-title">
-            采购清单
-          </h1>
-          <text v-if="channel" class="dealer-micro">{{ channel.name }}</text>
-        </view>
+        <h1 class="dealer-title">
+          采购清单
+        </h1>
         <navigator v-if="canOrder" class="dealer-button" url="/pages/dealer/quick-order" open-type="redirect">
           快速订货
         </navigator>
@@ -243,8 +241,9 @@ onLoad(open)
       <view v-if="error" class="dealer-error dealer-block purchase-list-error" role="alert">
         {{ error }}
       </view>
-      <view v-if="!loaded" class="dealer-micro dealer-block" role="status">
-        正在读取渠道…
+      <view v-if="!loaded" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取采购清单">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="!canOrder" class="dealer-empty">
         当前渠道未开放订货。
@@ -297,7 +296,7 @@ onLoad(open)
           </button>
         </view>
         <view class="dealer-search dealer-rule-row">
-          <input v-model="itemKeyword" aria-label="商品关键词" placeholder="商品名、货号或条码" :disabled="busy" @confirm="findProducts()">
+          <DealerSearchInput v-model="itemKeyword" label="商品关键词" placeholder="商品名、货号或条码" :disabled="busy" @confirm="findProducts()" />
           <button class="dealer-button" :disabled="busy" @click="findProducts()">
             搜索商品
           </button>
@@ -390,7 +389,7 @@ onLoad(open)
           </select>
         </label>
         <view class="dealer-search dealer-block">
-          <input v-model="keyword" aria-label="清单关键词" placeholder="搜索清单名称" :disabled="busy" @confirm="load()">
+          <DealerSearchInput v-model="keyword" label="清单关键词" placeholder="搜索清单名称" :disabled="busy" @confirm="load()" />
           <button class="dealer-button" :disabled="busy" @click="load()">
             查询
           </button>

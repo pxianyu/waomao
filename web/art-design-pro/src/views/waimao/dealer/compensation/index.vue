@@ -551,10 +551,10 @@
     order_id: '订单 ID',
     sales_no: '订单编号',
     shipment_id: '发货批次',
-    product_id: '商品 ID',
+    product_id: '商品',
     product_name: '商品',
     customer_name: '经销商',
-    customer_id: '经销商 ID',
+    customer_id: '经销商',
     recipient_type: '受益类型',
     recipient_id: '受益方 ID',
     recipient_name: '受益方',
@@ -619,7 +619,7 @@
         'status'
       ],
       profiles: [
-        'user_id',
+        'employee_name',
         'accounting_store_id',
         'basic_salary',
         'payroll_day',
@@ -628,7 +628,7 @@
       ],
       adjustments: [
         'source_slip_id',
-        'user_id',
+        'employee_name',
         'accounting_store_id',
         'target_month',
         'amount',
@@ -646,7 +646,7 @@
       ],
       rules: [
         'recipient_type',
-        'recipient_id',
+        'recipient_name',
         'customer_id',
         'product_id',
         'calculation',
@@ -718,7 +718,10 @@
       return Number(row.period_closed) === 1 ? '待锁定' : '已复核 · 待月结'
     if (key === 'status')
       return { DRAFT: '草案', CONFIRMED: '已锁定', 0: '停用', 1: '启用' }[String(value) as 'DRAFT']
-    if (['product_id', 'customer_id'].includes(key) && Number(value) === 0) return '全部'
+    if (key === 'product_id') return Number(value) === 0 ? '全部商品' : (row.product_name ?? value)
+    if (key === 'customer_id')
+      return Number(value) === 0 ? '全部经销商' : (row.customer_name ?? value)
+    if (key === 'value') return Number(value) + (row.calculation === 'RATE' ? '%' : ' 元')
     return value
   }
 

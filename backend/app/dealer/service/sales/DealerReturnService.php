@@ -118,7 +118,7 @@ final class DealerReturnService
                 throw new BusinessException('订单不存在或无权申请售后', 403);
             }
             if ($account !== null) {
-                $orders->channel($account, (int)$order->dealer_store_id, 'after_sales');
+                $orders->orderChannel($account, $order, 'after_sales');
             }
             $shipments = Db::table('dealer_shipments')->where(['tenant_id' => $order->tenant_id, 'order_id' => $orderId]);
             $shipment = (clone $shipments)->where('id', $shipmentId)->first();

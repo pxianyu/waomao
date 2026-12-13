@@ -48,7 +48,8 @@ class ProductCrudService
             'dealer_price_schemes' => $row->dealerPriceSchemes()
                 ->where('tenant_id', $row->tenant_id)->orderBy('id')->get()->toArray(),
             'variants' => $variants->orderBy('id')->get([
-                'id', 'sku_no', 'spec_zh', 'dealer_standard_price', 'suggested_retail_price', 'status',
+                'id', 'sku_no', 'spec_zh', 'dealer_standard_price', 'suggested_retail_price',
+                'dealer_barcode', 'dealer_barcodes', 'dealer_order_units', 'status',
             ])->toArray(),
         ];
     }
@@ -115,18 +116,11 @@ class ProductCrudService
                 throw new BusinessException('限购量不能低于满足起订量与订货倍数的首个可订数量');
             }
 
-            $units = $payload['dealer_order_units'] ?? $product->dealer_order_units ?? [];
+            $data['dealer_barcodes'] = array_key_exists('dealer_barcodes', $payload)
+                ? Product::normalizeBarcodes($payload['dealer_barcodes'], $data['dealer_barcode'])
+                : Product::normalizeBarcodes($product->dealer_barcodes ?? [], $data['dealer_barcode']);
+            $units = $this->normalizeOrderUnits($payload['dealer_order_units'] ?? $product->dealer_order_units ?? [], $data['unit_code']);
             $unitCodes = array_column($units, 'unit_code');
-            if (in_array($data['unit_code'], $unitCodes, true) || ($unitCodes !== []
-                    && Unit::queryNotDeleted()->whereIn('unit_code', $unitCodes)->distinct()->count('unit_code') !== count($unitCodes))) {
-                throw new BusinessException('辅助订货单位须来自单位资料，且不能与基本单位重复', 422);
-            }
-            foreach ($units as &$unit) {
-                $unit['factor'] = (int)$unit['factor'];
-                $unit['price'] = Money::format($unit['price']);
-                $unit['suggested_retail_price'] = isset($unit['suggested_retail_price']) ? Money::format($unit['suggested_retail_price']) : null;
-            }
-            unset($unit);
             $data['dealer_order_units'] = $units;
             $schemes = DealerPriceScheme::normalize($payload['dealer_price_schemes'] ?? [], [$data['unit_code'], ...$unitCodes]);
             $data['dealer_tiers_enabled'] = filter_var($payload['dealer_tiers_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
@@ -217,6 +211,102 @@ class ProductCrudService
                         array_replace($scheme, ['tiers' => json_encode($scheme['tiers'], JSON_THROW_ON_ERROR), 'tenant_id' => $tenantId, 'product_id' => $product->id]), $schemes));
                 }
             }
+            $variantUpdates = is_array($payload['variant_updates'] ?? null) ? $payload['variant_updates'] : [];
+            $syncCommon = filter_var($payload['sync_common_to_variants'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            if ($product->variant_parent_id !== null && ($variantUpdates !== [] || $syncCommon)) {
+                $siblingsQuery = Product::queryNotDeleted()
+                    ->where('variant_parent_id', $product->variant_parent_id)
+                    ->where('id', '<>', $product->id);
+                DataScopeFilter::apply($siblingsQuery, $allowedUserIds, 'created_by');
+                $siblings = $siblingsQuery->lockForUpdate()->get()->keyBy('id');
+
+                if ($syncCommon && $siblings->isNotEmpty()) {
+                    $commonFields = [
+                        'name_zh' => $data['name_zh'],
+                        'name_en' => $data['name_en'],
+                        'category_id' => $data['category_id'],
+                        'brand_id' => $product->brand_id,
+                        'unit_code' => $data['unit_code'],
+                        'package_unit' => $data['package_unit'],
+                        'dealer_sell_scope' => $data['dealer_sell_scope'],
+                        'dealer_min_quantity' => $data['dealer_min_quantity'],
+                        'dealer_order_multiple' => $data['dealer_order_multiple'],
+                        'dealer_max_quantity' => $data['dealer_max_quantity'],
+                        'dealer_commission_enabled' => $data['dealer_commission_enabled'],
+                        'pic' => $data['pic'],
+                        'detail_html' => $data['detail_html'],
+                        'updated_at' => $now,
+                        'updated_by' => $currentUserId > 0 ? $currentUserId : null,
+                    ];
+                    foreach ($siblings as $sibling) {
+                        if ($sibling instanceof Product) {
+                            $sibling->fill($commonFields)->save();
+                        }
+                    }
+                }
+
+                foreach ($variantUpdates as $update) {
+                    $targetId = (int)($update['id'] ?? 0);
+                    $sibling = $siblings->get($targetId);
+                    if (!$sibling instanceof Product) {
+                        throw new BusinessException('待更新的同组规格不存在或无权编辑', 404);
+                    }
+                    $changes = ['updated_at' => $now, 'updated_by' => $currentUserId > 0 ? $currentUserId : null];
+                    if (array_key_exists('sku_no', $update)) {
+                        $skuNo = trim((string)$update['sku_no']);
+                        if ($skuNo === '') {
+                            throw new BusinessException('规格货号不能为空');
+                        }
+                        if ($skuNo !== $sibling->sku_no && Product::query()->where('tenant_id', $tenantId)
+                            ->where('id', '<>', $sibling->id)->where('sku_no', $skuNo)->exists()) {
+                            throw new BusinessException('SKU 编码已存在：' . $skuNo, 409);
+                        }
+                        $changes['sku_no'] = $skuNo;
+                    }
+                    if (array_key_exists('dealer_standard_price', $update)) {
+                        $vPrice = Money::format((string)$update['dealer_standard_price']);
+                        if (!Money::gt($vPrice, '0')) {
+                            throw new BusinessException('规格订货价必须大于 0');
+                        }
+                        $changes['dealer_standard_price'] = $vPrice;
+                    }
+                    if (array_key_exists('suggested_retail_price', $update)) {
+                        $vRetail = Money::format((string)($update['suggested_retail_price'] ?? '0'));
+                        if (Money::cmp($vRetail, '0') < 0) {
+                            throw new BusinessException('规格建议零售价不能小于 0');
+                        }
+                        $changes['suggested_retail_price'] = $vRetail;
+                    }
+                    if (array_key_exists('dealer_barcode', $update)) {
+                        $vBarcode = trim((string)($update['dealer_barcode'] ?? ''));
+                        if (mb_strlen($vBarcode) > 64) {
+                            throw new BusinessException('订货条码最多 64 字');
+                        }
+                        $changes['dealer_barcode'] = $vBarcode;
+                    }
+                    if (array_key_exists('dealer_barcodes', $update) || array_key_exists('dealer_barcode', $update)) {
+                        $primaryCode = (string)($changes['dealer_barcode'] ?? $sibling->dealer_barcode ?? '');
+                        $changes['dealer_barcodes'] = Product::normalizeBarcodes(
+                            $update['dealer_barcodes'] ?? $sibling->dealer_barcodes ?? [],
+                            $primaryCode
+                        );
+                    }
+                    if (array_key_exists('dealer_order_units', $update)) {
+                        $changes['dealer_order_units'] = $this->normalizeOrderUnits(
+                            $update['dealer_order_units'] ?? [],
+                            (string)($sibling->unit_code ?: $data['unit_code'])
+                        );
+                    }
+                    if (array_key_exists('status', $update)) {
+                        $changes['status'] = (int)$update['status'];
+                    }
+                    try {
+                        $sibling->fill($changes)->save();
+                    } catch (UniqueConstraintViolationException) {
+                        throw new BusinessException('同组规格货号冲突', 409);
+                    }
+                }
+            }
             if ($variants !== []) {
                 // 所有新增规格共用主档的基础设置，库存和客户价格按各自商品 ID 单独维护。
                 $parentId = $product->variant_parent_id ?? $product->id;
@@ -235,6 +325,14 @@ class ProductCrudService
                         if (!Money::gt($variantStandardPrice, '0') || Money::cmp($variantRetailPrice, '0') < 0) {
                             throw new BusinessException('规格组合价格必须有效');
                         }
+                        $variantBarcode = trim((string)($variant['dealer_barcode'] ?? ''));
+                        if (mb_strlen($variantBarcode) > 64) {
+                            throw new BusinessException('订货条码最多 64 字');
+                        }
+                        $variantBarcodes = Product::normalizeBarcodes($variant['dealer_barcodes'] ?? [], $variantBarcode);
+                        $variantUnits = array_key_exists('dealer_order_units', $variant)
+                            ? $this->normalizeOrderUnits($variant['dealer_order_units'] ?? [], $data['unit_code'])
+                            : $data['dealer_order_units'];
                         Product::query()->create(array_replace($data, [
                             'tenant_id' => $tenantId,
                             'brand_id' => $product->brand_id,
@@ -246,7 +344,9 @@ class ProductCrudService
                             'spec_zh' => $variant['spec_zh'],
                             'dealer_standard_price' => $variantStandardPrice,
                             'suggested_retail_price' => $variantRetailPrice,
-                            'dealer_barcode' => '',
+                            'dealer_barcode' => $variantBarcode,
+                            'dealer_barcodes' => $variantBarcodes,
+                            'dealer_order_units' => $variantUnits,
                             'dealer_tiers_enabled' => false,
                             'created_at' => $now,
                             'created_by' => $currentUserId,
@@ -258,6 +358,52 @@ class ProductCrudService
             }
             return (int)$product->id;
         });
+    }
+
+    /** 校验并格式化辅助订货单位、换算倍数、价格与单位条码。 */
+    private function normalizeOrderUnits(mixed $rawUnits, string $baseUnitCode): array
+    {
+        if (!is_array($rawUnits)) {
+            return [];
+        }
+        $units = array_values($rawUnits);
+        $unitCodes = array_column($units, 'unit_code');
+        if (in_array($baseUnitCode, $unitCodes, true) || ($unitCodes !== []
+                && Unit::queryNotDeleted()->whereIn('unit_code', $unitCodes)->distinct()->count('unit_code') !== count($unitCodes))) {
+            throw new BusinessException('辅助订货单位须来自单位资料，且不能与基本单位重复', 422);
+        }
+        $normalized = [];
+        foreach ($units as $unit) {
+            if (!is_array($unit)) {
+                throw new BusinessException('辅助订货单位格式无效', 422);
+            }
+            $factor = (int)($unit['factor'] ?? 0);
+            $price = Money::format((string)($unit['price'] ?? '0'));
+            if ($factor < 2 || $factor > 999999 || !Money::gt($price, '0')) {
+                throw new BusinessException('请填写有效的辅助单位换算倍数（>=2）和正数订货价', 422);
+            }
+            $srp = isset($unit['suggested_retail_price']) && $unit['suggested_retail_price'] !== ''
+                ? Money::format((string)$unit['suggested_retail_price'])
+                : null;
+            if ($srp !== null && Money::cmp($srp, '0') < 0) {
+                throw new BusinessException('辅助单位建议零售价不能小于 0', 422);
+            }
+            $entry = [
+                'unit_code' => (string)$unit['unit_code'],
+                'factor' => $factor,
+                'price' => $price,
+                'suggested_retail_price' => $srp,
+            ];
+            $barcode = trim((string)($unit['barcode'] ?? ''));
+            if ($barcode !== '') {
+                if (mb_strlen($barcode) > 64) {
+                    throw new BusinessException('辅助单位条码最多 64 字', 422);
+                }
+                $entry['barcode'] = $barcode;
+            }
+            $normalized[] = $entry;
+        }
+        return $normalized;
     }
 
     /** 规范可售渠道、区域及经销商限制，校验引用属于当前租户。 */

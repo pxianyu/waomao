@@ -172,20 +172,27 @@ async function save() {
   await load(1, record)
 }
 
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.redirectTo({ url: '/pages/staff/index' })
+}
+
 onLoad(() => load())
 </script>
 
 <template>
   <view class="dealer-screen">
     <view class="dealer-shell supply-shell">
-      <view class="dealer-topbar">
-        <navigator class="dealer-button" open-type="navigateBack">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 返回
-        </navigator>
-      </view>
-      <h1 class="dealer-title">
-        门店补货
-      </h1>
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </button>
+        <h1 class="dealer-title">
+          门店补货
+        </h1>
+      </header>
       <label v-if="stores.length && !detail && !editor" class="dealer-field">
         独立经营门店
         <select v-model.number="storeId" :disabled="loading" @change="notice = ''; load()">

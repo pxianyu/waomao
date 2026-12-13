@@ -199,6 +199,7 @@ export interface DealerOrderPreview {
     available_amount: string
     can_submit?: boolean
   }
+  is_temporary_transfer?: boolean
   preview_key: string
 }
 
@@ -212,6 +213,7 @@ export interface DealerOrder extends Omit<DealerOrderPreview, 'preview_key' | 'i
   payment_status: string
   channel: string
   source: string
+  is_temporary_transfer?: boolean
   delivery: 'DELIVERY' | 'PICKUP'
   recipient: string
   phone: string

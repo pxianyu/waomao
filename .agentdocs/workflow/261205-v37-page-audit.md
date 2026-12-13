@@ -141,11 +141,11 @@
 | 133 | pc | [商品目录](../../docs/dms-v3.7/pages/pc/digital-catalog.html) | 创建目录、全部目录、普通目录、专属目录、全部 0、有效 0、已过期 0、已撤销 0、授权变更 0、搜索、查询、上一页 | DmsCatalog | 两种目录、范围及分页选品、保存前预览、复制、授权变更筛选、导出、分享、撤销和状态计数已验证。独立多单位价格、语言及币种仍待补。 |
 | 134 | pc | [客户授信](../../docs/dms-v3.7/pages/pc/credit.html) | 全部 4、启用 0、停用 4、存在逾期 0、搜索、查询、经销商、经营账套、账期、授信额度、已占用、可用额度 | DmsCredit | 已验证额度拦截、发货转应收、撤单释放、核销及退款联动；浏览器账期编辑和下单仍待补 |
 | 135 | pc | [国际商务单据](../../docs/dms-v3.7/pages/pc/trade-documents.html) | 新增单据、搜索、查询、上一页、下一页 | DmsTradeDocuments | Chrome 实操选订单并签发形式发票；三类单据、条件查询和分页由接口验证 |
-| 136 | pc | [采购单识别](../../docs/dms-v3.7/pages/pc/order-import.html) | 兴盛商贸 万家便利 鑫源批发、直营 城北门店、下载导入模板、填入示例、解析并校验 | DmsAssistedImport | 已实测粘贴、核对、转开单草稿及提交；待核对非结构化文件 |
+| 136 | pc | [采购单识别](../../docs/dms-v3.7/pages/pc/order-import.html) | 兴盛商贸 万家便利 鑫源批发、直营 城北门店、下载导入模板、填入示例、解析并校验 | DmsAssistedImport | 已实测粘贴、核对、转开单草稿及提交；PDF 和图片合成样张已通过，真实脱敏采购单待验收 |
 | 137 | pc | [商品自定义属性](../../docs/dms-v3.7/pages/pc/product-attributes.html) | 新增属性、搜索、查询、上一页、下一页 | DmsProductAttributes | 已找到入口 |
 | 138 | staff | [询价中心](../../docs/dms-v3.7/pages/staff/rfq.html) | 全部 0、待报价 0、已报价 0、协商中 0、已转单 0、已过期 0、已关闭 0、搜索、查询、上一页、下一页 | dealer/rfqs?staff=1 | Chrome 实测从「我的」进入、回复、纠正低价、发布正式报价 |
 | 139 | staff | [商品目录](../../docs/dms-v3.7/pages/staff/digital-catalog.html) | 创建目录、全部目录、普通目录、专属目录、全部 0、有效 0、已过期 0、已撤销 0、授权变更 0、搜索、查询、上一页 | dealer/digital-catalogs 员工模式 | 受限门店员工工作台入口、按品牌创建及保存前预览、专属目录回读、授权变更筛选及状态计数通过。 |
-| 140 | staff | [采购单识别](../../docs/dms-v3.7/pages/staff/order-import.html) | 兴盛商贸 万家便利、直营、下载导入模板、填入示例、解析并校验 | staff/assisted?mode=import | 已实测粘贴错误行、上传 CSV、合并 SKU 及下单；待核对非结构化文件 |
+| 140 | staff | [采购单识别](../../docs/dms-v3.7/pages/staff/order-import.html) | 兴盛商贸 万家便利、直营、下载导入模板、填入示例、解析并校验 | staff/assisted?mode=import | 已实测粘贴错误行、上传 CSV、合并 SKU 及下单；PDF 和图片合成样张已通过，真实脱敏采购单待验收 |
 | 141 | staff | [国际商务单据](../../docs/dms-v3.7/pages/staff/trade-documents.html) | 新增单据、搜索、查询、上一页、下一页 | dealer/trade-documents?staff=1 | 390 像素 Chrome 实操搜索订单、选实发批次、签发装箱单 |
 | 142 | dealer | [我的询价](../../docs/dms-v3.7/pages/dealer/rfq.html) | 新增询价、全部 0、待报价 0、已报价 0、协商中 0、已转单 0、已过期 0、已关闭 0、搜索、查询、上一页、下一页 | dealer/rfqs | Chrome 实测从「我的」进入、选渠道和商品、修正数量、提交、接受报价、自提转单和状态回读 |
 | 143 | dealer | [快速订货](../../docs/dms-v3.7/pages/dealer/quick-order.html) | 下载导入模板、填入示例、解析并校验 | dealer/quick-order | 已找到入口 |
@@ -458,3 +458,29 @@
 - 独立门店订单通过真实 HTTP 完成确认、发货和经销商签收。375 像素经销商 H5 账单回读门店应收 22 元。MySQL 中门店库存由 12 件降至 6 件，预占归零，厂家仓保持 20 件，订单未记到直营客户负责人名下。
 - 订货 HTTP 专项通过 2 项、1,876 个断言。覆盖包装失效后旧草稿发布被拒，已接受的报价仍可按快照转单，重复提交保持幂等，经销商可下载正式报价且下载草稿返回 404。H5 单测 52 项、两端类型检查和定向 ESLint、PHP 语法均通过。全量 HTTP 为 2,167 项、7,198 个断言、407 失败、27 错误、266 跳过。按用例名对比上轮，失败与错误合计名单相同。日志位于 `%TEMP%\waimao-v37-http-quote-units-final.log`。
 - 截图和下载证据位于 `%TEMP%\waimao-quote-mixed-A6AaEm`、`%TEMP%\waimao-assisted-file-TmnZfw` 和 `%TEMP%\waimao-independent-store-taDfQB`。隔离库中的临时经销商、报价、订单、库存和应收夹具已按关联记录清理。多币种与独立商务字段、带商品图片的 Excel 样张、采购单 PDF 和图片识别及其他角色的逐页操作仍待验收。
+
+## 2026-12-12 采购单本地识别（#5）
+
+- PC 第 136 页和员工 H5 第 140 页共用 web/order-recognition。PDFium 逐页提取文字，纯扫描页及 PNG/JPG 由浏览器加载本地 Tesseract 中英文模型。上限 5 MB、5 页。员工逐行校对后仅提交文字到 /api/sales-orders/assisted/import，复用经销商、渠道、单位和价格校验。表格仍走原有文件校验。
+- 在 Docker 隔离库使用合成样张，1366px PC 和 320px 员工 H5 上传 PDF 和图片，第二行错误货号与受区域限制的商品均被拦截。改成 ABC123 的 3 PCS 与 1 BOX 后，按已有地址试算提交。两端订单快照回读厂家直营、当前员工和对应经销商，明细 3 × 4 元和 1 × 10 元，箱换算率 3，履约行 6 件，合计 22 元。
+- 两端 frozen install、构建和定向 lint 通过。PC 的 e2e/order-recognition.spec.ts 两项 Chrome 测试覆盖文字和扫描 PDF、图片、前导零、损坏与超页数，验证识别时未向外部发送文件。截图在 .harness-artifacts/issue5-1212/。未取得真实脱敏采购单，复杂表格、手写及混合图文页面的准确性仍需实测。原件须人工核对，未接入外部 OCR 服务。
+
+## 2026-12-12 H5 订货界面与可访问性复验
+
+- 登录、首页、订货、购物车、订单、结算共用浅色层级、搜索与表单规范。首页前置渠道和交易入口，单商品整行展示，购物车保留数量步进和固定结算栏，收紧宽屏结算费用区。六页改版前后对照在本机 .harness-artifacts/issue5-1212/review.html，结算最新对照见同目录 mobile-review.png 和 desktop-review.png。
+- 19dd6e87 修复 uni-app 外层标签未传给实际输入框的问题。两端共用 dealer-search-input.vue，H5 使用原生搜索控件，保留非 H5 输入分支。修正商品链接、数量框、订单状态滚动区、购物车按钮及统计筛选的可访问名称或语义。增量验证 20261212-120825-bae7e07a48 六项通过，包含 52 项 H5 单测。另跑 H5 生产构建并用隔离库复跑双端结算，仍仅零像素基准失败，见 .harness-artifacts/h5audit-1212/browser.xml。
+- 本机 h5-audit.html 收录 18 个经销商入口和 8 个员工入口在 320、390 像素宽的共 52 张首屏。Chromium 等待隔离库接口返回后，检查文档水平溢出、页面告警和页面内容区 axe WCAG 2.0/2.1 A、AA 规则，未发现违规。订单、采购清单、售后记录用回车搜索并核对接口参数与业务成功码。范围限于测试账号当前状态，不覆盖全部权限、弹窗、设备或每页写操作。
+- 72318530 调整目录与商务单据读取时的禁用按钮对比度，保留选中态。重新构建 H5、定向 ESLint 通过，延迟真实接口响应检查两页共 7 个禁用按钮及加载后双宽度首屏，axe 无违规。图集这两页使用本次复查，其余来自 19dd6e87。小程序端未实机复验。
+
+## 2026-12-13 经销商默认直营、门店临时调货与 H5 核心界面重构
+
+- 业务规则：经销商端不再展示或允许切换「接单渠道」，自助订货默认走厂家直营（`store_id = 0`）并归属客户所属业务员（`customers.owner_user_id`）。其他门店（`store_id > 0`）给非该门店客户代客下单自动标记为「临时调货」（`is_temporary_transfer = true`）：库存走调货门店、账款/提成沿用现有规则、订单归属保留客户所属业务员，并自动合并展示在经销商「我的订单」与账款中（支持收货、取消、售后与筛选导出）。
+- 后端与 PC 端：更新 `SalesStoreService`、`DealerPricingService`、`DealerOrderService`、`DealerReturnService`、`DealerOrderController`、`DealerQuotationController` 与 `DealerAccountHttpTest`，并顺带修复 `TenantService` 的 2 处 PHPStan 属性读取告警；PC 订单列表新增「全部类型 / 临时调货 / 常规订货」筛选与「临时调货」标签，PC 代客下单对跨渠道客户标注「临时调货」提示。
+- H5 视觉与交互重构：全面移除经销商端 10+ 页面及底部栏的渠道标识与切换入口；统一二级页左侧 `< 返回` 导航与单边框搜索框；修复禁用主按钮对比度、原生 `<select>` 下拉箭头被背景简写覆盖、程序化标题聚焦蓝框以及窄屏卡片 `box-sizing` 溢出；重设计经销商「首页 / 订货（左分类右商品）/ 订货车 / 我的」与业务员「业务工作台（4 KPI + 快捷业务九宫格 + 临时调货筛选与徽标）」，低权限单 Tab 角色自动隐藏冗余底部导航。
+- 隔离验证与视觉基准：基于重建的 `waimao-harness-webman:latest` 在隔离容器 `ui-transfer-1213` 跑通 Business Laws（4 项 62 断言）、租户隔离（5 项 94 断言）、并发（3 项 21 断言）、临时调货全链路真实 HTTP+MySQL 验证（选项标注、代客试算/提交、归属字段、商户筛选、经销商合并列表与取消）以及 8 张核心页面真机宽度（390×844）逐屏视觉复检；Windows 与 WSL Linux 四个 `checkout.png` 视觉基准均已同步更新并通过 **2/2 零像素比对** 与 axe WCAG 2.0/2.1 A/AA 零违规验证（隔离容器及卷已清理）。
+
+## 2026-12-13 返利冲账兑付、商品多条码与规格矩阵、复杂采购单识别增强
+
+- 经销商返利实际兑付/冲账结算：新增幂等表 `dealer_rebate_settlements`（唯一键 `tenant_id + policy_id + customer_id + accounting_store_id`），在 `DealerRebateService` / `DealerRebateController` 落地 `POST /api/dealer-rebates/settle` 与 `GET /api/dealer-rebates/settlements`；选择「冲减应收账款（`CREDIT_OFFSET`）」自动生成已确认付款凭证并按到期日升序核销同账套未清应收（余款保留为预收凭证），选择「线下兑付（`CASH_PAYOUT`）」登记流水号并防重复结算；PC 端返利页新增测算状态列、结算确认弹窗与结算流水页签。
+- 商品规格×单位批量定价矩阵、公共资料同步与多条码：`products` 新增幂等字段 `dealer_barcodes`（辅助条码列表）并支持辅助订货单位维护独立 `barcode`；`DealerPricingService::catalog()` 与 `DealerCartImportService::preview()` 均支持多条码检索，扫描/录入单位条码时自动匹配对应订货单位；`ProductCrudService::productSave()` 支持同事务行内批量更新同组规格（`variant_updates`）与公共资料一键同步（`sync_common_to_variants`）；PC 端商品编辑表单升级为「规格×单位定价矩阵」与多条码标签编辑器。
+- 采购单识别复杂样张增强（#5）：在 `@waimao/order-recognition` 内联 `normalizeOrderText()`，支持全角字符转半角、千分位数量清洗（`1,200` → `1200`）、多列表格表头识别提取（序号/货号/品名/单位/数量/单价/金额）、OCR 粘连单位拆分（`10箱`、`25BOX`）及页脚合计过滤，同时保留前导零与异常行供人工校对；补充 `order-recognition.test.ts` 4 项单测与 `e2e/order-recognition.spec.ts` 复杂多列表格 PDF / 粘连 OCR 图 Chromium 实测（3/3 通过）。

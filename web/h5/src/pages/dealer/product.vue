@@ -16,6 +16,9 @@ const saving = ref(false)
 const imageFailed = ref(false)
 const error = ref('')
 const selectedUnit = ref('')
+// #ifdef H5
+const browserInput = 'input'
+// #endif
 const quantity = ref(1)
 let storeId: number
 let productId: number
@@ -131,10 +134,9 @@ async function add() {
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell">
       <view class="dealer-topbar">
-        <button class="dealer-button" role="button" tabindex="0" @click="backToCatalog" @keydown.enter.space.prevent="backToCatalog">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 商品目录
+        <button class="dealer-nav-back" role="button" tabindex="0" @click="backToCatalog" @keydown.enter.space.prevent="backToCatalog">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />商品目录
         </button>
-        <text v-if="channel" class="dealer-micro">{{ channel.name }}</text>
       </view>
       <view v-if="loading" class="dealer-empty" role="status">
         正在读取商品…
@@ -191,7 +193,12 @@ async function add() {
           <view v-if="unit && channel?.abilities.includes('order')" class="dealer-block">
             <label class="dealer-field product-quantity">
               订货数量（{{ unit.unit_code }}）
-              <input class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number($event.detail.value)">
+              <!-- #ifdef H5 -->
+              <component :is="browserInput" :aria-label="`订货数量（${unit.unit_code}）`" class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="quantity = Number(($event.target as HTMLInputElement).value)" />
+              <!-- #endif -->
+              <!-- #ifndef H5 -->
+              <input class="dealer-input" type="number" inputmode="numeric" :min="minimum" :step="quantityStep" :value="String(quantity)" @input="(event) => { quantity = Number(event.detail.value) }">
+              <!-- #endif -->
             </label>
             <view v-if="unit.factor > 1 && validQuantity" class="dealer-micro dealer-figure">
               共 {{ quantity * unit.factor }} {{ product.unit_code }}

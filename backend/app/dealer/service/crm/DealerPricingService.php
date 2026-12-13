@@ -71,7 +71,9 @@ final class DealerPricingService
             $like = '%' . $keyword . '%';
             $query->where(static fn ($query) => $query->where('p.name_zh', 'like', $like)
                 ->orWhere('p.product_no', 'like', $like)->orWhere('p.sku_no', 'like', $like)
-                ->orWhere('p.spec_zh', 'like', $like)->orWhere('p.dealer_barcode', $keyword));
+                ->orWhere('p.spec_zh', 'like', $like)->orWhere('p.dealer_barcode', $keyword)
+                ->orWhereRaw('JSON_CONTAINS(p.dealer_barcodes, JSON_QUOTE(?))', [$keyword])
+                ->orWhereRaw("JSON_SEARCH(p.dealer_order_units, 'one', ?, NULL, '$[*].barcode') IS NOT NULL", [$keyword]));
         }
         $total = (clone $query)->count();
         $definitions = collect();
@@ -128,8 +130,9 @@ final class DealerPricingService
     public function pricedProducts(int $tenantId, int|Expression $customerId, array $channel): Builder
     {
         $storeId = (int)$channel['id'];
+        $temporaryTransfer = !empty($channel['temporary_transfer']);
         $independent = $channel['mode'] === SalesStore::INDEPENDENT;
-        $levelStoreId = $independent ? $storeId : 0;
+        $levelStoreId = ($independent && !$temporaryTransfer) ? $storeId : 0;
         $query = Product::applySystemHiddenFilter(Product::query()->from('products as p'), 'p')
             ->join('customers as c', 'c.tenant_id', '=', 'p.tenant_id')
             // MySQL 的关联子查询只能在 WHERE 中解析外层客户列。
@@ -137,22 +140,32 @@ final class DealerPricingService
             ->where(['p.tenant_id' => $tenantId, 'p.status' => 1, 'c.dealer_status' => 'ACTIVE', 'c.is_public_pool' => 0])
             ->whereNull('p.deleted_at')->whereNull('c.deleted_at');
         if ($storeId > 0) {
-            $query->join('sales_store_customers as relation', static function ($join) use ($storeId): void {
-                $join->on('relation.tenant_id', '=', 'c.tenant_id')->on('relation.customer_id', '=', 'c.id')
-                    ->where('relation.store_id', $storeId);
-            })->join('sales_stores as store', static function ($join) use ($channel): void {
-                $join->on('store.tenant_id', '=', 'relation.tenant_id')->on('store.id', '=', 'relation.store_id')
-                    ->where('store.enabled', 1)->where('store.mode', $channel['mode']);
-            })->join('sales_store_products as assortment', static function ($join): void {
-                $join->on('assortment.tenant_id', '=', 'p.tenant_id')->on('assortment.store_id', '=', 'store.id')
-                    ->on('assortment.product_id', '=', 'p.id');
-            });
+            if ($temporaryTransfer) {
+                $query->join('sales_stores as store', static function ($join) use ($storeId, $channel): void {
+                    $join->on('store.tenant_id', '=', 'p.tenant_id')->where('store.id', $storeId)
+                        ->where('store.enabled', 1)->where('store.mode', $channel['mode']);
+                })->join('sales_store_products as assortment', static function ($join): void {
+                    $join->on('assortment.tenant_id', '=', 'p.tenant_id')->on('assortment.store_id', '=', 'store.id')
+                        ->on('assortment.product_id', '=', 'p.id');
+                });
+            } else {
+                $query->join('sales_store_customers as relation', static function ($join) use ($storeId): void {
+                    $join->on('relation.tenant_id', '=', 'c.tenant_id')->on('relation.customer_id', '=', 'c.id')
+                        ->where('relation.store_id', $storeId);
+                })->join('sales_stores as store', static function ($join) use ($channel): void {
+                    $join->on('store.tenant_id', '=', 'relation.tenant_id')->on('store.id', '=', 'relation.store_id')
+                        ->where('store.enabled', 1)->where('store.mode', $channel['mode']);
+                })->join('sales_store_products as assortment', static function ($join): void {
+                    $join->on('assortment.tenant_id', '=', 'p.tenant_id')->on('assortment.store_id', '=', 'store.id')
+                        ->on('assortment.product_id', '=', 'p.id');
+                });
+            }
         }
         $effective = 'coalesce(cp.price, lp.price, p.dealer_standard_price)';
         $day = date('Y-m-d');
-        $query->leftJoin('dealer_price_levels as level', static function ($join) use ($independent, $levelStoreId): void {
+        $query->leftJoin('dealer_price_levels as level', static function ($join) use ($independent, $temporaryTransfer, $levelStoreId): void {
             $join->on('level.tenant_id', '=', 'p.tenant_id')
-                ->on('level.id', '=', $independent ? 'relation.level_id' : 'c.dealer_price_level_id')
+                ->on('level.id', '=', ($independent && !$temporaryTransfer) ? 'relation.level_id' : 'c.dealer_price_level_id')
                 ->where('level.store_id', $levelStoreId)->where('level.status', 1);
         })->leftJoin('dealer_level_prices as lp', static function ($join) use ($day): void {
             $join->on('lp.tenant_id', '=', 'level.tenant_id')->on('lp.store_id', '=', 'level.store_id')
@@ -175,7 +188,7 @@ final class DealerPricingService
                     or json_contains(json_extract(p.dealer_sell_scope, '$.store_ids'), json_array(cast(? as unsigned))))
             ))
             SQL, [$storeId]);
-        return $query->select(['p.id', 'p.product_no', 'p.sku_no', 'p.name_zh', 'p.spec_zh', 'p.unit_code', 'p.dealer_barcode',
+        return $query->select(['p.id', 'p.product_no', 'p.sku_no', 'p.name_zh', 'p.spec_zh', 'p.unit_code', 'p.dealer_barcode', 'p.dealer_barcodes',
             'p.dealer_min_quantity', 'p.dealer_order_multiple', 'p.dealer_max_quantity', 'p.dealer_order_units'])
             ->addSelect(['p.dealer_tiers_enabled', 'c.id as dealer_customer_id', 'c.category_id as dealer_type_id', 'level.id as dealer_level_id'])
             ->selectRaw($effective . ' as price, nullif(p.suggested_retail_price, 0) as suggested_retail_price')
@@ -190,7 +203,7 @@ final class DealerPricingService
     public function priceProduct(Product $row, ?string $unitCode = null): array
     {
         $product = $row->getAttributes();
-        unset($product['dealer_tiers_enabled'], $product['dealer_customer_id'], $product['dealer_type_id'], $product['dealer_level_id'], $product['dealer_order_units']);
+        unset($product['dealer_tiers_enabled'], $product['dealer_customer_id'], $product['dealer_type_id'], $product['dealer_level_id'], $product['dealer_order_units'], $product['dealer_barcodes']);
         $unitCode ??= $row->unit_code;
         if ($unitCode !== $row->unit_code) {
             $units = array_column($row->dealer_order_units ?? [], null, 'unit_code');

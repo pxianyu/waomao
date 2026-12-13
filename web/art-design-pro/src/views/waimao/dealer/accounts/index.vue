@@ -93,13 +93,10 @@
       >
         生成申请口令
       </ElButton>
-      <ElInput
-        v-if="applicationCode"
-        :model-value="applicationCode"
-        readonly
-        class="mt-3"
-        aria-label="经销商申请口令"
-      />
+      <div v-if="applicationCode" class="mt-3 flex gap-2">
+        <ElInput :model-value="applicationCode" readonly aria-label="经销商申请口令" />
+        <ElButton type="primary" @click="copyCode(applicationCode)">复制口令</ElButton>
+      </div>
       <p v-if="applicationCode" class="mt-2 text-sm"
         >请交给经销商在登录页提交申请，口令 7 天内有效。</p
       >
@@ -161,7 +158,10 @@
       @close="invitation = ''"
     >
       <p class="mb-3">请把口令交给经销商。对方可在经销商登录页开通账号，口令 24 小时内有效。</p>
-      <ElInput :model-value="invitation" readonly />
+      <div class="flex gap-2">
+        <ElInput :model-value="invitation" readonly aria-label="经销商开通口令" />
+        <ElButton type="primary" @click="copyCode(invitation)">复制口令</ElButton>
+      </div>
     </ElDialog>
   </ElCard>
 </template>
@@ -201,6 +201,16 @@
     APPROVED: '已通过',
     REJECTED: '已拒绝',
     EXPIRED: '已失效'
+  }
+
+  async function copyCode(value: string) {
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(value)
+      ElMessage.success('口令已复制')
+    } catch {
+      ElMessage.warning('请手动复制输入框中的口令')
+    }
   }
 
   async function load() {

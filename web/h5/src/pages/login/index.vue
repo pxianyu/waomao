@@ -96,7 +96,9 @@ async function submit() {
           <h1 class="dealer-title">
             {{ staff ? '厂家工作台' : applying ? '申请经销商账号' : opening ? '开通经销商账号' : '经销商登录' }}
           </h1>
-          <text class="dealer-icon i-carbon-catalog" aria-hidden="true" />
+          <view class="login-mark" aria-hidden="true">
+            <text class="dealer-icon" :class="staff ? 'i-carbon-dashboard' : 'i-carbon-shopping-bag'" />
+          </view>
         </view>
         <template v-if="applying">
           <label class="dealer-field">
@@ -208,61 +210,61 @@ async function submit() {
 }
 
 .login-form {
-  overflow: hidden;
   width: 100%;
-  padding: 0 28px 28px;
-  border: 1px solid rgb(255 255 255 / 60%);
-  border-radius: 28px;
-  background: rgb(255 255 255 / 92%);
-  box-shadow: 0 24px 70px rgb(9 48 81 / 18%);
+  box-sizing: border-box;
+  padding: 32px 24px 24px;
+  border-radius: 24px;
 }
 
 .login-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-inline: -28px;
-  margin-bottom: 22px;
-  padding: 34px 28px 28px;
-  background: linear-gradient(135deg, #073b5f 0%, #126aa0 58%, #19a6a1 100%);
-  color: var(--dealer-on-board);
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 28px;
 }
 
 .login-header .dealer-title {
-  font-size: clamp(25px, 6.3vw, 34px);
-  letter-spacing: -0.025em;
+  font-size: 26px;
+  letter-spacing: -0.02em;
 }
 
-.login-form::before {
-  content: '经销商订货平台';
-  display: block;
-  margin: 0 0 18px;
-  color: var(--dealer-accent);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.dealer-screen {
-  background:
-    radial-gradient(circle at 16% 12%, rgb(45 174 185 / 24%), transparent 34%),
-    linear-gradient(160deg, #e9f7fb 0%, var(--dealer-ground) 46%, #edf2ff 100%);
-}
-
-.login-form :deep(.dealer-input) {
-  border-color: #cbd8e5;
-  background: #f8fbfd;
-}
-
-.login-form :deep(.dealer-button--primary) {
-  box-shadow: 0 8px 18px rgb(0 91 187 / 20%);
+.login-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--dealer-accent);
+  color: var(--dealer-on-accent);
 }
 
 .login-header .dealer-icon {
-  width: 28px;
-  height: 28px;
-  color: var(--dealer-board-muted);
+  width: 26px;
+  height: 26px;
+}
+
+.login-form .dealer-field {
+  font-size: 14px;
+}
+
+.login-form :deep(.dealer-input) {
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+.login-form .dealer-button--primary {
+  min-height: 48px;
+  margin-top: 24px;
+  font-size: 16px;
+}
+
+.login-form > .login-action {
+  border-top: 1px solid var(--dealer-rule);
+  border-radius: 0;
+  padding-top: 12px;
+  color: var(--dealer-muted);
 }
 
 .login-action {

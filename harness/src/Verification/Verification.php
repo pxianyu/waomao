@@ -45,6 +45,28 @@ final class Verification
             return 0;
         }
 
+        if ($command === 'plan' || ($command === 'verify' && ($argv[2] ?? '') === '--changed')) {
+            $options = array_slice($argv, $command === 'plan' ? 2 : 3);
+            if (count($options) > 1 || ($options && !preg_match('~^--base=([a-zA-Z0-9][a-zA-Z0-9./_-]*)$~D', $options[0], $match))) {
+                throw new RuntimeException('Expected an optional --base=<ref>.');
+            }
+            $base = trim(QualityGate::git($root, ['merge-base', 'HEAD', $match[1] ?? 'HEAD']));
+            $paths = ChangePlan::paths($root, $base);
+            $required = ChangePlan::select($paths, $project, QualityGate::required($policy, $checks, 'fast'), $checks);
+            $plan = ['base' => $base, 'paths' => $paths, 'features' => ChangePlan::features($paths, $catalog['features'])];
+            if ($command === 'plan') {
+                echo json_encode($plan + ['checks' => array_keys($required)], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), PHP_EOL;
+                return 0;
+            }
+            if (!$required) {
+                throw new RuntimeException('No changes to verify. Use --base=origin/main for committed changes.');
+            }
+            $binding = ['profile' => 'changed', 'commit' => trim(QualityGate::git($root, ['rev-parse', 'HEAD'])),
+                'policyDigest' => hash_file('sha256', $policyPath), 'planDigest' => hash('sha256', json_encode($required, JSON_THROW_ON_ERROR)),
+                'changes' => $plan];
+            return self::verify($root, $project, $runner, $required, $binding, self::clean($root));
+        }
+
         $featureId = null;
         if ($command === 'verify' && preg_match('/^--feature=([a-z][a-z0-9.-]+)$/D', $argv[2] ?? '', $matches)) {
             $featureId = $matches[1];
@@ -70,6 +92,12 @@ final class Verification
                 }
             }
         }
+        if ($featureId !== null) {
+            $browserIds = array_column($catalog['features'][$featureId]['uiChecks'] ?? [], 'id');
+            $required = array_intersect_key($required, array_flip([
+                'spec.validate', 'environment.up', 'environment.doctor', 'laws.critical', ...$browserIds, 'environment.down',
+            ]));
+        }
         $commit = trim(QualityGate::git($root, ['rev-parse', 'HEAD']));
         $clean = self::clean($root);
         $binding = ['profile' => $featureId === null ? $profile : 'feature:' . $featureId, 'commit' => $commit,
@@ -80,12 +108,6 @@ final class Verification
         }
         if ($command !== 'verify' || count($argv) !== 3) {
             throw new RuntimeException('Verification accepts one registered profile or feature.');
-        }
-        if ($featureId !== null) {
-            $browserIds = array_column($catalog['features'][$featureId]['uiChecks'] ?? [], 'id');
-            $required = array_intersect_key($required, array_flip([
-                'spec.validate', 'environment.up', 'environment.doctor', 'laws.critical', ...$browserIds, 'environment.down',
-            ]));
         }
         return self::verify($root, $project, $runner, $required, $binding, $clean);
     }

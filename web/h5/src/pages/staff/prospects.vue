@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import { formatDealerMoney } from '@/api/dealer'
 import { staffRequest, staffSession } from '@/api/staff'
 
@@ -232,18 +233,23 @@ onLoad(async () => {
 <template>
   <view class="dealer-screen">
     <main class="dealer-shell prospects-shell">
-      <nav class="dealer-topbar">
-        <navigator url="/pages/staff/index" open-type="reLaunch" class="dealer-button">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 员工工作台
+      <header class="dealer-nav-head">
+        <navigator url="/pages/staff/index" open-type="reLaunch" class="dealer-nav-back">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
         </navigator>
-      </nav>
-      <h1 class="dealer-title">
-        我的经销商
-      </h1>
+        <h1 class="dealer-title">
+          我的经销商
+        </h1>
+      </header>
       <p v-if="error" class="dealer-error dealer-block" role="alert">
         {{ error }}
       </p>
-      <p v-if="busy" class="dealer-micro dealer-block" role="status">
+      <view v-if="busy && !dealers.length && !rows.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在加载经销商">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
+      </view>
+      <p v-else-if="busy" class="dealer-micro dealer-block" role="status">
         正在处理…
       </p>
       <p v-if="notice" class="dealer-paper dealer-block" role="status">
@@ -388,7 +394,7 @@ onLoad(async () => {
             门店接单
           </h2>
           <label class="dealer-field">接单门店
-            <select v-model.number="storeId" :disabled="busy">
+            <select v-model.number="storeId" aria-label="接单门店" :disabled="busy">
               <option :value="0" disabled>选择门店</option>
               <option v-for="store in stores" :key="store.id" :value="store.id">{{ store.name }}</option>
             </select>
@@ -416,7 +422,7 @@ onLoad(async () => {
         </div>
         <div class="dealer-search dealer-block">
           <text class="dealer-icon i-carbon-search" aria-hidden="true" />
-          <input v-model="keyword" aria-label="查询经销商" :placeholder="tab === 'directory' ? '名称 / 联系人 / 电话' : '经销商名称或编号'" confirm-type="search" :disabled="busy" @confirm="load()">
+          <DealerSearchInput v-model="keyword" label="查询经销商" :placeholder="tab === 'directory' ? '名称 / 联系人 / 电话' : '经销商名称或编号'" :disabled="busy" @confirm="load()" />
           <button class="dealer-button" :disabled="busy" @click="load()">
             查询
           </button>

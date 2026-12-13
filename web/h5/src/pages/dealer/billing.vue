@@ -11,14 +11,28 @@ const user = useUserStore()
 const profile = ref<DealerProfile>()
 const requestedStore = ref<number>()
 const channel = computed(() => {
-  const current = requestedStore.value === undefined ? user.dealerChannel : profile.value?.channels.find(item => item.id === requestedStore.value)
+  const current = requestedStore.value === undefined
+    ? user.dealerChannel
+    : (profile.value?.channels.find(item => item.id === requestedStore.value) ?? user.dealerChannel)
   return current?.abilities.some(ability => ability === 'bill' || ability === 'payment') ? current : undefined
 })
 const section = ref<'balances' | 'stats' | 'payment'>('balances')
 const canReadBills = computed(() => channel.value?.abilities.includes('bill'))
 const canReadPayments = computed(() => channel.value?.abilities.includes('payment'))
-const accountingName = computed(() => channel.value?.mode === 'SHARED' ? '厂家账套' : channel.value?.name)
+const accountingName = computed(() => '账款明细')
 const report = ref<DealerReport>()
+const periodSummary = computed(() => {
+  const rows = report.value?.channels ?? []
+  if (!rows.length)
+    return undefined
+  return rows.reduce((acc, item) => ({
+    submitted_orders: acc.submitted_orders + Number(item.submitted_orders || 0),
+    submitted_amount: acc.submitted_amount + Number(item.submitted_amount || 0),
+    confirmed_orders: acc.confirmed_orders + Number(item.confirmed_orders || 0),
+    confirmed_amount: acc.confirmed_amount + Number(item.confirmed_amount || 0),
+    cancelled_orders: acc.cancelled_orders + Number(item.cancelled_orders || 0),
+  }), { submitted_orders: 0, submitted_amount: 0, confirmed_orders: 0, confirmed_amount: 0, cancelled_orders: 0 })
+})
 const statement = ref<DealerStatement>()
 const statementKinds = { SHIPMENT: '发货记账', ALLOCATION: '付款核销', REVERSAL: '核销冲正', CREDIT: '售后冲减', REFUND: '实际退款' }
 const from = ref('')
@@ -209,18 +223,16 @@ onShow(openBilling)
     <view class="dealer-shell">
       <header class="market-page-head">
         <h1 class="dealer-title">
-          账单
+          账款中心
         </h1>
-        <text v-if="channel" class="market-channel">{{ channel.name }}</text>
-        <navigator class="dealer-button" url="/pages/dealer/members">
-          我的
-        </navigator>
       </header>
-      <view v-if="!error && (!profile || (saving && !report))" class="dealer-empty" role="status">
-        正在读取账务数据…
+      <view v-if="!error && (!profile || (saving && !report))" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取账务数据">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="profile && !channel" class="dealer-empty">
-        当前渠道未开放账单或付款
+        当前账号暂未开放账单或付款
       </view>
       <view v-if="channel" class="billing-tabs" role="group" aria-label="账单功能">
         <button v-if="canReadBills" class="dealer-button" :class="{ 'dealer-button--primary': section === 'balances' }" :aria-pressed="section === 'balances'" @click="section = 'balances'">
@@ -259,23 +271,23 @@ onShow(openBilling)
             <h2 class="dealer-heading mb-4">
               期间订货
             </h2>
-            <view v-for="item in report.channels" :key="item.dealer_store_id" class="dealer-rule-row">
+            <view v-if="periodSummary" class="dealer-rule-row">
               <view class="dealer-summary-line">
-                <text>提交订单</text><text>{{ item.submitted_orders }} 单</text>
+                <text>提交订单</text><text>{{ periodSummary.submitted_orders }} 单</text>
               </view>
               <view class="dealer-summary-line">
-                <text>提交金额</text><text>¥{{ formatDealerMoney(item.submitted_amount) }}</text>
+                <text>提交金额</text><text>¥{{ formatDealerMoney(periodSummary.submitted_amount.toFixed(2)) }}</text>
               </view>
               <view class="dealer-summary-line">
-                <text>确认订单</text><text>{{ item.confirmed_orders }} 单</text>
+                <text>确认订单</text><text>{{ periodSummary.confirmed_orders }} 单</text>
               </view>
               <view class="dealer-summary-line">
-                <text>确认金额</text><text>¥{{ formatDealerMoney(item.confirmed_amount) }}</text>
+                <text>确认金额</text><text>¥{{ formatDealerMoney(periodSummary.confirmed_amount.toFixed(2)) }}</text>
               </view>
               <view class="dealer-summary-line">
-                <text>整单取消</text><text>{{ item.cancelled_orders }} 单</text>
+                <text>整单取消</text><text>{{ periodSummary.cancelled_orders }} 单</text>
               </view>
-              <navigator v-if="channel?.abilities.includes('orders')" class="dealer-button dealer-button--plain" :url="`/pages/dealer/orders?store_id=${item.dealer_store_id}&from=${report.from}&to=${report.to}`">
+              <navigator v-if="channel?.abilities.includes('orders')" class="dealer-button dealer-button--plain" :url="`/pages/dealer/orders?from=${report.from}&to=${report.to}`">
                 查看期间订单
               </navigator>
             </view>
@@ -399,7 +411,7 @@ onShow(openBilling)
               <text>应付 ¥{{ formatDealerMoney(bill.total_amount) }}</text><text>已核销 ¥{{ formatDealerMoney(bill.received_amount) }}</text>
             </view>
             <navigator
-              v-if="profile?.channels.some(channel => channel.id === bill.dealer_store_id && channel.abilities.includes('orders'))"
+              v-if="profile?.channels.some(c => (c.id === bill.dealer_store_id || c.id === 0) && c.abilities.includes('orders'))"
               class="dealer-button dealer-button--plain" :url="`/pages/dealer/orders?id=${bill.order_id}`"
             >
               查看关联订单 <text class="dealer-icon i-carbon-chevron-right" aria-hidden="true" />

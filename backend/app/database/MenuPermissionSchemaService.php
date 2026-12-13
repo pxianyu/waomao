@@ -32,6 +32,7 @@ use app\database\tables\DealerPaymentVouchersDataBase;
 use app\database\tables\DealerPayrollAdjustmentsDataBase;
 use app\database\tables\DealerPerformanceTargetsDataBase;
 use app\database\tables\DealerRebatePoliciesDataBase;
+use app\database\tables\DealerRebateSettlementsDataBase;
 use app\database\tables\DealerPriceApprovalsDataBase;
 use app\database\tables\DealerPriceLevelsDataBase;
 use app\database\tables\DealerPriceSchemesDataBase;
@@ -273,6 +274,7 @@ final class MenuPermissionSchemaService
         DealerPaymentAllocationsDataBase::init($schema);
         DealerCreditPoliciesDataBase::init($schema);
         DealerRebatePoliciesDataBase::init($schema);
+        DealerRebateSettlementsDataBase::init($schema);
         DealerCommissionRulesDataBase::init($schema);
         DealerPayrollAdjustmentsDataBase::init($schema);
         DealerStoreCommissionSettlementsDataBase::init($schema);

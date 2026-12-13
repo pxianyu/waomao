@@ -8,7 +8,7 @@ definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '厂家
 
 type Panel = 'report' | 'warehouse' | 'finance' | 'performance' | 'income' | 'personalCommission' | 'commission' | 'orders' | 'mine'
 const panelTitles: Record<Panel, string> = {
-  report: '厂家工作台',
+  report: '业务工作台',
   warehouse: '仓库工作台',
   finance: '财务工作台',
   performance: '我的业绩',
@@ -104,16 +104,25 @@ const canDevelop = computed(() => has('waimao.page.dealer_accounts.view') || has
 const canSeeQuotes = computed(() => has('waimao.page.dealer_quotes.view'))
 const canSeeRfqs = computed(() => has('waimao.page.dealer_rfqs.view'))
 const canReceiveSupply = computed(() => has('waimao.page.sales_stores.view') && has('waimao.page.sales_stores.replenish'))
+const visibleNavCount = computed(() => [Boolean(homePanel.value), Boolean(orders.value), Boolean(canAssist.value), Boolean(canDevelop.value), true].filter(Boolean).length)
 const panel = ref<Panel>()
 const channels = ref<Array<{ id: number, name: string }>>([])
 const channelIndex = ref(0)
 const browserInput = 'input'
 const period = reactive({ from: '', to: '' })
-const scope = ref<{ id?: number, store_id?: number, from?: string, to?: string, status?: string, awaiting_shipment?: 1, keyword?: string }>({})
+const scope = ref<{ id?: number, store_id?: number, from?: string, to?: string, status?: string, awaiting_shipment?: 1, temporary_transfer?: 1, keyword?: string }>({})
 const queueCounts = ref<number[]>([])
 const keyword = ref('')
 const openedOrder = ref('')
 const report = ref<MerchantReport>()
+const totalConfirmedAmount = computed(() => {
+  const sum = (report.value?.channels ?? []).reduce((acc, item) => acc + Number(item.confirmed_amount || 0), 0)
+  return formatDealerMoney(sum.toFixed(4))
+})
+const totalOutstandingAmount = computed(() => {
+  const sum = (report.value?.balances ?? []).reduce((acc, item) => acc + Number(item.outstanding || 0), 0)
+  return formatDealerMoney(sum.toFixed(4))
+})
 const pendingCount = ref<number>()
 const performance = ref<Performance>()
 const slips = ref<Slip[]>([])
@@ -435,7 +444,15 @@ onShow(open)
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell staff-shell">
-      <header class="market-page-head">
+      <header v-if="panel === 'performance' || panel === 'income' || panel === 'personalCommission' || panel === 'commission'" class="dealer-nav-head">
+        <button class="dealer-nav-back" :disabled="saving || loading" @click="switchPanel('mine')">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />我的
+        </button>
+        <h1 class="dealer-title">
+          {{ panelTitles[panel] }}
+        </h1>
+      </header>
+      <header v-else class="market-page-head">
         <view>
           <h1 class="dealer-title">
             {{ panel ? panelTitles[panel] : panelTitles.report }}
@@ -444,9 +461,6 @@ onShow(open)
             {{ profile.nickname || profile.username }}
           </view>
         </view>
-        <button v-if="panel === 'performance' || panel === 'income' || panel === 'personalCommission' || panel === 'commission'" class="dealer-button" :disabled="saving || loading" @click="switchPanel('mine')">
-          返回我的
-        </button>
       </header>
       <view v-if="panel === 'mine' && profile" class="dealer-paper dealer-account-list dealer-block">
         <navigator v-if="canSeeTasks" class="dealer-account-row" url="/pages/staff/tasks">
@@ -506,8 +520,10 @@ onShow(open)
           重试
         </button>
       </view>
-      <view v-if="loading" class="dealer-micro dealer-block" role="status">
-        正在读取数据…
+      <view v-if="loading" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取数据">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
 
       <section v-if="panel === 'warehouse'" class="dealer-paper staff-overview dealer-block" aria-label="发货任务">
@@ -599,40 +615,108 @@ onShow(open)
               <text class="dealer-icon i-carbon-store" aria-hidden="true" />{{ channels[channelIndex].name }} <text class="dealer-icon i-carbon-chevron-down" aria-hidden="true" />
             </view>
           </picker>
-          <navigator v-if="canSeeQuotes" class="market-link" url="/pages/dealer/quotes?staff=1">
-            <text class="dealer-icon i-carbon-document-signed" aria-hidden="true" />报价管理
-          </navigator>
-        </view>
-        <section class="dealer-paper staff-overview dealer-block">
-          <h2 class="dealer-heading">
-            经营概览
-          </h2>
-          <view class="staff-overview-actions">
-            <button v-if="orders && pendingCount !== undefined" class="staff-metric" @click="panel = 'orders'; scope = { status: 'DEALER_PENDING', store_id: channels[channelIndex].id }; keyword = ''; searchOrders()">
-              <text>待审核</text><strong class="dealer-figure">{{ pendingCount }} 笔</strong>
-            </button>
-            <view class="staff-metric">
-              <text>期间已确认</text><strong class="dealer-figure">{{ report.channels.reduce((sum, item) => sum + Number(item.confirmed_orders), 0) }} 笔</strong>
-            </view>
-          </view>
           <!-- #ifdef H5 -->
-          <details class="staff-interval">
+          <details class="staff-interval staff-interval--compact">
             <summary><text class="dealer-icon i-carbon-calendar" aria-hidden="true" />{{ report.from }} 至 {{ report.to }}</summary>
-            <div class="staff-period">
+            <div class="staff-period dealer-paper">
               <label class="dealer-field">
                 开始日期
-                <component :is="browserInput" class="dealer-input" type="date" :value="period.from" :max="period.to" @input="period.from = ($event.target as HTMLInputElement).value" />
+                <component :is="browserInput" class="dealer-input" type="date" aria-label="开始日期" :value="period.from" :max="period.to" @input="period.from = ($event.target as HTMLInputElement).value" />
               </label>
               <label class="dealer-field">
                 结束日期
-                <component :is="browserInput" class="dealer-input" type="date" :value="period.to" :min="period.from" @input="period.to = ($event.target as HTMLInputElement).value" />
+                <component :is="browserInput" class="dealer-input" type="date" aria-label="结束日期" :value="period.to" :min="period.from" @input="period.to = ($event.target as HTMLInputElement).value" />
               </label>
-              <button class="dealer-button" :disabled="!period.from || !period.to || period.from > period.to" @click="load()">
+              <button class="dealer-button dealer-button--primary" :disabled="!period.from || !period.to || period.from > period.to" @click="load()">
                 查询期间
               </button>
             </div>
           </details>
-        <!-- #endif -->
+          <!-- #endif -->
+        </view>
+        <section class="dealer-paper staff-overview dealer-block">
+          <view class="dealer-section-head">
+            <h2 class="dealer-heading">
+              经营概览
+            </h2>
+            <text v-if="orders" class="dealer-micro">点击指标查单</text>
+          </view>
+          <view class="staff-overview-actions">
+            <button v-if="orders && pendingCount !== undefined" class="staff-metric staff-metric--primary" :class="{ 'staff-metric--alert': pendingCount > 0 }" @click="panel = 'orders'; scope = { status: 'DEALER_PENDING', store_id: channels[channelIndex].id }; keyword = ''; searchOrders()">
+              <view class="staff-queue-title">
+                待审核 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">{{ pendingCount }} 笔</strong>
+            </button>
+            <button v-if="orders" class="staff-metric" @click="panel = 'orders'; scope = { store_id: channels[channelIndex].id, from: report.from, to: report.to }; keyword = ''; searchOrders()">
+              <view class="staff-queue-title">
+                期间已确认 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">{{ report.channels.reduce((sum, item) => sum + Number(item.confirmed_orders), 0) }} 笔</strong>
+            </button>
+            <view v-else class="staff-metric">
+              <text>期间已确认</text><strong class="dealer-figure">{{ report.channels.reduce((sum, item) => sum + Number(item.confirmed_orders), 0) }} 笔</strong>
+            </view>
+            <button v-if="orders" class="staff-metric" @click="panel = 'orders'; scope = { store_id: channels[channelIndex].id, from: report.from, to: report.to }; keyword = ''; searchOrders()">
+              <view class="staff-queue-title">
+                期间订货额 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">¥{{ totalConfirmedAmount }}</strong>
+            </button>
+            <view v-else class="staff-metric">
+              <text>期间订货额</text><strong class="dealer-figure">¥{{ totalConfirmedAmount }}</strong>
+            </view>
+            <navigator v-if="canSettle" class="staff-metric" url="/pages/staff/finance">
+              <view class="staff-queue-title">
+                未结应收 <text class="dealer-icon i-carbon-arrow-right" aria-hidden="true" />
+              </view>
+              <strong class="dealer-figure">¥{{ totalOutstandingAmount }}</strong>
+            </navigator>
+            <view v-else class="staff-metric">
+              <text>未结应收</text><strong class="dealer-figure">¥{{ totalOutstandingAmount }}</strong>
+            </view>
+          </view>
+        </section>
+        <section class="dealer-paper staff-shortcuts-card dealer-block" aria-label="常用功能">
+          <h2 class="dealer-heading">
+            快捷业务
+          </h2>
+          <view class="staff-shortcuts">
+            <!-- #ifdef H5 -->
+            <navigator v-if="canAssist" class="staff-shortcut" url="/pages/staff/assisted?mode=import">
+              <text class="staff-shortcut-icon staff-shortcut-icon--blue"><text class="dealer-icon i-carbon-document-add" aria-hidden="true" /></text>
+              <text>采购单识别</text>
+            </navigator>
+            <!-- #endif -->
+            <navigator v-if="canSeeQuotes" class="staff-shortcut" url="/pages/dealer/quotes?staff=1">
+              <text class="staff-shortcut-icon staff-shortcut-icon--amber"><text class="dealer-icon i-carbon-document-signed" aria-hidden="true" /></text>
+              <text>报价管理</text>
+            </navigator>
+            <navigator v-if="canSeeRfqs" class="staff-shortcut" url="/pages/dealer/rfqs?staff=1">
+              <text class="staff-shortcut-icon staff-shortcut-icon--blue"><text class="dealer-icon i-carbon-chat" aria-hidden="true" /></text>
+              <text>询价中心</text>
+            </navigator>
+            <navigator v-if="canDevelop" class="staff-shortcut" url="/pages/staff/prospects">
+              <text class="staff-shortcut-icon staff-shortcut-icon--green"><text class="dealer-icon i-carbon-user-multiple" aria-hidden="true" /></text>
+              <text>我的经销商</text>
+            </navigator>
+            <navigator v-if="canSeeTasks" class="staff-shortcut" url="/pages/staff/tasks">
+              <text class="staff-shortcut-icon staff-shortcut-icon--slate"><text class="dealer-icon i-carbon-task" aria-hidden="true" /></text>
+              <text>工作任务</text>
+            </navigator>
+            <navigator v-if="canSeeAfterSales" class="staff-shortcut" url="/pages/staff/after-sale">
+              <text class="staff-shortcut-icon staff-shortcut-icon--amber"><text class="dealer-icon i-carbon-renew" aria-hidden="true" /></text>
+              <text>售后管理</text>
+            </navigator>
+            <navigator v-if="canSettle" class="staff-shortcut" url="/pages/staff/finance">
+              <text class="staff-shortcut-icon staff-shortcut-icon--green"><text class="dealer-icon i-carbon-wallet" aria-hidden="true" /></text>
+              <text>收款核销</text>
+            </navigator>
+            <button v-if="ownPerformance" class="staff-shortcut staff-shortcut-btn" @click="switchPanel('personalCommission')">
+              <text class="staff-shortcut-icon staff-shortcut-icon--slate"><text class="dealer-icon i-carbon-chart-line" aria-hidden="true" /></text>
+              <text>我的提成</text>
+            </button>
+          </view>
         </section>
         <view class="staff-grid dealer-block">
           <view class="dealer-paper">
@@ -731,6 +815,7 @@ onShow(open)
         </view>
         <template v-if="panel === 'personalCommission' && !loading && !error">
           <view class="dealer-search dealer-block" role="search">
+            <text class="dealer-icon i-carbon-search" aria-hidden="true" />
             <input v-model="commissionKeyword" aria-label="搜索提成" placeholder="订单、客户、商品或批次" confirm-type="search" @confirm="searchPersonalCommission">
             <button class="dealer-button" @click="searchPersonalCommission">
               查询
@@ -836,8 +921,8 @@ onShow(open)
             国际商务单据
           </navigator>
         </view>
-        <view v-if="scope.status || scope.awaiting_shipment || scope.from" class="dealer-section-head dealer-block">
-          <text class="dealer-micro">{{ scope.awaiting_shipment ? '待出库订单' : scope.status ? '待审核订单' : `${scope.from} 至 ${scope.to}` }}</text>
+        <view v-if="scope.id || scope.status || scope.awaiting_shipment || scope.from || scope.temporary_transfer" class="dealer-section-head dealer-block">
+          <text class="dealer-micro">{{ [scope.id ? `关联订单 #${scope.id}` : '', scope.status ? '待审核' : '', scope.awaiting_shipment ? '待出库' : '', scope.temporary_transfer ? '临时调货' : '', scope.from ? `${scope.from} 至 ${scope.to}` : ''].filter(Boolean).join(' · ') }}</text>
           <button class="dealer-button" :disabled="loading || saving" @click="scope = {}; keyword = ''; searchOrders()">
             查看全部订单
           </button>
@@ -849,9 +934,17 @@ onShow(open)
             查询
           </button>
         </view>
-        <button v-if="!scope.status && !scope.awaiting_shipment" class="dealer-button dealer-block" :disabled="loading || saving" @click="scope = { ...scope, status: 'DEALER_PENDING' }; searchOrders()">
-          只看待审核
-        </button>
+        <view class="staff-order-chips dealer-block">
+          <button class="dealer-button" :class="{ 'dealer-button--primary': scope.status === 'DEALER_PENDING' }" :aria-pressed="scope.status === 'DEALER_PENDING'" :disabled="loading || saving" @click="scope = { ...scope, id: undefined, status: scope.status === 'DEALER_PENDING' ? undefined : 'DEALER_PENDING', awaiting_shipment: undefined }; searchOrders()">
+            待审核
+          </button>
+          <button class="dealer-button" :class="{ 'dealer-button--primary': scope.awaiting_shipment === 1 }" :aria-pressed="scope.awaiting_shipment === 1" :disabled="loading || saving" @click="scope = { ...scope, id: undefined, status: undefined, awaiting_shipment: scope.awaiting_shipment === 1 ? undefined : 1 }; searchOrders()">
+            待出库
+          </button>
+          <button class="dealer-button" :class="{ 'dealer-button--primary': scope.temporary_transfer === 1 }" :aria-pressed="scope.temporary_transfer === 1" :disabled="loading || saving" @click="scope = { ...scope, id: undefined, temporary_transfer: scope.temporary_transfer === 1 ? undefined : 1 }; searchOrders()">
+            临时调货
+          </button>
+        </view>
         <view v-if="notice" class="dealer-paper dealer-block" role="status">
           {{ notice }}
         </view>
@@ -867,7 +960,7 @@ onShow(open)
               <text>{{ order.customer }} · {{ order.channel }}</text><text class="dealer-figure">¥{{ formatDealerMoney(order.total) }}</text>
             </view>
             <view class="dealer-summary-line dealer-micro">
-              <text>{{ order.order_date }}<template v-if="order.source === 'ASSISTED'"> · 代客下单</template></text><text v-if="order.sales_status_code === 'DEALER_CONFIRMED'">{{ shippingStates[order.shipping_status] }}</text>
+              <text>{{ order.order_date }}<template v-if="order.is_temporary_transfer"> · <text class="dealer-pill dealer-pill--transfer">临时调货</text></template><template v-else-if="order.source === 'ASSISTED'"> · 代客下单</template></text><text v-if="order.sales_status_code === 'DEALER_CONFIRMED'">{{ shippingStates[order.shipping_status] }}</text>
             </view>
           </summary>
           <view class="dealer-rule-row dealer-micro">
@@ -982,7 +1075,7 @@ onShow(open)
         </button>
       </template>
     </view>
-    <nav v-if="profile" class="market-nav" aria-label="厂家工作台">
+    <nav v-if="profile && visibleNavCount > 1" class="market-nav" aria-label="业务工作台">
       <view class="market-nav-inner" :class="{ 'staff-nav-with-assist': canAssist }">
         <button v-if="homePanel" class="market-nav-item staff-nav-button staff-nav-overview" :class="{ 'market-nav-active': panel === homePanel || panel === 'warehouse' }" :aria-pressed="panel === homePanel || panel === 'warehouse'" :disabled="loading || saving" @click="switchPanel(homePanel)">
           <text class="market-nav-icon"><text class="dealer-icon i-carbon-dashboard" aria-hidden="true" /></text>工作台
@@ -1047,35 +1140,144 @@ onShow(open)
   justify-content: flex-end;
   gap: var(--space-2);
 }
-.staff-overview-actions {
+.staff-queue-title {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 12px 4px;
+  align-items: center;
+  justify-content: space-between;
 }
+
+.staff-overview-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .staff-overview .staff-metric {
   display: grid;
-  flex: 1 1 110px;
-  gap: 2px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 12px;
   margin: 0;
+  border: 0;
   border-radius: var(--dealer-control-radius);
   background: var(--dealer-control-fill);
   color: var(--dealer-muted);
   font-size: 13px;
   text-align: left;
 }
-.staff-overview button.staff-metric {
-  color: var(--dealer-accent);
-  background: var(--dealer-accent-light);
+
+.staff-overview button.staff-metric,
+.staff-overview .staff-metric {
   cursor: pointer;
 }
+
+.staff-metric :deep(.navigator-wrap) {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.staff-overview .staff-metric--primary {
+  color: var(--dealer-accent);
+  background: var(--dealer-accent-light);
+}
+
+.staff-overview .staff-metric--alert {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dealer-accent) 30%, transparent);
+}
+
 .staff-overview button.staff-metric::after {
   border: 0;
 }
+
 .staff-metric strong {
-  font-size: 20px;
-  line-height: 1.15;
+  color: var(--dealer-ink);
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.staff-overview .staff-metric--primary strong {
+  color: var(--dealer-accent);
+}
+
+.staff-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 6px;
+  margin-top: 14px;
+}
+
+.staff-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--dealer-ink);
+  font-size: 12px;
+  font-weight: 550;
+  text-align: center;
+}
+
+.staff-shortcut :deep(.navigator-wrap) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.staff-shortcut-btn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.staff-shortcut-btn::after {
+  border: 0;
+}
+
+.staff-shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.staff-shortcut-icon--blue {
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
+}
+
+.staff-shortcut-icon--green {
+  background: var(--dealer-good-light);
+  color: var(--dealer-good);
+}
+
+.staff-shortcut-icon--amber {
+  background: var(--dealer-warn-light);
+  color: var(--dealer-warn);
+}
+
+.staff-shortcut-icon--slate {
+  background: var(--dealer-raised);
+  color: var(--dealer-ink);
+}
+
+.staff-order-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.staff-interval--compact {
+  position: relative;
+}
+
+.staff-interval--compact .staff-period {
+  margin-top: 8px;
 }
 .staff-interval summary {
   display: flex;

@@ -45,7 +45,8 @@ function open(member?: DealerMember) {
   id.value = member?.id ?? 0
   username.value = member?.username ?? ''
   name.value = member?.name ?? ''
-  grants.value = Object.fromEntries((profile.value?.channels ?? []).map(channel => [channel.id, member?.grants[channel.id] ?? []]))
+  const defaultId = user.dealerChannel?.id ?? 0
+  grants.value = { [defaultId]: member?.grants[defaultId] ?? [] }
   invitation.value = ''
   editing.value = true
 }
@@ -72,35 +73,22 @@ async function logout() {
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell member-shell">
-      <header class="market-page-head">
-        <view>
-          <h1 class="dealer-title">
-            我的
-          </h1>
-          <view class="dealer-micro">
-            {{ profile?.customerName }}<template v-if="profile?.nickname">
-              · {{ profile.nickname }}
-            </template>
+      <header class="dealer-paper member-hero">
+        <view class="member-avatar" aria-hidden="true">
+          <text>{{ (profile?.customerName || profile?.nickname || '经').slice(0, 1) }}</text>
+        </view>
+        <view class="member-hero-body">
+          <view class="member-hero-top">
+            <h1 class="dealer-title member-hero-title">
+              {{ profile?.customerName || '我的账户' }}
+            </h1>
+            <text v-if="profile" class="dealer-pill">{{ profile.isMain ? '主账号' : '成员账号' }}</text>
+          </view>
+          <view v-if="profile?.nickname || profile?.username" class="dealer-micro">
+            {{ profile.nickname || profile.username }}
           </view>
         </view>
       </header>
-      <section v-if="profile?.channels.length" class="dealer-paper dealer-block" aria-labelledby="dealer-channels">
-        <view class="dealer-section-head">
-          <h2 id="dealer-channels" class="dealer-heading">
-            接单渠道
-          </h2>
-          <text class="dealer-micro">当前 · {{ user.dealerChannel?.name }}</text>
-        </view>
-        <button
-          v-for="channel in profile.channels" :key="channel.id"
-          class="dealer-account-row" :class="{ 'member-channel--active': user.dealerChannel?.id === channel.id }"
-          :aria-pressed="user.dealerChannel?.id === channel.id" @click="user.dealerStoreId = channel.id"
-        >
-          <text class="dealer-icon i-carbon-store" aria-hidden="true" />
-          <text>{{ channel.name }} <small class="dealer-micro">{{ channel.mode === 'INDEPENDENT' ? '独立账套' : '厂家账套' }}</small></text>
-          <text v-if="user.dealerChannel?.id === channel.id" class="dealer-icon i-carbon-checkmark" aria-hidden="true" />
-        </button>
-      </section>
       <section v-if="profile?.channels.some(channel => channel.abilities.includes('orders'))" class="dealer-paper dealer-block" aria-labelledby="member-orders">
         <view class="dealer-section-head">
           <h2 id="member-orders" class="dealer-heading">
@@ -177,13 +165,13 @@ async function logout() {
             <label class="dealer-field"><text>姓名</text><input v-model="name" aria-label="姓名" :maxlength="80" class="dealer-input"></label>
             <label class="dealer-field mb-4"><text>登录名</text><input v-model="username" aria-label="登录名" :maxlength="64" class="dealer-input"></label>
           </template>
-          <view v-for="channel in profile.channels" :key="channel.id" class="dealer-rule-row">
+          <view v-if="user.dealerChannel" class="dealer-rule-row">
             <view class="mb-2 font-medium">
-              {{ channel.name }}
+              功能权限
             </view>
-            <checkbox-group class="flex flex-wrap gap-2" @change="grants[channel.id] = $event.detail.value">
-              <label v-for="ability in channel.abilities" :key="ability" class="text-sm">
-                <checkbox :value="ability" :checked="grants[channel.id]?.includes(ability)" />{{ titles[ability] }}
+            <checkbox-group class="flex flex-wrap gap-2" @change="grants[user.dealerChannel.id] = $event.detail.value">
+              <label v-for="ability in user.dealerChannel.abilities" :key="ability" class="text-sm">
+                <checkbox :value="ability" :checked="grants[user.dealerChannel.id]?.includes(ability)" />{{ titles[ability] }}
               </label>
             </checkbox-group>
           </view>
@@ -222,27 +210,63 @@ async function logout() {
   max-width: 760px;
 }
 
+.member-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.member-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--dealer-accent);
+  color: var(--dealer-on-accent);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.member-hero-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.member-hero-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.member-hero-title {
+  font-size: 20px;
+}
+
 .member-orders {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  margin-top: 12px;
 }
 
 .member-orders navigator {
   display: grid;
-  min-height: 58px;
-  gap: 3px;
+  min-height: 60px;
+  gap: 4px;
   place-content: center;
   justify-items: center;
   text-align: center;
-  color: var(--dealer-accent);
-  background: var(--dealer-accent-light);
-  border-radius: var(--dealer-radius);
+  color: var(--dealer-ink);
+  background: var(--dealer-raised);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 550;
 }
 
-.member-channel--active {
+.member-orders .dealer-icon {
   color: var(--dealer-accent);
-  background: var(--dealer-accent-light);
-  border-radius: var(--dealer-radius);
 }
 </style>

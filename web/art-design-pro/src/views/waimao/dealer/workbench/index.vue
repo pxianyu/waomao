@@ -124,6 +124,9 @@
                 >{{ row.sales_no }}</ElButton
               >
               <span v-else>{{ row.sales_no }}</span>
+              <ElTag v-if="row.is_temporary_transfer" type="warning" size="small" class="ml-1"
+                >临时调货</ElTag
+              >
               <div class="workbench-date">{{ row.order_date }}</div>
             </template>
           </ElTableColumn>
@@ -150,7 +153,18 @@
         </div>
         <h2>渠道经营概况</h2>
         <ElTable :data="report?.channels ?? []" empty-text="当前期间没有渠道订单">
-          <ElTableColumn prop="channel" label="接单渠道" min-width="110" />
+          <ElTableColumn label="接单渠道" min-width="110">
+            <template #default="{ row }">
+              <ElButton
+                v-if="router.hasRoute('DmsOrders') && row.dealer_store_id !== undefined"
+                link
+                type="primary"
+                @click="go('DmsOrders', { ...appliedQuery, store_id: String(row.dealer_store_id) })"
+                >{{ row.channel }}</ElButton
+              >
+              <span v-else>{{ row.channel }}</span>
+            </template>
+          </ElTableColumn>
           <ElTableColumn prop="confirmed_orders" label="有效订单" width="92" align="right" />
           <ElTableColumn label="订货金额" min-width="105" align="right">
             <template #default="{ row }">{{ money(row.confirmed_amount) }}</template>
@@ -166,7 +180,12 @@
   import request from '@/utils/http'
 
   interface WorkbenchReport {
-    channels: Array<{ channel: string; confirmed_amount: string; confirmed_orders: number }>
+    channels: Array<{
+      dealer_store_id?: number
+      channel: string
+      confirmed_amount: string
+      confirmed_orders: number
+    }>
     shipments: Array<{ gross_shipped_amount: string }>
     allocations: Array<{ allocated_amount: string }>
     balances: Array<{ outstanding: string }>
@@ -180,6 +199,7 @@
     customer: string
     total: string
     sales_status_code: string
+    is_temporary_transfer?: boolean
   }
   const router = useRouter()
   const { hasAuth } = useAuth()

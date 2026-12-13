@@ -183,7 +183,9 @@ export const buildPermissionTree = (catalog: PermissionCatalogLike): PermissionT
 export const permissionTreeKeysForValues = (nodes: PermissionTreeNode[], values: string[]) => {
   const expected = new Set(values)
   return collectPermissionNodes(nodes)
-    .filter((node) => node.permissionKey && expected.has(node.permissionKey))
+    .filter(
+      (node) => !node.children?.length && node.permissionKey && expected.has(node.permissionKey)
+    )
     .map((node) => node.key)
 }
 

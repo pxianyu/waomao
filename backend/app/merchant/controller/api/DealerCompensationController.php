@@ -6,7 +6,6 @@ namespace app\merchant\controller\api;
 
 use app\dto\PaginationDTO;
 use app\exception\BusinessException;
-use app\merchant\model\Product;
 use app\merchant\model\SalesStore;
 use app\merchant\model\User;
 use app\merchant\service\auth\CurrentUserContext;
@@ -214,17 +213,33 @@ final class DealerCompensationController extends BaseController
         } else {
             $list = (clone $query)->select($fields);
         }
-        if ($kind === 'slips') {
-            $list
-                ->addSelect(['employee_name' => Db::table('users')->selectRaw("COALESCE(NULLIF(nickname, ''), username)")
-                    ->whereColumn('users.tenant_id', 'payroll_slips.tenant_id')->whereColumn('users.id', 'payroll_slips.user_id')])
-                ->addSelect(['accounting_store_name' => Db::table('sales_stores')->select('name')
-                    ->whereColumn('sales_stores.tenant_id', 'payroll_slips.tenant_id')
-                    ->whereColumn('sales_stores.id', 'payroll_slips.accounting_store_id')]);
-            if ($manage && !$mine) {
-                $list->addSelect('dealer_payroll_snapshot->reviewed_at as reviewed_at')
-                    ->selectRaw('period_month < ? AS period_closed', [date('Y-m')]);
-            }
+        if ($kind === 'rules') {
+            $list->addSelect([
+                'employee_name' => User::queryNotDeleted()->selectRaw("COALESCE(NULLIF(nickname, ''), username)")
+                    ->where('dealer_commission_rules.recipient_type', 'EMPLOYEE')
+                    ->whereColumn('users.id', 'dealer_commission_rules.recipient_id'),
+                'store_name' => SalesStore::accessible()->select('name')
+                    ->where('dealer_commission_rules.recipient_type', 'STORE')
+                    ->whereColumn('sales_stores.id', 'dealer_commission_rules.recipient_id'),
+                'customer_name' => (new SalesStoreService())->dealerCustomers()->select('name_zh')
+                    ->whereColumn('customers.id', 'dealer_commission_rules.customer_id'),
+                'product_name' => (new DealerCompensationService())->ruleProducts()->select('name_zh')
+                    ->whereColumn('products.id', 'dealer_commission_rules.product_id'),
+            ]);
+        }
+        if (in_array($kind, ['slips', 'profiles', 'adjustments'], true)) {
+            $table = $query->from;
+            $list->addSelect([
+                'employee_name' => Db::table('users')->selectRaw("COALESCE(NULLIF(nickname, ''), username)")
+                    ->whereColumn('users.tenant_id', "$table.tenant_id")->whereColumn('users.id', "$table.user_id"),
+                'accounting_store_name' => Db::table('sales_stores')->select('name')
+                    ->whereColumn('sales_stores.tenant_id', "$table.tenant_id")
+                    ->whereColumn('sales_stores.id', "$table.accounting_store_id"),
+            ]);
+        }
+        if ($kind === 'slips' && $manage && !$mine) {
+            $list->addSelect('dealer_payroll_snapshot->reviewed_at as reviewed_at')
+                ->selectRaw('period_month < ? AS period_closed', [date('Y-m')]);
         }
         if ($export) {
             $rows = $list->lazyByIdDesc()->map(static fn (object $row): array => [
@@ -257,12 +272,18 @@ final class DealerCompensationController extends BaseController
     public function options(Request $request): Response
     {
         $keyword = '%' . trim((string)$request->get('keyword', '')) . '%';
+        if ($request->get('kind') === 'employee') {
+            $employees = User::queryNotDeleted()->where('status', 1)
+                ->where(static fn ($q) => $q->where('username', 'like', $keyword)->orWhere('nickname', 'like', $keyword))
+                ->selectRaw("id, IF(COALESCE(nickname, '') IN ('', username), username, CONCAT(nickname, ' · ', username)) AS label")
+                ->orderBy('username')->limit(30)->get();
+            return $this->success(['items' => $employees]);
+        }
         [$query, $key] = match ($request->get('kind')) {
-            'employee' => [User::queryNotDeleted()->where('status', 1), 'username'],
             'store' => [SalesStore::accessible()->where('enabled', 1), 'name'],
             'independent' => [SalesStore::accessible()->where('enabled', 1)->where('mode', SalesStore::INDEPENDENT), 'name'],
             'customer' => [(new SalesStoreService())->dealerCustomers(), 'name_zh'],
-            'product' => [Product::applySystemHiddenFilter(Product::queryNotDeleted())->where('status', 1), 'name_zh'],
+            'product' => [(new DealerCompensationService())->ruleProducts()->where('status', 1), 'name_zh'],
             default => throw new BusinessException('选项类型无效'),
         };
         return $this->success(['items' => $query->where($key, 'like', $keyword)->orderBy($key)->limit(30)->get(['id', $key . ' as label'])->all()]);

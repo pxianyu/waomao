@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerAddress, DealerBrand, DealerCartImport, DealerChannel, DealerOrderPreview, DealerProduct, DealerQuote } from '@/api/dealer'
 import type { HttpError } from '@/http/types'
 import { dealerCartKey, dealerMinimumOrder, dealerQuantityAllowed, dealerQuantityPrice, dealerTaxLabel, formatDealerMoney } from '@/api/dealer'
@@ -7,7 +8,7 @@ import DealerAddressField from '@/components/dealer-address-field.vue'
 
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '代客下单' } })
 
-interface Customer { id: number, name_zh: string, customer_no: string }
+interface Customer { id: number, name_zh: string, customer_no: string, is_temporary_transfer?: boolean }
 interface Employee { id: number, name: string }
 type SelectedLine = DealerProduct & { quantity: number | string, order_unit?: string }
 const quoteMode = ref(false)
@@ -66,6 +67,8 @@ const previous = ref<DealerOrderPreview>()
 const showImport = ref(false)
 const importText = ref('')
 const importFile = shallowRef<File>()
+const recognition = ref('')
+const reading = ref(false)
 const importResult = ref<DealerCartImport>()
 const outcome = ref<{ id: number, sales_no: string, status: string }>()
 const heading = ref<HTMLElement>()
@@ -174,9 +177,7 @@ function selectCustomer(item?: Customer) {
   brandId.value = 0
   brands.value = []
   previous.value = undefined
-  importText.value = ''
-  importFile.value = undefined
-  importResult.value = undefined
+  clearImportFile()
   Object.assign(form, { recipient: '', phone: '', address: '', requested_date: '', customer_po_no: '', remark: '' })
   if (item)
     void load('products')
@@ -224,6 +225,10 @@ watch([storeId, customer], async ([store_id, dealer], _, onCleanup) => {
   }
 })
 
+function clearAddressSelection() {
+  addressId.value = 0
+}
+
 function selectAddress() {
   const selected = addresses.value.find(item => item.id === addressId.value)
   if (selected) {
@@ -232,14 +237,41 @@ function selectAddress() {
   }
 }
 
+function clearImportFile() {
+  recognition.value = ''
+  importText.value = ''
+  importFile.value = undefined
+  importResult.value = undefined
+}
+
 // #ifdef H5
-/** 选择文件后直接核对，确认结果后才写入开单草稿。 */
 async function chooseImportFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file)
+  if (!file || busy.value)
     return
+  error.value = ''
+  if (/\.(?:pdf|jpe?g|png)$/i.test(file.name)) {
+    reading.value = true
+    busy.value = true
+    try {
+      const { readOrder } = await import('@waimao/order-recognition')
+      const result = await readOrder(file)
+      clearImportFile()
+      importText.value = result.text
+      recognition.value = `${result.usedOcr ? '本地 OCR' : 'PDF 文本'} · ${file.name}`
+    }
+    catch (failure) {
+      error.value = (failure as Error).message
+    }
+    finally {
+      reading.value = false
+      busy.value = false
+    }
+    return
+  }
+  clearImportFile()
   importFile.value = file
   await checkImport()
 }
@@ -298,7 +330,7 @@ function applyImport() {
     dealer_order_multiple: item.dealer_order_multiple,
     dealer_max_quantity: item.dealer_max_quantity,
   }))
-  importResult.value = undefined
+  clearImportFile()
   showImport.value = false
 }
 // #endif
@@ -436,8 +468,9 @@ onLoad(async (query) => {
   else if (customer.value && quoteMode.value) {
     await load('products')
   }
-  else if (!quoteId.value && channels.value?.length === 1) {
-    storeId.value = channels.value[0].id
+  else if (!quoteId.value && channels.value?.length) {
+    const preferred = channels.value.find(item => item.id === 0) ?? channels.value[0]
+    storeId.value = preferred.id
     await chooseChannel()
   }
 })
@@ -446,17 +479,22 @@ onLoad(async (query) => {
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell assisted-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </button>
         <h1 class="dealer-title">
           {{ exchangeId ? '登记换出单' : quoteMode ? editId ? '编辑报价' : '新建报价' : '代客下单' }}
         </h1>
-        <button class="dealer-button" @click="goBack">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" /> 返回
-        </button>
       </header>
       <p v-if="error" class="dealer-block dealer-error" role="alert">
         {{ error }}
       </p>
+      <view v-else-if="busy && !channels?.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在加载">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
+      </view>
       <p v-else-if="busy" class="dealer-block dealer-micro" role="status">
         正在处理…
       </p>
@@ -479,6 +517,9 @@ onLoad(async (query) => {
         </h2>
         <dl class="assisted-facts">
           <div><dt>接单渠道</dt><dd>{{ channel?.name }}</dd></div>
+          <div v-if="preview.is_temporary_transfer || customer?.is_temporary_transfer">
+            <dt>订单性质</dt><dd><span class="dealer-pill dealer-pill--transfer">临时调货</span></dd>
+          </div>
           <div><dt>经销商</dt><dd>{{ customer?.name_zh }}</dd></div>
           <div v-if="quote">
             <dt>报价单</dt><dd>{{ quote.quotation_no }}</dd>
@@ -564,7 +605,7 @@ onLoad(async (query) => {
           </h2>
           <label class="dealer-field">
             接单渠道
-            <select v-model.number="storeId" :disabled="busy || !!editId || !!exchangeId" @change="chooseChannel">
+            <select v-model.number="storeId" aria-label="接单渠道" :disabled="busy || !!editId || !!exchangeId" @change="chooseChannel">
               <option :value="-1" disabled>选择厂家或门店</option>
               <option v-for="item in channels" :key="item.id" :value="item.id">{{ item.name }}</option>
             </select>
@@ -572,6 +613,7 @@ onLoad(async (query) => {
           <div v-if="customer" class="dealer-summary-line dealer-block">
             <div class="assisted-item">
               <strong>{{ customer.name_zh }}</strong>
+              <span v-if="customer.is_temporary_transfer" class="dealer-pill dealer-pill--transfer ml-2">临时调货</span>
               <div class="dealer-micro">
                 {{ customer.customer_no }}
               </div>
@@ -582,13 +624,15 @@ onLoad(async (query) => {
           </div>
           <template v-else-if="storeId >= 0">
             <div class="assisted-search">
-              <label class="dealer-field">名称或编号<input v-model="customerSearch" class="dealer-input" confirm-type="search" :disabled="busy" @confirm="load('customers')"></label>
+              <label class="dealer-field">名称或编号<DealerSearchInput v-model="customerSearch" label="经销商名称或编号" class="dealer-input" :disabled="busy" @confirm="load('customers')" /></label>
               <button class="dealer-button" :disabled="busy" @click="load('customers')">
                 搜索
               </button>
             </div>
             <button v-for="item in customers" :key="item.id" class="dealer-button assisted-choice" :disabled="busy" @click="selectCustomer(item)">
-              <span class="assisted-item">{{ item.name_zh }}</span><span class="dealer-micro">{{ item.customer_no }}</span>
+              <span class="assisted-item">{{ item.name_zh }}</span>
+              <span v-if="item.is_temporary_transfer" class="dealer-pill dealer-pill--transfer">临时调货</span>
+              <span class="dealer-micro">{{ item.customer_no }}</span>
             </button>
             <p v-if="!customers.length && !busy && !error" class="dealer-micro">
               当前渠道没有符合条件的经销商。
@@ -606,27 +650,31 @@ onLoad(async (query) => {
               <div class="assisted-import-actions dealer-block">
                 <label class="dealer-button dealer-button--primary dealer-file-trigger" :aria-disabled="busy">
                   <text class="dealer-icon i-carbon-upload" aria-hidden="true" />
-                  {{ busy && importFile ? '正在核对…' : importFile ? '更换采购单' : '上传采购单' }}
-                  <component :is="browserInput" :aria-label="importFile ? '更换采购单' : '上传采购单'" type="file" class="dealer-file-input" accept=".xlsx,.csv,.txt,.tsv" :disabled="busy" @change="chooseImportFile" />
+                  {{ reading ? '正在本地识别…' : busy && importFile ? '正在核对…' : importFile || recognition ? '更换采购单' : '上传采购单' }}
+                  <component :is="browserInput" :aria-label="importFile || recognition ? '更换采购单' : '上传采购单'" type="file" class="dealer-file-input" accept=".xlsx,.csv,.txt,.tsv,.pdf,.jpg,.jpeg,.png" :disabled="busy" @change="chooseImportFile" />
                 </label>
-                <text v-if="importFile" class="dealer-micro" role="status">{{ importFile.name }}</text>
-                <button v-if="importFile" class="dealer-button dealer-button--plain" :disabled="busy" @click="importFile = undefined; importResult = undefined">
+                <button v-if="importFile || recognition" class="dealer-button dealer-button--plain" :disabled="busy" @click="clearImportFile">
                   移除文件
                 </button>
+                <text v-if="importFile || recognition" class="dealer-micro assisted-source" role="status">{{ importFile?.name || recognition }}</text>
               </div>
+              <p v-if="!recognition && !importFile" class="dealer-micro">
+                支持 XLSX、CSV、TXT、TSV、PDF（最多 5 页）、JPG 和 PNG，文件不超过 5 MB。
+              </p>
               <label v-if="!importFile" class="dealer-field">
-                粘贴商品清单
-                <component :is="browserTextarea" class="dealer-input" rows="4" placeholder="SKU、单位、数量，或 SKU、数量" :value="importText" :disabled="busy" @input="importText = ($event.target as HTMLTextAreaElement).value; importResult = undefined" />
+                {{ recognition ? '核对识别结果' : '粘贴商品清单' }}
+                <span v-if="recognition" class="dealer-micro assisted-hint">请对照原件核对行数，删除标题和合计行。每行按货号、单位、数量填写，用逗号分隔。</span>
+                <component :is="browserTextarea" class="dealer-input" rows="4" aria-label="采购单内容" placeholder="SKU、单位、数量，或 SKU、数量" :value="importText" :disabled="busy" @input="importText = ($event.target as HTMLTextAreaElement).value; importResult = undefined" />
               </label>
               <div class="assisted-import-actions dealer-block">
                 <button class="dealer-button" :disabled="busy" @click="downloadImportTemplate">
                   下载导入模板
                 </button>
-                <button v-if="!importFile && products.length" class="dealer-button" :disabled="busy" @click="fillImportExample">
+                <button v-if="!importFile && !importText && products.length" class="dealer-button" :disabled="busy" @click="fillImportExample">
                   填入示例
                 </button>
                 <button v-if="!importFile || (!busy && !importResult)" class="dealer-button dealer-button--primary" :disabled="busy || (!importFile && !importText.trim())" @click="checkImport">
-                  {{ importFile ? '重新核对当前文件' : '解析并校验' }}
+                  {{ importFile ? '重新核对当前文件' : recognition ? '确认明细并校验' : '解析并校验' }}
                 </button>
               </div>
               <template v-if="importResult">
@@ -652,7 +700,7 @@ onLoad(async (query) => {
                 选择商品
               </h2>
               <div class="assisted-search">
-                <label class="dealer-field">商品搜索<input v-model="productSearch" class="dealer-input" placeholder="名称、货号或条码" confirm-type="search" :disabled="busy" @confirm="load('products')"></label>
+                <label class="dealer-field">商品搜索<DealerSearchInput v-model="productSearch" label="商品搜索" class="dealer-input" placeholder="名称、货号或条码" :disabled="busy" @confirm="load('products')" /></label>
                 <button class="dealer-button" :disabled="busy" @click="load('products')">
                   搜索
                 </button>
@@ -778,8 +826,8 @@ onLoad(async (query) => {
               </button>
             </div>
             <div v-else class="assisted-grid">
-              <label class="dealer-field">联系人<input v-model="form.recipient" class="dealer-input" aria-label="联系人" :maxlength="80" :disabled="busy" required @input="addressId = 0"></label>
-              <label class="dealer-field">联系电话<input v-model="form.phone" class="dealer-input" aria-label="联系电话" type="tel" :maxlength="24" :disabled="busy" required @input="addressId = 0"></label>
+              <label class="dealer-field">联系人<input v-model="form.recipient" class="dealer-input" aria-label="联系人" :maxlength="80" :disabled="busy" required @input="clearAddressSelection"></label>
+              <label class="dealer-field">联系电话<input v-model="form.phone" class="dealer-input" aria-label="联系电话" type="tel" :maxlength="24" :disabled="busy" required @input="clearAddressSelection"></label>
             </div>
             <DealerAddressField v-if="form.delivery === 'DELIVERY' && !addressId" v-model="form.address" :disabled="busy" />
           </section>
@@ -872,6 +920,15 @@ onLoad(async (query) => {
   align-items: end;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
+}
+.assisted-source {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.assisted-hint {
+  display: block;
+  margin-block: var(--space-2);
+  font-weight: 400;
 }
 .assisted-import-actions {
   display: flex;

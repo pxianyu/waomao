@@ -57,7 +57,37 @@
             @click="openBulkContent"
             >批量改内容</ElButton
           >
-          <WaimaoFileActions :actions="productFileActions" @action="handleFileAction" />
+          <ElDropdown v-if="hasAuth('import')" trigger="click" @command="handleFileAction">
+            <ElButton :icon="Upload" :disabled="!meta">导入</ElButton>
+            <template #dropdown>
+              <ElDropdownMenu>
+                <ElDropdownItem command="import">导入商品</ElDropdownItem>
+                <ElDropdownItem command="importWithImages">带图导入</ElDropdownItem>
+              </ElDropdownMenu>
+            </template>
+          </ElDropdown>
+          <ElDropdown v-if="hasAuth('export')" trigger="click" @command="handleFileAction">
+            <ElButton :icon="Download" :disabled="!meta">导出</ElButton>
+            <template #dropdown>
+              <ElDropdownMenu>
+                <ElDropdownItem
+                  v-for="action in productExports"
+                  :key="action.key"
+                  :command="action.key"
+                  :disabled="action.disabled || action.loading"
+                >
+                  {{ action.label }}
+                </ElDropdownItem>
+              </ElDropdownMenu>
+            </template>
+          </ElDropdown>
+          <ElButton
+            v-if="hasAuth('export')"
+            :disabled="!selectedRows.length"
+            @click="openQuickQuote"
+          >
+            极速报价
+          </ElButton>
           <ElButton
             v-if="hasAuth('create')"
             type="primary"
@@ -488,11 +518,45 @@
                   />
                   <ElInput v-else v-model="form[field.key]" />
                 </ElFormItem>
+                <div v-if="section.key === 'spec'" class="form-item-wide">
+                  <ElFormItem label="辅助条码（多条码，最多 20 个）">
+                    <div class="w-full space-y-2">
+                      <div class="flex flex-wrap gap-2">
+                        <ElInput
+                          v-model="barcodeInput"
+                          class="!w-64"
+                          maxlength="200"
+                          placeholder="输入条码按回车添加，支持逗号分隔"
+                          @keyup.enter.prevent="addBarcodes"
+                        />
+                        <ElButton @click="addBarcodes">添加条码</ElButton>
+                      </div>
+                      <div v-if="extraBarcodes.length" class="flex flex-wrap gap-1.5">
+                        <ElTag
+                          v-for="(code, idx) in extraBarcodes"
+                          :key="code"
+                          closable
+                          @close="extraBarcodes.splice(idx, 1)"
+                        >
+                          {{ code }}
+                        </ElTag>
+                      </div>
+                    </div>
+                  </ElFormItem>
+                  <ElCheckbox
+                    v-if="savedVariantGroup && existingVariants.length > 0 && hasAuth('update')"
+                    v-model="syncCommonToVariants"
+                    class="mb-2"
+                  >
+                    保存时将公共资料（名称/分类/品牌/起订量/限购/主图/详情/可售范围）同步至同组全部规格
+                  </ElCheckbox>
+                </div>
                 <ProductVariants
                   v-if="section.key === 'spec' && multiSpec"
                   :ref="setVariantEditor"
                   v-model:current="variantCurrent"
                   :existing="existingVariants"
+                  :auxiliary-units="auxiliaryUnits"
                   :saved-group="savedVariantGroup"
                   :can-create="hasAuth('create') && (!form.id || hasAuth('update'))"
                   :can-edit="hasAuth('update')"
@@ -556,6 +620,13 @@
                         :min="0"
                         :precision="4"
                         :controls="false"
+                      />
+                    </ElFormItem>
+                    <ElFormItem label="单位条码（选填）">
+                      <ElInput
+                        v-model.trim="row.barcode"
+                        maxlength="64"
+                        placeholder="扫描此条码将自动按该单位加购"
                       />
                     </ElFormItem>
                     <ElButton link type="danger" @click="auxiliaryUnits.splice(unitIndex, 1)"
@@ -1139,7 +1210,36 @@
   const filters = reactive<Record<string, string>>({})
   const form = reactive<ProductPayload>({})
   const existingVariants = ref<ProductVariant[]>([])
-  const variantCurrent = ref<ProductVariantDraft>({ spec_zh: '', sku_no: '' })
+  const variantCurrent = ref<ProductVariantDraft>({ spec_zh: '', sku_no: '', dealer_barcode: '' })
+  const extraBarcodes = ref<string[]>([])
+  const barcodeInput = ref('')
+  const syncCommonToVariants = ref(false)
+  const addBarcodes = () => {
+    const parts = barcodeInput.value
+      .split(/[\r\n,，;；]+/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+    if (!parts.length) return
+    const primary = String(form.dealer_barcode ?? '')
+      .trim()
+      .toLowerCase()
+    const seen = new Set(extraBarcodes.value.map((item) => item.toLowerCase()))
+    for (const code of parts) {
+      if (code.length > 64) {
+        ElMessage.warning(`条码「${code.slice(0, 16)}…」超过 64 字，已跳过`)
+        continue
+      }
+      const key = code.toLowerCase()
+      if (key === primary || seen.has(key)) continue
+      if (extraBarcodes.value.length >= 20) {
+        ElMessage.warning('单个规格最多维护 20 个辅助条码')
+        break
+      }
+      seen.add(key)
+      extraBarcodes.value.push(code)
+    }
+    barcodeInput.value = ''
+  }
   let variantEditor: InstanceType<typeof ProductVariants> | null = null
   // 规格编辑器位于分区循环内，用函数引用接收唯一的编辑器实例。
   const setVariantEditor = (editor: Element | ComponentPublicInstance | null) => {
@@ -1376,19 +1476,7 @@
     { value: 'gross_weight', label: '毛重(kg)' },
     { value: 'net_weight', label: '净重(kg)' }
   ]
-  const productFileActions = computed<WaimaoFileAction[]>(() => [
-    {
-      key: 'import',
-      label: '导入',
-      kind: 'import',
-      disabled: !meta.value
-    },
-    {
-      key: 'importWithImages',
-      label: '导入（带图片）',
-      kind: 'import',
-      disabled: !meta.value
-    },
+  const productExports = computed<WaimaoFileAction[]>(() => [
     {
       key: 'exportCurrent',
       label: '导出当前页',
@@ -1405,24 +1493,17 @@
     },
     {
       key: 'export',
-      label: '导出',
+      label: '导出全部',
       kind: 'export',
       loading: exporting.value,
       disabled: !meta.value
     },
     {
       key: 'exportWithImage',
-      label: '带图导出',
+      label: '带图导出全部',
       kind: 'export',
       loading: exportingWithImage.value,
       disabled: !meta.value
-    },
-    {
-      key: 'quickQuote',
-      label: '极速报价',
-      kind: 'template',
-      auth: 'export',
-      disabled: selectedRows.value.length === 0
     },
     {
       key: 'exportSelected',
@@ -1481,7 +1562,10 @@
 
   const resetForm = () => {
     existingVariants.value = []
-    variantCurrent.value = { spec_zh: '', sku_no: '' }
+    variantCurrent.value = { spec_zh: '', sku_no: '', dealer_barcode: '' }
+    extraBarcodes.value = []
+    barcodeInput.value = ''
+    syncCommonToVariants.value = false
     multiSpec.value = false
     savedVariantGroup.value = false
     attributeValues.value = {}
@@ -1544,8 +1628,12 @@
       spec_zh: detail.spec_zh ?? '',
       sku_no: detail.sku_no ?? '',
       dealer_standard_price: Number(detail.dealer_standard_price),
-      suggested_retail_price: Number(detail.suggested_retail_price)
+      suggested_retail_price: Number(detail.suggested_retail_price),
+      dealer_barcode: String(detail.dealer_barcode ?? '')
     }
+    extraBarcodes.value = [...(detail.dealer_barcodes ?? [])]
+    barcodeInput.value = ''
+    syncCommonToVariants.value = false
     attributeValues.value = detail.custom_attributes ?? {}
     tiersEnabled.value = detail.dealer_tiers_enabled
     priceSchemes.value = detail.dealer_price_schemes
@@ -1554,7 +1642,8 @@
       factor: row.factor,
       price: Number(row.price),
       suggested_retail_price:
-        row.suggested_retail_price == null ? undefined : Number(row.suggested_retail_price)
+        row.suggested_retail_price == null ? undefined : Number(row.suggested_retail_price),
+      barcode: row.barcode ?? ''
     }))
     sellScope.value = detail.dealer_sell_scope ?? {
       ...defaultSellScope,
@@ -1741,7 +1830,6 @@
       exportCurrentWithImage: () => exportCurrentRows(true),
       export: () => exportRows(false),
       exportWithImage: () => exportRows(true),
-      quickQuote: openQuickQuote,
       exportSelected: () => exportSelectedRows(false),
       exportSelectedWithImage: () => exportSelectedRows(true),
       importTemplate: downloadImportTemplate
@@ -2101,6 +2189,9 @@
         ...form,
         ...(savedVariantGroup.value ? variantCurrent.value : specs?.first),
         variants: specs?.variants,
+        variant_updates: specs?.variantUpdates,
+        sync_common_to_variants: syncCommonToVariants.value,
+        dealer_barcodes: extraBarcodes.value,
         brand_id: Number(form.brand_id) || null,
         custom_attributes: Object.fromEntries(
           activeAttributes.value.map(({ id }) => [id, attributeValues.value[id] ?? ''])
@@ -2112,7 +2203,8 @@
           factor: row.factor,
           price: String(row.price),
           suggested_retail_price:
-            row.suggested_retail_price == null ? null : String(row.suggested_retail_price)
+            row.suggested_retail_price == null ? null : String(row.suggested_retail_price),
+          ...(row.barcode?.trim() ? { barcode: row.barcode.trim() } : {})
         })),
         dealer_price_schemes: priceSchemes.value.map((scheme) => ({
           ...scheme,

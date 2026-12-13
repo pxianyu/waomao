@@ -453,6 +453,8 @@ class ProductRepository extends BaseRepository
                 'sales_price' => (string)($row['sales_price'] ?? '0'),
                 'dealer_standard_price' => (string)($row['dealer_standard_price'] ?? '0'),
                 'suggested_retail_price' => (string)($row['suggested_retail_price'] ?? '0'),
+                'dealer_barcode' => (string)($row['dealer_barcode'] ?? ''),
+                'dealer_min_quantity' => (int)$row['dealer_min_quantity'],
                 'attr1' => (string)($row['attr1'] ?? ''),
                 'attr2' => (string)($row['attr2'] ?? ''),
                 'attr3' => (string)($row['attr3'] ?? ''),

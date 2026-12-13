@@ -102,6 +102,7 @@
           clearable
           class="!w-64"
           @keyup.enter="search"
+          @clear="search"
         />
         <ElSelect
           v-if="queue === 'all'"
@@ -132,6 +133,16 @@
           <ElOption label="自主订货" value="SELF" />
           <ElOption label="代客下单" value="ASSISTED" />
         </ElSelect>
+        <ElSelect
+          v-model="temporaryTransfer"
+          placeholder="全部类型"
+          clearable
+          class="!w-34"
+          @change="search"
+        >
+          <ElOption label="临时调货" value="1" />
+          <ElOption label="常规订货" value="0" />
+        </ElSelect>
         <ElDatePicker
           v-model="dates"
           type="daterange"
@@ -142,10 +153,22 @@
         />
         <ElButton @click="search">查询</ElButton>
         <ElButton
-          v-if="scopedStore !== undefined || scopedProduct || scopedCustomer || scopedEmployee"
-          @click="clearReportScope"
+          v-if="
+            keyword ||
+            status ||
+            source ||
+            temporaryTransfer ||
+            dates?.length ||
+            overdue ||
+            scopedStore !== undefined ||
+            scopedProduct ||
+            scopedCustomer ||
+            scopedEmployee ||
+            queryId('id')
+          "
+          @click="resetFilters"
         >
-          清除统计下钻筛选
+          重置
         </ElButton>
         <ElButton v-if="orderMenu && hasAuth('export')" :loading="exporting" @click="exportOrders()"
           >导出筛选结果</ElButton
@@ -208,6 +231,13 @@
         <ElTableColumn label="经销商 / 渠道" min-width="180">
           <template #default="{ row }">
             <span>{{ row.customer }}</span>
+            <ElTag
+              v-if="row.is_temporary_transfer"
+              type="warning"
+              size="small"
+              class="ml-1 align-middle"
+              >临时调货</ElTag
+            >
             <span class="order-cell-secondary">
               {{ row.channel }} · {{ row.source === 'SELF' ? '自主订货' : '代客下单' }}
             </span>
@@ -693,6 +723,7 @@
     channel: string
     mode: 'SHARED' | 'INDEPENDENT'
     source: string
+    is_temporary_transfer?: boolean
     delivery: string
     recipient: string
     requested_date?: string | null
@@ -764,6 +795,7 @@
     () => orderMenu.value && user.info.permissions?.includes('waimao.page.dealer_orders.create')
   )
   const route = useRoute()
+  const router = useRouter()
   const section = computed(() => route.meta.dmsSection)
   const queryText = (key: string) => String(route.query[key] ?? '')
   const queryId = (key: string) =>
@@ -796,6 +828,7 @@
   const channels = ref<Array<{ id: number; name: string }>>([])
   let loadedChannels = false
   const source = ref('')
+  const temporaryTransfer = ref('')
   const dates = ref<[string, string] | undefined>(
     queryText('from') && queryText('to') ? [queryText('from'), queryText('to')] : undefined
   )
@@ -811,6 +844,7 @@
     awaiting_shipment: queue.value === 'ship' ? '1' : undefined,
     overdue: overdue.value ? '1' : undefined,
     source: source.value,
+    temporary_transfer: temporaryTransfer.value || undefined,
     store_id: scopedStore.value,
     product_id: scopedProduct.value,
     customer_id: scopedCustomer.value,
@@ -945,11 +979,22 @@
     }
   }
 
-  function clearReportScope() {
+  async function resetFilters() {
+    keyword.value = ''
+    status.value = ''
+    source.value = ''
+    temporaryTransfer.value = ''
+    dates.value = undefined
+    overdue.value = false
     scopedStore.value = undefined
     scopedProduct.value = undefined
     scopedCustomer.value = undefined
     scopedEmployee.value = undefined
+    if (queryId('id')) {
+      const rest = { ...route.query }
+      delete rest.id
+      await router.replace({ query: rest })
+    }
     return search()
   }
 

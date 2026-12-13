@@ -24,6 +24,7 @@ final class RouteAuthenticationTest extends HttpTestCase
         '/api/inventory/stocks/export',
         '/api/inventory/stocks/audit-template',
         '/api/masterdata/templates/download',
+        '/api/materials/download',
         '/api/product/competitors/export-all',
         '/api/product/competitors/export-current',
         '/api/product/suppliers/export-all',
@@ -351,6 +352,8 @@ final class RouteAuthenticationTest extends HttpTestCase
     private function successfulGetPath(string $uri): string
     {
         if (!in_array($uri, [
+            '/api/dealer-quotes/document',
+            '/api/materials/download',
             '/api/customers/contacts',
             '/api/customers/contacts/detail',
             '/api/customers/duplicate-check',
@@ -433,6 +436,8 @@ final class RouteAuthenticationTest extends HttpTestCase
         }
 
         return match ($uri) {
+            '/api/dealer-quotes/document' => $uri . '?id=' . $this->temporaryPublishedQuoteId($tenantId, $userId),
+            '/api/materials/download' => $uri . '?id=' . $this->temporaryMaterialId($tenantId),
             '/api/customers/contacts' => $uri . '?customer_id=' . $this->contactFixture($tenantId)->customer_id,
             '/api/customers/contacts/detail' => $uri
                 . '?customer_id=' . $this->contactFixture($tenantId)->customer_id
@@ -722,6 +727,38 @@ final class RouteAuthenticationTest extends HttpTestCase
                 'dealer_quote_snapshot' => '{}',
             ])],
         };
+    }
+
+    private function temporaryPublishedQuoteId(int $tenantId, int $userId): int
+    {
+        $marker = 'QA-' . bin2hex(random_bytes(6));
+        $owner = ['tenant_id' => $tenantId, 'owner_user_id' => $userId];
+        $customerId = $this->temporaryFixtureId('customers', $owner + [
+            'customer_no' => $marker, 'name_zh' => $marker, 'dealer_status' => 'ACTIVE', 'is_public_pool' => 0,
+        ]);
+        return $this->temporaryFixtureId('quotations', $owner + [
+            'customer_id' => $customerId, 'quotation_no' => $marker, 'dealer_store_id' => 0,
+            'currency_code' => 'CNY', 'status' => 'PUBLISHED', 'quote_date' => date('Y-m-d'),
+            'valid_until' => date('Y-m-d', strtotime('+1 day')),
+            'dealer_quote_snapshot' => json_encode(['manufacturer' => $marker, 'customer' => $marker], JSON_THROW_ON_ERROR),
+        ]);
+    }
+
+    private function temporaryMaterialId(int $tenantId): int
+    {
+        $dir = runtime_path('materials');
+        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot create material directory.');
+        }
+        $name = 'route-' . bin2hex(random_bytes(6)) . '.txt';
+        $path = $dir . '/' . $name;
+        $size = file_put_contents($path, $name);
+        self::assertSame(strlen($name), $size);
+        self::$temporaryFiles[] = $path;
+        return $this->temporaryFixtureId('materials', [
+            'tenant_id' => $tenantId, 'name' => $name, 'storage_key' => $name,
+            'extension' => 'txt', 'mime' => 'text/plain', 'size' => $size,
+        ]);
     }
 
     private function temporaryExportTaskId(string $dataset, int $tenantId, int $userId): int

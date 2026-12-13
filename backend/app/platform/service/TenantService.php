@@ -141,9 +141,6 @@ final class TenantService
             $package = $this->defaultTrialPackage();
             $packageId = (int)$package->id;
         }
-        if ($packageId > 0 && !Package::query()->where('id', $packageId)->whereNull('deleted_at')->exists()) {
-            throw new BusinessException('套餐不存在');
-        }
 
         $now = Tenant::nowString();
         $packageStartedAt = $payload['packageStartedAt'] ?? $payload['package_started_at'] ?? null;
@@ -151,6 +148,9 @@ final class TenantService
         $trialEndedAt = $payload['trialEndedAt'] ?? $payload['trial_ended_at'] ?? null;
         if ($id === 0 && $packageId > 0) {
             $package ??= Package::query()->where('id', $packageId)->whereNull('deleted_at')->first();
+            if (!$package instanceof Package || (int)$package->getAttribute('status') !== 1) {
+                throw new BusinessException('套餐不存在或已停用');
+            }
             if ($packageStartedAt === null || trim((string)$packageStartedAt) === '') {
                 $packageStartedAt = $now;
             }
@@ -160,7 +160,7 @@ final class TenantService
                     ? Carbon::now()->addDays($durationDays)->format('Y-m-d H:i:s')
                     : null;
             }
-            if ((int)($package?->is_trial ?? 0) === 1 && ($trialEndedAt === null || trim((string)$trialEndedAt) === '')) {
+            if ((int)$package->getAttribute('is_trial') === 1 && ($trialEndedAt === null || trim((string)$trialEndedAt) === '')) {
                 $trialEndedAt = $packageExpiredAt;
             }
         }
@@ -170,11 +170,11 @@ final class TenantService
             'contact_name' => trim((string)($payload['contactName'] ?? $payload['contact_name'] ?? '')),
             'contact_mobile' => trim((string)($payload['contactMobile'] ?? $payload['contact_mobile'] ?? '')),
             'contact_email' => trim((string)($payload['contactEmail'] ?? $payload['contact_email'] ?? '')),
-            'status' => (int)($payload['status'] ?? 1) === 0 ? 0 : 1,
             'updated_at' => $now,
         ];
         if ($id === 0) {
             $data += [
+                'status' => (int)($payload['status'] ?? 1) === 0 ? 0 : 1,
                 'package_id' => $packageId,
                 'package_started_at' => $packageStartedAt,
                 'package_expired_at' => $packageExpiredAt,

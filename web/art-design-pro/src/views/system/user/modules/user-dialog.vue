@@ -54,7 +54,13 @@
         <ElInput v-model="form.email" placeholder="请输入邮箱" />
       </ElFormItem>
       <ElFormItem label="部门">
-        <ElSelect v-model="form.bumen_id" clearable filterable placeholder="请选择部门">
+        <ElSelect
+          :model-value="form.bumen_id || undefined"
+          clearable
+          filterable
+          placeholder="请选择部门"
+          @update:model-value="form.bumen_id = $event || 0"
+        >
           <ElOption
             v-for="item in options.departments"
             :key="item.id"
@@ -64,7 +70,13 @@
         </ElSelect>
       </ElFormItem>
       <ElFormItem label="角色">
-        <ElSelect v-model="form.juese_id" clearable filterable placeholder="请选择角色">
+        <ElSelect
+          :model-value="form.juese_id || undefined"
+          clearable
+          filterable
+          placeholder="请选择角色"
+          @update:model-value="form.juese_id = $event || 0"
+        >
           <ElOption
             v-for="role in options.roles"
             :key="role.id"

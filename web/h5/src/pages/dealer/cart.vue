@@ -124,7 +124,7 @@ onShow(async () => {
     await load()
   }
   catch {
-    error.value = '接单渠道读取失败，请重新打开购物车。'
+    error.value = '订货车读取失败，请重新打开页面。'
   }
   finally {
     loading.value = false
@@ -139,10 +139,7 @@ onShow(async () => {
         <h1 class="dealer-title">
           订货车
         </h1>
-        <text v-if="channel" class="market-channel">{{ channel.name }}</text>
-        <navigator class="dealer-button" url="/pages/dealer/members">
-          我的
-        </navigator>
+        <text v-if="cart?.items.length" class="dealer-micro">共 {{ cart.items.length }} 项</text>
       </header>
 
       <view v-if="error" class="dealer-paper dealer-block dealer-error" role="alert">
@@ -151,11 +148,13 @@ onShow(async () => {
           重试
         </button>
       </view>
-      <view v-if="loading && !cart" class="dealer-empty" role="status">
-        正在读取购物车…
+      <view v-if="loading && !cart" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取订货车">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="!channel && !error" class="dealer-empty">
-        当前渠道未开放订货。
+        当前账号暂未开放订货。
       </view>
       <view v-else-if="cart && !cart.items.length" class="market-cart-empty dealer-paper dealer-block">
         <text class="dealer-icon i-carbon-shopping-cart" aria-hidden="true" />
@@ -173,7 +172,7 @@ onShow(async () => {
         <section class="dealer-paper market-cart-items" aria-label="已加购商品">
           <view v-for="line in cart.items" :key="dealerCartKey(line)" class="market-cart-line">
             <button
-              class="dealer-button dealer-button--plain dealer-button--icon market-cart-check"
+              role="button" class="dealer-button dealer-button--plain dealer-button--icon market-cart-check"
               :aria-label="`结算 ${line.product?.name_zh || line.product_id} ${line.unit_code ?? line.product?.unit_code ?? ''}`"
               :aria-pressed="checked.includes(line)"
               :disabled="saving || !available.includes(line)"
@@ -187,7 +186,7 @@ onShow(async () => {
                 :src="line.product.image_url.startsWith('/') ? imageBase + line.product.image_url : line.product.image_url"
                 class="market-cart-photo" mode="aspectFit" @error="brokenImages.push(line.product_id)"
               />
-              <text v-else class="dealer-icon i-carbon-image" />
+              <text v-else class="dealer-icon i-carbon-package" />
             </view>
             <view class="market-cart-product">
               <navigator v-if="line.product && channel?.abilities.includes('catalog')" :url="`/pages/dealer/product?store_id=${channel!.id}&product_id=${line.product_id}`">
@@ -204,7 +203,7 @@ onShow(async () => {
                 <text v-if="line.unit_code"> · 1 {{ line.unit_code }} = {{ line.unit_factor }} {{ line.product.unit_code }}</text>
               </view>
               <view v-else class="dealer-micro dealer-error">
-                {{ line.unit_code ? `${line.unit_code} 当前不可订购，请移除` : '当前渠道不可订购，请移除' }}
+                {{ line.unit_code ? `${line.unit_code} 当前不可订购，请移除` : '商品当前不可订购，请移除' }}
               </view>
               <view v-if="line.product && !available.includes(line)" class="dealer-micro dealer-error">
                 请调整数量 · {{ dealerMinimumOrder(line.product, line.unit_factor ?? 1) }} {{ line.unit_code ?? line.product.unit_code }}起
@@ -245,7 +244,7 @@ onShow(async () => {
                 >
                   +
                 </button>
-                <button class="dealer-button dealer-button--icon dealer-button--plain" :aria-label="`移除 ${line.product?.name_zh || line.product_id} ${line.unit_code ?? line.product?.unit_code ?? ''}`" :disabled="saving" @click="update(line, 0)">
+                <button role="button" class="dealer-button dealer-button--icon dealer-button--plain" :aria-label="`移除 ${line.product?.name_zh || line.product_id} ${line.unit_code ?? line.product?.unit_code ?? ''}`" :disabled="saving" @click="update(line, 0)">
                   <text class="dealer-icon i-carbon-trash-can" aria-hidden="true" />
                 </button>
               </view>
@@ -254,7 +253,8 @@ onShow(async () => {
         </section>
         <section class="dealer-paper market-cart-summary" aria-label="购物车小计">
           <view>
-            <button class="market-cart-all dealer-button dealer-button--plain" :disabled="saving || !available.length" :aria-pressed="available.length > 0 && checked.length === available.length" @click="checkedIds = checked.length === available.length ? [] : null">
+            <button role="button" class="market-cart-all dealer-button dealer-button--plain" :disabled="saving || !available.length" :aria-pressed="available.length > 0 && checked.length === available.length" @click="checkedIds = checked.length === available.length ? [] : null">
+              <text class="dealer-icon" :class="available.length && checked.length === available.length ? 'i-carbon-checkmark-filled' : 'i-carbon-circle-dash'" aria-hidden="true" />
               全选
             </button>
             <view class="market-cart-sum">
@@ -322,6 +322,11 @@ onShow(async () => {
   overflow: hidden;
 }
 
+.market-cart-image .dealer-icon {
+  width: 36%;
+  height: 36%;
+}
+
 .market-cart-photo {
   width: 100%;
   height: 100%;
@@ -356,7 +361,7 @@ onShow(async () => {
   font-weight: 750;
 }
 
-.market-cart-summary > view {
+.market-cart-summary > :is(view, uni-view) {
   display: flex;
   align-items: center;
   min-width: 0;
@@ -364,7 +369,8 @@ onShow(async () => {
 }
 
 .market-cart-all {
-  padding-inline: 6px;
+  gap: 4px;
+  padding-inline: 0;
   font-size: 13px;
 }
 
@@ -383,8 +389,19 @@ onShow(async () => {
   margin-inline-start: auto;
 }
 
+.market-cart-stepper .dealer-button:not(.dealer-button--plain) {
+  background: var(--dealer-raised);
+  border: none;
+  font-size: 20px;
+  border-radius: 0 12px 12px 0;
+}
+
+.market-cart-stepper .dealer-button:first-child {
+  border-radius: 12px 0 0 12px;
+}
+
 .market-cart-quantity {
-  width: 68px;
+  width: 56px;
   height: var(--dealer-control-height);
   padding: 0;
   border: 0;
@@ -413,9 +430,10 @@ onShow(async () => {
   .market-cart-summary {
     position: fixed;
     z-index: 8;
-    inset: auto var(--dealer-gap) calc(var(--market-nav-height) + 8px + env(safe-area-inset-bottom));
-    padding: 8px 12px;
-    box-shadow: 0 4px 20px var(--dealer-shadow);
+    inset: auto 0 calc(var(--market-nav-height) + env(safe-area-inset-bottom));
+    padding: 12px var(--dealer-gap);
+    border-top: 1px solid var(--dealer-rule);
+    border-radius: 0;
   }
 }
 

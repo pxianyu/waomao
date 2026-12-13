@@ -30,13 +30,13 @@ onShow(load)
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <navigator class="dealer-nav-back" url="/pages/dealer/members" open-type="redirect">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </navigator>
         <h1 class="dealer-title">
           消息公告
         </h1>
-        <navigator class="dealer-button" url="/pages/dealer/members" open-type="redirect">
-          我的账户
-        </navigator>
       </header>
       <view v-if="loading" class="dealer-empty" role="status">
         正在读取公告…

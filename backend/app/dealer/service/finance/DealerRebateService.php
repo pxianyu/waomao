@@ -5,18 +5,23 @@ declare(strict_types=1);
 namespace app\dealer\service\finance;
 
 use app\database\tables\DealerRebatePoliciesDataBase;
+use app\database\tables\DealerRebateSettlementsDataBase;
 use app\dealer\service\sales\DealerOrderService;
 use app\exception\BusinessException;
+use app\merchant\model\Receivable;
 use app\merchant\service\auth\CurrentUserContext;
 use app\service\Money;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Database\UniqueConstraintViolationException;
 use stdClass;
 use support\Db;
 
-/** 维护返利政策并按已完成订单的实际核销净额测算。 */
+/** 维护返利政策并按已完成订单的实际核销净额测算及结算。 */
 final class DealerRebateService
 {
+    public const string MODE_CREDIT_OFFSET = 'CREDIT_OFFSET';
+    public const string MODE_CASH_PAYOUT = 'CASH_PAYOUT';
     /** 当前商户可维护的返利政策。 */
     public function policies(): Builder
     {
@@ -112,16 +117,213 @@ final class DealerRebateService
             ->select(['r.customer_id', 'r.accounting_store_id', 'customer.name_zh as customer', 'book.name as book'])
             ->selectRaw('SUM(r.received_amount) AS net_amount')->get();
         $rate = bcdiv((string)$policy->rate, '100', 6);
-        return $rows->map(static function (stdClass $row) use ($policy, $rate): array {
+        $settlements = Db::table(DealerRebateSettlementsDataBase::TABLE)
+            ->where(['tenant_id' => $tenantId, 'policy_id' => $id])
+            ->get()
+            ->keyBy(static fn (stdClass $row): string => $row->customer_id . ':' . $row->accounting_store_id);
+
+        return $rows->map(static function (stdClass $row) use ($policy, $rate, $settlements): array {
             $amount = Money::format($row->net_amount);
+            $rebate = Money::cmp($amount, $policy->minimum_amount) >= 0 ? Money::mul($amount, $rate, 2) : '0.00';
+            $settled = $settlements->get($row->customer_id . ':' . $row->accounting_store_id);
+            $status = $settled !== null ? 'SETTLED' : (Money::gt($rebate, '0') ? 'PENDING' : 'INELIGIBLE');
             return [
-                'customer_id' => $row->customer_id,
+                'customer_id' => (int)$row->customer_id,
                 'customer' => $row->customer,
-                'accounting_store_id' => $row->accounting_store_id,
+                'accounting_store_id' => (int)$row->accounting_store_id,
                 'book' => $row->book ?? '厂家统一账套',
                 'net_amount' => $amount,
-                'rebate_amount' => Money::cmp($amount, $policy->minimum_amount) >= 0 ? Money::mul($amount, $rate, 2) : '0.00',
+                'rebate_amount' => $rebate,
+                'settlement_status' => $status,
+                'settlement_id' => $settled !== null ? (int)$settled->id : null,
+                'settlement_mode' => $settled?->mode,
+                'settled_amount' => $settled !== null ? Money::format($settled->settled_amount, 2) : null,
+                'allocated_amount' => $settled !== null ? Money::format($settled->allocated_amount, 2) : null,
+                'voucher_id' => $settled?->voucher_id !== null ? (int)$settled->voucher_id : null,
+                'payout_reference' => $settled?->payout_reference ?? '',
+                'settled_at' => $settled?->settled_at,
             ];
         })->all();
+    }
+
+    /** 确认返利冲减应收或线下兑付，并按政策+经销商+账套唯一键防重复结算。 */
+    public function settle(int $policyId, int $customerId, int $accountingStoreId, string $mode, string $payoutReference, string $remark): array
+    {
+        if (!in_array($mode, [self::MODE_CREDIT_OFFSET, self::MODE_CASH_PAYOUT], true)) {
+            throw new BusinessException('请选择有效的返利结算方式');
+        }
+        $payoutReference = trim($payoutReference);
+        $remark = trim($remark);
+        if ($mode === self::MODE_CASH_PAYOUT && $payoutReference === '') {
+            throw new BusinessException('线下兑付请填写打款流水号或凭证号');
+        }
+
+        return Db::transaction(function () use ($policyId, $customerId, $accountingStoreId, $mode, $payoutReference, $remark): array {
+            $tenantId = CurrentUserContext::tenantId();
+            $policy = $this->policies()->where('id', $policyId)->lockForUpdate()->first();
+            if ($policy === null) {
+                throw new BusinessException('返利政策不存在', 404);
+            }
+            $existing = Db::table(DealerRebateSettlementsDataBase::TABLE)->where([
+                'tenant_id' => $tenantId,
+                'policy_id' => $policyId,
+                'customer_id' => $customerId,
+                'accounting_store_id' => $accountingStoreId,
+            ])->lockForUpdate()->first();
+            if ($existing !== null) {
+                throw new BusinessException('该经销商在此政策及账套下已完成返利结算，请勿重复操作', 409);
+            }
+
+            $matched = null;
+            foreach ($this->calculation($policyId) as $row) {
+                if ((int)$row['customer_id'] === $customerId && (int)$row['accounting_store_id'] === $accountingStoreId) {
+                    $matched = $row;
+                    break;
+                }
+            }
+            if ($matched === null) {
+                throw new BusinessException('未找到可结算的经销商返利记录或不在权限范围内', 404);
+            }
+            $rebateAmount = Money::format($matched['rebate_amount']);
+            if (!Money::gt($rebateAmount, '0')) {
+                throw new BusinessException('该经销商未达到返利门槛，无法结算', 422);
+            }
+
+            $now = Receivable::nowString();
+            $userId = CurrentUserContext::userId();
+            try {
+                $settlementId = (int)Db::table(DealerRebateSettlementsDataBase::TABLE)->insertGetId([
+                    'tenant_id' => $tenantId,
+                    'policy_id' => $policyId,
+                    'customer_id' => $customerId,
+                    'accounting_store_id' => $accountingStoreId,
+                    'net_amount' => Money::format($matched['net_amount']),
+                    'rebate_amount' => $rebateAmount,
+                    'settled_amount' => $rebateAmount,
+                    'allocated_amount' => '0.0000',
+                    'mode' => $mode,
+                    'voucher_id' => null,
+                    'payout_reference' => $payoutReference,
+                    'remark' => $remark,
+                    'settled_by' => $userId,
+                    'settled_at' => $now,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw new BusinessException('该经销商在此政策及账套下已完成返利结算，请勿重复操作', 409);
+            }
+
+            $voucherId = null;
+            $allocatedTotal = '0.0000';
+            if ($mode === self::MODE_CREDIT_OFFSET) {
+                $reference = sprintf('REBATE-P%d-S%d', $policyId, $settlementId);
+                $voucherId = (int)Db::table('dealer_payment_vouchers')->insertGetId([
+                    'tenant_id' => $tenantId,
+                    'customer_id' => $customerId,
+                    'store_id' => $accountingStoreId,
+                    'accounting_store_id' => $accountingStoreId,
+                    'dealer_user_id' => 0,
+                    'reviewed_by' => $userId,
+                    'amount' => $rebateAmount,
+                    'allocated' => '0.0000',
+                    'payment_date' => substr($now, 0, 10),
+                    'reference' => $reference,
+                    'attachment' => null,
+                    'status' => 'CONFIRMED',
+                    'reason' => mb_substr('返利冲账：' . $policy->name . ($remark !== '' ? ' · ' . $remark : ''), 0, 500),
+                    'reviewed_at' => $now,
+                    'created_at' => $now,
+                    'receipt_account' => null,
+                ]);
+
+                // 自动按到期日升序冲减同一账套的未清经销商应收，余款保留在已确认预收凭证中。
+                $remaining = $rebateAmount;
+                $shipments = Db::table('dealer_shipments')->where('tenant_id', $tenantId)
+                    ->whereIn('order_id', (new DealerOrderService())->merchantOrders()->select('id'))->select('id');
+                $openBills = Db::table('receivables')->where([
+                    'tenant_id' => $tenantId,
+                    'customer_id' => $customerId,
+                    'accounting_store_id' => $accountingStoreId,
+                    'source_type' => 'DEALER_SHIPMENT',
+                ])->whereNull('deleted_at')->whereIn('source_id', $shipments)
+                    ->whereColumn('received_amount', '<', 'total_amount')
+                    ->orderBy('due_date')->orderBy('id')
+                    ->get(['id', 'total_amount', 'received_amount']);
+
+                $finance = new DealerFinanceService();
+                foreach ($openBills as $bill) {
+                    if (!Money::gt($remaining, '0')) {
+                        break;
+                    }
+                    $unpaid = Money::sub((string)$bill->total_amount, (string)$bill->received_amount);
+                    if (!Money::gt($unpaid, '0')) {
+                        continue;
+                    }
+                    $apply = Money::cmp($remaining, $unpaid) <= 0 ? $remaining : $unpaid;
+                    $requestId = sprintf('rebate-s%d-r%d-%s', $settlementId, (int)$bill->id, substr(hash('sha256', $reference . ':' . $bill->id), 0, 12));
+                    $finance->allocate($voucherId, (int)$bill->id, $apply, $requestId, 0);
+                    $allocatedTotal = Money::add($allocatedTotal, $apply);
+                    $remaining = Money::sub($remaining, $apply);
+                }
+
+                Db::table(DealerRebateSettlementsDataBase::TABLE)->where('id', $settlementId)->update([
+                    'voucher_id' => $voucherId,
+                    'allocated_amount' => $allocatedTotal,
+                    'payout_reference' => $reference,
+                ]);
+                $payoutReference = $reference;
+            }
+
+            return [
+                'id' => $settlementId,
+                'policy_id' => $policyId,
+                'customer_id' => $customerId,
+                'accounting_store_id' => $accountingStoreId,
+                'mode' => $mode,
+                'settled_amount' => Money::format($rebateAmount, 2),
+                'allocated_amount' => Money::format($allocatedTotal, 2),
+                'remaining_credit' => Money::format(Money::sub($rebateAmount, $allocatedTotal), 2),
+                'voucher_id' => $voucherId,
+                'payout_reference' => $payoutReference,
+                'settled_at' => $now,
+            ];
+        });
+    }
+
+    /** 分页查询当前商户的返利结算流水。 */
+    public function settlementsQuery(?int $policyId = null, string $keyword = ''): Builder
+    {
+        $tenantId = CurrentUserContext::tenantId();
+        $query = Db::table(DealerRebateSettlementsDataBase::TABLE . ' as s')
+            ->where('s.tenant_id', $tenantId)
+            ->join(DealerRebatePoliciesDataBase::TABLE . ' as p', static function (JoinClause $join): void {
+                $join->on('p.id', '=', 's.policy_id')->on('p.tenant_id', '=', 's.tenant_id');
+            })
+            ->join('customers as c', static function (JoinClause $join): void {
+                $join->on('c.id', '=', 's.customer_id')->on('c.tenant_id', '=', 's.tenant_id');
+            })
+            ->leftJoin('sales_stores as book', static function (JoinClause $join): void {
+                $join->on('book.id', '=', 's.accounting_store_id')->on('book.tenant_id', '=', 's.tenant_id');
+            })
+            ->leftJoin('users as u', static function (JoinClause $join): void {
+                $join->on('u.id', '=', 's.settled_by')->on('u.tenant_id', '=', 's.tenant_id');
+            })
+            ->select([
+                's.id', 's.policy_id', 'p.name as policy_name', 's.customer_id', 'c.name_zh as customer',
+                's.accounting_store_id', 'book.name as book', 's.net_amount', 's.rebate_amount',
+                's.settled_amount', 's.allocated_amount', 's.mode', 's.voucher_id',
+                's.payout_reference', 's.remark', 's.settled_at', 'u.nickname as operator_name', 'u.username as operator_username',
+            ]);
+        if ($policyId !== null && $policyId > 0) {
+            $query->where('s.policy_id', $policyId);
+        }
+        if ($keyword !== '') {
+            $like = '%' . $keyword . '%';
+            $query->where(static function (Builder $match) use ($like): void {
+                $match->where('p.name', 'like', $like)
+                    ->orWhere('c.name_zh', 'like', $like)
+                    ->orWhere('s.payout_reference', 'like', $like);
+            });
+        }
+        return $query;
     }
 }

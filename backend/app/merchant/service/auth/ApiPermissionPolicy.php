@@ -186,6 +186,8 @@ final class ApiPermissionPolicy
         'POST dealer-rebates/save' => ['page' => 'waimao.page.dealer_rebates', 'write_id' => 'id'],
         'GET dealer-rebates/calculate' => ['page' => 'waimao.page.dealer_rebates', 'actions' => ['view']],
         'GET dealer-rebates/export' => ['page' => 'waimao.page.dealer_rebates', 'actions' => ['export']],
+        'POST dealer-rebates/settle' => ['page' => 'waimao.page.dealer_rebates', 'actions' => ['update']],
+        'GET dealer-rebates/settlements' => ['page' => 'waimao.page.dealer_rebates', 'actions' => ['view']],
         'GET dealer-accounts' => ['page' => 'waimao.page.dealer_accounts', 'actions' => ['view']],
         'POST dealer-accounts/save' => ['page' => 'waimao.page.dealer_accounts', 'actions' => ['update']],
         'GET dealer-accounts/application' => ['page' => 'waimao.page.dealer_accounts', 'actions' => ['view']],

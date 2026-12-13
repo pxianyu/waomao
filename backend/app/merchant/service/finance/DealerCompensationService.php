@@ -15,11 +15,20 @@ use app\merchant\model\User;
 use app\merchant\repository\support\DataScopeFilter;
 use app\merchant\service\auth\CurrentUserContext;
 use app\merchant\service\system\DataScopeService;
+use Illuminate\Database\Eloquent\Builder;
 use support\Db;
 
 /** 管理订货绩效、提成规则快照、门店提成及员工工资。 */
 final class DealerCompensationService
 {
+    public function ruleProducts(): Builder
+    {
+        $query = Product::applySystemHiddenFilter(Product::queryNotDeleted());
+        $owners = (new DataScopeService())->resolveAllowedUserIds(CurrentUserContext::userId(), 'waimao.page.product_list');
+        DataScopeFilter::apply($query, $owners, 'products.created_by');
+        return $query;
+    }
+
     /** 按授权人员和月份汇总有效订单、发货和回款业绩。 */
     public function performance(int $userId, int $accountingId, string $month): array
     {
@@ -405,7 +414,7 @@ final class DealerCompensationService
             ? SalesStore::accessible()->whereKey($recipient)->exists()
             : User::queryNotDeleted()->whereKey($recipient)->where('status', 1)->exists();
         if (!$recipientExists || $customerId < 0 || $productId < 0
-            || ($productId > 0 && !Product::queryNotDeleted()->whereKey($productId)->exists())
+            || ($productId > 0 && !$this->ruleProducts()->whereKey($productId)->exists())
             || ($customerId > 0 && !Db::table('customers')->where([
                 'tenant_id' => $tenantId, 'id' => $customerId, 'dealer_status' => 'ACTIVE',
             ])->whereNull('deleted_at')->exists())) {

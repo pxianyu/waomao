@@ -61,7 +61,8 @@ test('dealer confirms the updated price and creates one order from the saved add
   await info.attach('checkout-accessibility', { body: JSON.stringify(accessibility.violations), contentType: 'application/json' })
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: info.outputPath('checkout-review.png'), animations: 'disabled', fullPage: true })
-  await expect(page).toHaveScreenshot('checkout.png', {
+  // A visual mismatch still fails this test. Collect the order and pricing evidence in the same run.
+  await expect.soft(page).toHaveScreenshot('checkout.png', {
     animations: 'disabled', fullPage: true, scale: 'device', caret: 'hide', maxDiffPixels: 0
   })
 

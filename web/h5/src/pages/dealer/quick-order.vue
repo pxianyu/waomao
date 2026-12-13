@@ -90,12 +90,9 @@ onLoad(open)
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell quick-order">
       <header class="market-page-head">
-        <view>
-          <h1 class="dealer-title">
-            快速订货
-          </h1>
-          <text v-if="channel" class="dealer-micro">{{ channel.name }}</text>
-        </view>
+        <h1 class="dealer-title">
+          快速订货
+        </h1>
         <navigator v-if="canOrder" class="dealer-button" url="/pages/dealer/purchase-lists" open-type="redirect">
           采购清单
         </navigator>
@@ -103,11 +100,12 @@ onLoad(open)
       <view v-if="error" class="dealer-error dealer-block" role="alert">
         {{ error }}
       </view>
-      <view v-if="loading" class="dealer-micro dealer-block" role="status">
-        正在读取渠道…
+      <view v-if="loading" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取订货信息">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="!canOrder" class="dealer-empty">
-        当前渠道未开放订货。
+        当前账号暂未开放订货。
         <button v-if="error" class="dealer-button" @click="open">
           重试
         </button>

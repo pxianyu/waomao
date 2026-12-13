@@ -22,7 +22,12 @@ export const useUserStore = defineStore(
     const dealerStoreId = ref<number>()
     const dealerChannel = computed(() => {
       const channels = (userInfo.value as DealerProfile).channels
-      return channels?.find(channel => channel.id === dealerStoreId.value) ?? channels?.[0]
+      if (dealerStoreId.value !== undefined) {
+        const selected = channels?.find(channel => channel.id === dealerStoreId.value)
+        if (selected)
+          return selected
+      }
+      return channels?.find(channel => channel.id === 0) ?? channels?.[0]
     })
     // 设置用户信息
     const setUserInfo = (val: IUserInfoRes) => {

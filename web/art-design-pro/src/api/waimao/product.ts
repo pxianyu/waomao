@@ -89,6 +89,7 @@ export interface ProductDealerConfig {
   dealer_price_schemes: DealerPriceScheme[]
   dealer_sell_scope: DealerSellScope | null
   dealer_order_units?: ProductOrderUnit[]
+  dealer_barcodes?: string[]
 }
 
 export interface ProductOrderUnit {
@@ -96,6 +97,7 @@ export interface ProductOrderUnit {
   factor?: number
   price?: number | string
   suggested_retail_price?: number | string | null
+  barcode?: string
 }
 export interface ProductPageParams {
   view?: 'spu' | 'sku'
@@ -268,11 +270,25 @@ export interface ProductVariantDraft {
   spec_zh: string
   dealer_standard_price?: string | number
   suggested_retail_price?: string | number
+  dealer_barcode?: string
+  dealer_barcodes?: string[]
+  dealer_order_units?: ProductOrderUnit[]
 }
 
 export interface ProductVariant extends ProductVariantDraft {
   id: number
   status: number
+}
+
+export interface ProductVariantUpdate {
+  id: number
+  sku_no?: string
+  dealer_standard_price?: string | number
+  suggested_retail_price?: string | number
+  dealer_barcode?: string
+  dealer_barcodes?: string[]
+  dealer_order_units?: ProductOrderUnit[]
+  status?: number
 }
 
 export function fetchProductSpecTemplates(page: number, limit: number, keyword = '') {
@@ -370,7 +386,12 @@ export function searchProductPricingCustomers(params: {
 }
 
 export function fetchSaveProduct(
-  params: Record<string, unknown> & ProductDealerConfig & { variants?: ProductVariantDraft[] }
+  params: Record<string, unknown> &
+    ProductDealerConfig & {
+      variants?: ProductVariantDraft[]
+      variant_updates?: ProductVariantUpdate[]
+      sync_common_to_variants?: boolean
+    }
 ) {
   return request.post<{ product_id: number }>({
     url: '/api/products/save',

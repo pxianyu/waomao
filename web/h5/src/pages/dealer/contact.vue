@@ -24,7 +24,7 @@ async function load() {
     await user.fetchUserInfo()
     const channelId = storeId.value ?? user.dealerChannel?.id
     if (channelId === undefined) {
-      error.value = '当前账号没有可用的供货渠道。'
+      error.value = '当前账号暂无专属业务员信息。'
       return
     }
     contact.value = await fetchDealerContact(channelId)
@@ -47,16 +47,17 @@ onShow(load)
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <navigator class="dealer-nav-back" url="/pages/dealer/members" open-type="redirect">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </navigator>
         <h1 class="dealer-title">
           联系业务员
         </h1>
-        <navigator class="dealer-button" url="/pages/dealer/members" open-type="redirect">
-          我的账户
-        </navigator>
       </header>
-      <view v-if="loading" class="dealer-paper dealer-block" role="status">
-        正在读取供货方联系人…
+      <view v-if="loading" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取业务员信息">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="error" class="dealer-paper dealer-error dealer-block" role="alert">
         {{ error }}
@@ -64,21 +65,21 @@ onShow(load)
           重试
         </button>
       </view>
-      <section v-else-if="contact" class="dealer-paper dealer-block" aria-label="供货联系人">
-        <h2 class="dealer-heading">
+      <section v-else-if="contact" class="dealer-paper dealer-block" aria-label="专属业务员">
+        <view class="dealer-micro">
+          专属业务员
+        </view>
+        <h2 class="dealer-heading mt-1">
           {{ contact.name || '待分配负责人' }}
         </h2>
-        <view class="dealer-summary-line dealer-rule-row">
-          <text>供货渠道</text><strong>{{ contact.channel }}</strong>
-        </view>
-        <view class="dealer-summary-line dealer-rule-row">
-          <text>联系电话</text><strong>{{ contact.phone || '未维护' }}</strong>
+        <view class="dealer-summary-line dealer-rule-row dealer-block">
+          <text>联系电话</text><strong class="dealer-figure">{{ contact.phone || '未维护' }}</strong>
         </view>
         <a v-if="/^\+?\d{5,24}$/.test(dialNumber)" class="dealer-button dealer-button--primary dealer-block" :href="`tel:${dialNumber}`">
-          拨打电话
+          <text class="dealer-icon i-carbon-phone" aria-hidden="true" />拨打电话
         </a>
         <p v-else class="dealer-micro dealer-block">
-          请通过已有联系方式联系供货方。
+          请通过已有联系方式联系专属业务员。
         </p>
       </section>
       <view v-if="canViewOrders || profile.afterSalesVisible" class="dealer-paper dealer-account-list dealer-block">

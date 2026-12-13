@@ -135,13 +135,13 @@ async function submit() {
 }
 
 onLoad(async (options) => {
-  storeId.value = Number(options?.store_id)
+  storeId.value = Number(options?.store_id ?? 0)
   quoteId.value = Number(options?.quote_id ?? 0)
   reorderId.value = Number(options?.reorder_id ?? 0)
   try {
     if (reorderId.value) {
       const [order] = (await fetchDealerOrders(1, { id: reorderId.value })).records
-      if (!order || order.dealer_store_id !== storeId.value) {
+      if (!order || (order.dealer_store_id !== storeId.value && !(storeId.value === 0 && order.is_temporary_transfer))) {
         error.value = '原订单不存在或没有复购权限。'
         return
       }
@@ -183,18 +183,13 @@ onLoad(async (options) => {
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell">
-      <header class="market-page-head">
-        <view>
-          <h1 class="dealer-title">
-            {{ orderNo ? '订货结果' : quoteId ? '报价转订货单' : reorderId ? '复购确认' : '确认订货' }}
-          </h1>
-          <view v-if="channel" class="dealer-micro checkout-channel">
-            <text class="dealer-icon i-carbon-store" aria-hidden="true" /><text>{{ channel.name }}</text>
-          </view>
-        </view>
-        <button class="dealer-button" @click="goBack">
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
         </button>
+        <h1 class="dealer-title checkout-title">
+          {{ orderNo ? '订货结果' : quoteId ? '报价转订货单' : reorderId ? '复购确认' : '确认订货' }}
+        </h1>
       </header>
       <view v-if="orderNo" class="dealer-paper dealer-block checkout-success" role="status">
         <text class="dealer-icon i-carbon-checkmark-outline" aria-hidden="true" />
@@ -277,10 +272,19 @@ onLoad(async (options) => {
               <view v-if="reorderId" class="checkout-line-actions">
                 <label class="checkout-qty">
                   <text class="dealer-micro">数量 {{ line.unit_code }}</text>
-                  <input v-model.number="line.quantity" type="number" :disabled="saving" :aria-label="`订货数量 ${names[line.product_id] || line.product_id}`" @input="preview = undefined; stalePreview = undefined">
+                  <!-- #ifdef H5 -->
+                  <component
+                    :is="browserInput" class="checkout-quantity" type="number" min="1" step="1" inputmode="numeric"
+                    :value="line.quantity" :disabled="saving" :aria-label="`订货数量 ${names[line.product_id] || line.product_id}`"
+                    @input="line.quantity = Number(($event.target as HTMLInputElement).value); preview = undefined; stalePreview = undefined"
+                  />
+                  <!-- #endif -->
+                  <!-- #ifndef H5 -->
+                  <input v-model.number="line.quantity" class="checkout-quantity" type="number" :disabled="saving" :aria-label="`订货数量 ${names[line.product_id] || line.product_id}`" @input="preview = undefined; stalePreview = undefined">
+                  <!-- #endif -->
                 </label>
                 <button
-                  class="dealer-button dealer-button--icon dealer-button--plain" :disabled="saving"
+                  role="button" class="dealer-button dealer-button--icon dealer-button--plain" :disabled="saving"
                   :aria-label="`移除 ${names[line.product_id] || line.product_id}`" @click="items.splice(index, 1); preview = undefined; stalePreview = undefined"
                 >
                   <text class="dealer-icon i-carbon-trash-can" aria-hidden="true" />
@@ -358,11 +362,21 @@ onLoad(async (options) => {
             <view v-else class="checkout-contacts">
               <label class="dealer-field">
                 <text>联系人</text>
+                <!-- #ifdef H5 -->
+                <component :is="browserInput" class="dealer-input" type="text" :value="form.recipient" aria-label="联系人" aria-required="true" placeholder="填写收货人姓名" :maxlength="80" :disabled="saving" @input="form.recipient = ($event.target as HTMLInputElement).value; selectedAddressId = 0" />
+                <!-- #endif -->
+                <!-- #ifndef H5 -->
                 <input v-model="form.recipient" aria-label="联系人" aria-required="true" placeholder="填写收货人姓名" :maxlength="80" :disabled="saving" @input="selectedAddressId = 0">
+                <!-- #endif -->
               </label>
               <label class="dealer-field">
                 <text>联系电话</text>
+                <!-- #ifdef H5 -->
+                <component :is="browserInput" class="dealer-input" type="tel" :value="form.phone" aria-label="联系电话" aria-required="true" placeholder="填写收货人电话" :maxlength="24" :disabled="saving" @input="form.phone = ($event.target as HTMLInputElement).value; selectedAddressId = 0" />
+                <!-- #endif -->
+                <!-- #ifndef H5 -->
                 <input v-model="form.phone" aria-label="联系电话" aria-required="true" placeholder="填写收货人电话" :maxlength="24" :disabled="saving" @input="selectedAddressId = 0">
+                <!-- #endif -->
               </label>
             </view>
             <DealerAddressField v-if="form.delivery === 'DELIVERY' && !selectedAddressId" v-model="form.address" :disabled="saving" />
@@ -394,7 +408,7 @@ onLoad(async (options) => {
             <label class="dealer-field">
               <text>订单备注</text>
               <!-- #ifdef H5 -->
-              <component :is="browserTextarea" :value="form.remark" aria-label="订单备注" maxlength="1000" :disabled="saving" @input="form.remark = ($event.target as HTMLTextAreaElement).value" />
+              <component :is="browserTextarea" class="dealer-control" :value="form.remark" aria-label="订单备注" maxlength="1000" :disabled="saving" @input="form.remark = ($event.target as HTMLTextAreaElement).value" />
               <!-- #endif -->
               <!-- #ifndef H5 -->
               <textarea v-model="form.remark" aria-label="订单备注" :maxlength="1000" :disabled="saving" />
@@ -469,7 +483,17 @@ onLoad(async (options) => {
 .checkout-address-summary {
   display: grid;
   gap: 4px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--dealer-rule);
+  border-radius: var(--dealer-control-radius);
+  background: var(--dealer-raised);
+  color: var(--dealer-ink);
   overflow-wrap: anywhere;
+}
+
+.checkout-title {
+  font-size: 20px;
 }
 
 .checkout-contacts {
@@ -531,7 +555,10 @@ onLoad(async (options) => {
   gap: 8px;
 }
 
-.checkout-qty input {
+.checkout-quantity {
+  box-sizing: border-box;
+  background: var(--dealer-paper);
+  font-size: 16px;
   width: 62px;
   min-height: 44px;
   border: 1px solid var(--dealer-line);
@@ -598,6 +625,7 @@ onLoad(async (options) => {
   .checkout-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: max-content 1fr;
     gap: 16px;
     align-items: start;
     margin-top: 16px;

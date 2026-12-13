@@ -52,13 +52,13 @@ onShow(load)
 <template>
   <view class="dealer-screen">
     <main class="dealer-shell staff-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </button>
         <h1 class="dealer-title">
           我的权限
         </h1>
-        <button class="dealer-button" @click="goBack">
-          返回
-        </button>
       </header>
       <view v-if="loading" class="dealer-paper dealer-block" role="status">
         正在读取当前授权…

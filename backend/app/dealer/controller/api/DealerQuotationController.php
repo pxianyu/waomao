@@ -143,15 +143,32 @@ final class DealerQuotationController extends BaseController
                 'employee.id', Db::raw("COALESCE(NULLIF(employee.nickname, ''), employee.username) AS name"),
             ])->all()]);
         }
-        $customers = (new SalesStoreService())->dealerCustomers($storeId);
+        $storeService = new SalesStoreService();
+        $customers = $assisted ? $storeService->assistedDealerCustomers($storeId) : $storeService->dealerCustomers($storeId);
         if ($customerId === 0) {
-            return $this->success(['customers' => $customers->where(static function ($query) use ($keyword): void {
+            $rows = $customers->where(static function ($query) use ($keyword): void {
                 $query->where('name_zh', 'like', '%' . $keyword . '%')->orWhere('customer_no', $keyword);
-            })
-                ->orderBy('name_zh')->limit(30)->get(['id', 'name_zh', 'customer_no'])->toArray()]);
+            })->orderBy('name_zh')->limit(30)->get(['id', 'name_zh', 'customer_no']);
+            if ($assisted && $storeId > 0) {
+                $linked = Db::table('sales_store_customers')->where([
+                    'tenant_id' => CurrentUserContext::tenantId(),
+                    'store_id' => $storeId,
+                ])->whereIn('customer_id', $rows->pluck('id')->all())->pluck('customer_id')->flip()->all();
+                $items = $rows->map(static fn ($row): array => [
+                    'id' => (int)$row->id,
+                    'name_zh' => (string)$row->name_zh,
+                    'customer_no' => (string)$row->customer_no,
+                    'is_temporary_transfer' => !isset($linked[$row->id]),
+                ])->sortBy([['is_temporary_transfer', 'asc'], ['name_zh', 'asc']])->values()->all();
+                return $this->success(['customers' => $items]);
+            }
+            return $this->success(['customers' => $rows->toArray()]);
         }
         if (!$customers->whereKey($customerId)->exists()) {
             throw new BusinessException('经销商不存在或无权查看', 403);
+        }
+        if ($assisted && $storeService->isTemporaryTransfer(CurrentUserContext::tenantId(), $storeId, $customerId)) {
+            $channel['temporary_transfer'] = true;
         }
         if ($assisted && $request->get('kind') === 'addresses') {
             $addresses = Db::table('dealer_addresses')->where([

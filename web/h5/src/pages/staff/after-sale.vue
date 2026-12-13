@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerReturn, DealerShipment } from '@/api/dealer'
 import type { StaffProfile } from '@/api/staff'
 import type { HttpError } from '@/http/types'
@@ -232,16 +233,16 @@ onShow(() => load())
 <template>
   <view class="dealer-screen">
     <view class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <navigator class="dealer-nav-back" open-type="redirect" :url="`/pages/staff/index?order=${encodeURIComponent(order)}`">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ orderId === undefined ? '工作台' : '订单' }}
+        </navigator>
         <view>
           <h1 class="dealer-title">
             售后处理
           </h1>
           <text v-if="allowed && !error" class="dealer-micro">{{ order }}</text>
         </view>
-        <navigator class="dealer-button" open-type="redirect" :url="`/pages/staff/index?order=${encodeURIComponent(order)}`">
-          {{ orderId === undefined ? '返回工作台' : '返回订单' }}
-        </navigator>
       </header>
       <view v-if="loading" class="dealer-micro dealer-block" role="status">
         正在读取售后记录…
@@ -336,7 +337,7 @@ onShow(() => load())
         </button>
         <section v-if="orderId === undefined" class="dealer-paper dealer-block" aria-label="筛选售后记录">
           <view class="dealer-search" role="search">
-            <input v-model="keyword" aria-label="搜索售后单" placeholder="售后单号、订单、经销商或商品" confirm-type="search" @confirm="search">
+            <DealerSearchInput v-model="keyword" label="搜索售后单" placeholder="售后单号、订单、经销商或商品" @confirm="search" />
             <button class="dealer-button" @click="search">
               查询
             </button>

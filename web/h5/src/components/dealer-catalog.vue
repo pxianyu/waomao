@@ -138,12 +138,12 @@ async function refreshChannel() {
         })
       : undefined,
     !props.ordering && currentChannel?.abilities.includes('orders')
-      ? fetchDealerOrders(1, { store_id: currentChannel.id, limit: 2 }).then((result) => {
+      ? fetchDealerOrders(1, { limit: 2 }).then((result) => {
           recentOrders.value = result.records
         })
       : undefined,
     !props.ordering && currentChannel?.abilities.includes('orders')
-      ? fetchDealerOrders(1, { store_id: currentChannel.id, limit: 1, status: 'DEALER_PENDING' }).then((result) => {
+      ? fetchDealerOrders(1, { limit: 1, status: 'DEALER_PENDING' }).then((result) => {
           pendingOrders.value = result.total
         })
       : undefined,
@@ -212,21 +212,24 @@ watch(() => props.showCount, openHome, { immediate: true })
         <view class="market-brand-row">
           <view class="market-brand">
             <view class="market-brand-mark">
-              <text class="dealer-icon i-carbon-store" aria-hidden="true" />
+              <text class="dealer-icon" :class="ordering ? 'i-carbon-catalog' : 'i-carbon-shopping-bag'" aria-hidden="true" />
             </view>
             <view>
-              <h1>{{ ordering ? '订货' : '订货商城' }}</h1>
+              <h1>{{ ordering ? '商品订货' : '订货商城' }}</h1>
               <text v-if="profile" class="market-customer">{{ profile.customerName }}</text>
             </view>
           </view>
+          <navigator v-if="!ordering && channel" class="market-contact-pill" url="/pages/dealer/contact">
+            <text class="dealer-icon i-carbon-phone" aria-hidden="true" /><text>联系业务员</text>
+          </navigator>
         </view>
         <view v-if="canCatalog" class="market-search">
           <text class="dealer-icon i-carbon-search" aria-hidden="true" />
           <!-- #ifdef H5 -->
-          <component :is="browserInput" class="market-search-field" type="search" :value="keyword" aria-label="搜索商品" placeholder="商品名、货号、条码或规格" @input="keyword = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="search" />
+          <component :is="browserInput" class="market-search-field" type="search" :value="keyword" aria-label="搜索商品" placeholder="商品名 / 货号 / 条码" @input="keyword = ($event.target as HTMLInputElement).value" @keydown.enter.prevent="search" />
           <!-- #endif -->
           <!-- #ifndef H5 -->
-          <input v-model="keyword" class="market-search-field" aria-label="搜索商品" placeholder="商品名、货号、条码或规格" confirm-type="search" @confirm="search">
+          <input v-model="keyword" class="market-search-field" aria-label="搜索商品" placeholder="商品名 / 货号 / 条码" confirm-type="search" @confirm="search">
           <!-- #endif -->
           <button v-if="keyword" class="dealer-button dealer-button--plain dealer-button--icon" aria-label="清空搜索" :disabled="loading" @click="keyword = ''; search()">
             <text class="dealer-icon i-carbon-close" aria-hidden="true" />
@@ -244,22 +247,28 @@ watch(() => props.showCount, openHome, { immediate: true })
           重试
         </button>
       </view>
-      <view v-else-if="!profile" class="dealer-empty" role="status">
-        正在读取订货商城…
+      <view v-else-if="!profile" class="dealer-paper dealer-skeleton-card" role="status" aria-label="正在读取订货商城">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <template v-else>
-        <view class="market-channel-row">
-          <view v-if="channel" class="market-channel">
-            <text class="dealer-icon i-carbon-store" aria-hidden="true" /><text>{{ channel.name }}</text>
-          </view>
+        <view v-if="canOrder || (!ordering && canViewQuotes)" class="market-channel-row dealer-paper">
           <navigator v-if="canOrder" class="market-link" url="/pages/dealer/quick-order">
-            <text class="dealer-icon i-carbon-list-numbered" aria-hidden="true" /> 快速订货
+            <text class="market-quick-badge market-quick-badge--blue"><text class="dealer-icon i-carbon-list-numbered" aria-hidden="true" /></text>
+            <text>快速订货</text>
           </navigator>
           <navigator v-if="canOrder" class="market-link" url="/pages/dealer/purchase-lists">
-            <text class="dealer-icon i-carbon-list" aria-hidden="true" /> 采购清单
+            <text class="market-quick-badge market-quick-badge--green"><text class="dealer-icon i-carbon-list" aria-hidden="true" /></text>
+            <text>采购清单</text>
           </navigator>
           <navigator v-if="!ordering && canViewQuotes" class="market-link" url="/pages/dealer/quotes">
-            <text class="dealer-icon i-carbon-document-signed" aria-hidden="true" /> 我的报价
+            <text class="market-quick-badge market-quick-badge--amber"><text class="dealer-icon i-carbon-document-signed" aria-hidden="true" /></text>
+            <text>我的报价</text>
+          </navigator>
+          <navigator v-if="!ordering && channel?.abilities.some(ability => ability === 'bill' || ability === 'payment')" class="market-link" url="/pages/dealer/billing">
+            <text class="market-quick-badge market-quick-badge--slate"><text class="dealer-icon i-carbon-wallet" aria-hidden="true" /></text>
+            <text>账款中心</text>
           </navigator>
         </view>
 
@@ -272,25 +281,25 @@ watch(() => props.showCount, openHome, { immediate: true })
               <text v-if="purchase" class="dealer-micro">{{ purchase.from.slice(0, 7).replace('-', ' 年 ') }} 月</text>
             </view>
             <view v-if="pendingOrders !== undefined || purchase || report" class="market-metrics">
-              <navigator v-if="pendingOrders !== undefined" class="market-metric" :url="`/pages/dealer/orders?store_id=${channel.id}&status=DEALER_PENDING`">
+              <navigator v-if="pendingOrders !== undefined" class="market-metric" :class="{ 'market-pending': pendingOrders > 0 }" url="/pages/dealer/orders?status=DEALER_PENDING">
                 <text>待审核</text><strong class="dealer-figure">{{ pendingOrders }}<small> 笔</small></strong>
               </navigator>
               <navigator v-if="purchase" class="market-metric" :url="`/pages/dealer/statistics?store_id=${channel?.id}`">
                 <text>本月有效订货</text><strong class="dealer-figure">¥{{ formatDealerMoney(purchase.order_amount) }}</strong>
               </navigator>
               <navigator v-if="report" class="market-metric" :url="`${billUrl}&section=balances`">
-                <text>账套未结</text><strong class="dealer-figure">¥{{ formatDealerMoney(report.balances[0]?.outstanding ?? '0') }}</strong>
+                <text>未结金额</text><strong class="dealer-figure">¥{{ formatDealerMoney(report.balances[0]?.outstanding ?? '0') }}</strong>
               </navigator>
             </view>
             <view v-else class="dealer-micro market-dashboard-message">
-              {{ refreshing ? '正在读取交易数据…' : channel.abilities.some(ability => ability === 'orders' || ability === 'bill') ? '交易数据暂不可用' : '当前渠道未开放交易统计' }}
+              {{ refreshing ? '正在读取交易数据…' : channel.abilities.some(ability => ability === 'orders' || ability === 'bill') ? '交易数据暂不可用' : '当前账号未开放交易统计' }}
             </view>
             <view v-if="channel.abilities.includes('orders')" class="market-recent">
               <view class="dealer-section-head">
                 <h2 class="dealer-heading">
-                  最近订货
+                  {{ recentOrders.length ? '最近订货' : '订单服务' }}
                 </h2>
-                <view class="dealer-rule-row">
+                <view class="market-recent-links">
                   <navigator v-if="profile.afterSalesVisible" class="market-link" url="/pages/dealer/after-sales">
                     售后记录
                   </navigator>
@@ -300,16 +309,13 @@ watch(() => props.showCount, openHome, { immediate: true })
                 </view>
               </view>
               <view v-for="order in recentOrders" :key="order.id" class="market-recent-row">
-                <navigator class="market-recent-order" :url="`/pages/dealer/orders?id=${order.id}`" :aria-label="`查看订单 ${order.sales_no}`">
+                <navigator class="market-recent-order" :url="`/pages/dealer/orders?id=${order.id}`">
                   <text class="dealer-figure">{{ order.sales_no }}</text>
                   <text class="dealer-micro dealer-figure">{{ order.order_date }} · ¥{{ formatDealerMoney(order.total) }}</text>
                 </navigator>
-                <navigator v-if="canOrder" class="market-link" :url="`/pages/dealer/checkout?store_id=${channel.id}&reorder_id=${order.id}`">
-                  复购
+                <navigator v-if="canOrder" class="market-reorder" :url="`/pages/dealer/checkout?store_id=${channel.id}&reorder_id=${order.id}`">
+                  <text class="dealer-icon i-carbon-renew" aria-hidden="true" /> 再订一次
                 </navigator>
-              </view>
-              <view v-if="!recentOrders.length && !refreshing" class="dealer-micro market-dashboard-message">
-                暂无最近订货
               </view>
             </view>
           </section>
@@ -323,7 +329,7 @@ watch(() => props.showCount, openHome, { immediate: true })
             </view>
           </navigator>
 
-          <section v-if="featuredProducts.length" class="market-feature" aria-label="商品推荐">
+          <section v-if="featuredProducts.length > 1 && featuredProducts.some(item => item.image_url)" class="market-feature" aria-label="商品推荐">
             <swiper class="market-carousel" :current="slideIndex" :circular="featuredProducts.length > 1" @change="slideIndex = Number($event.detail.current)">
               <swiper-item v-for="(product, index) in featuredProducts" :key="product.id">
                 <navigator class="market-slide" :class="{ 'market-slide--alternate': index % 2 }" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`" :tabindex="slideIndex === index ? 0 : -1" :aria-hidden="slideIndex !== index">
@@ -371,9 +377,10 @@ watch(() => props.showCount, openHome, { immediate: true })
               </button>
             </view>
             <view class="market-results">
-              <view v-if="products.length" class="catalog-list" :aria-busy="loading">
+              <view v-if="products.length" class="catalog-list" :class="{ 'catalog-single': products.length === 1 }" :aria-busy="loading">
                 <view v-for="(product, index) in products" :key="product.id" class="catalog-product">
-                  <navigator class="catalog-thumb" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`" :aria-label="`查看 ${product.name_zh}`">
+                  <navigator class="catalog-thumb" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`">
+                    <text class="market-sr-only">查看 {{ product.name_zh }}</text>
                     <image
                       v-if="product.image_url && !unavailableImages.includes(product.id)"
                       :src="product.image_url.startsWith('/') ? imageBase + product.image_url : product.image_url"
@@ -383,7 +390,7 @@ watch(() => props.showCount, openHome, { immediate: true })
                       :lazy-load="index > 2"
                       @error="unavailableImages.push(product.id)"
                     />
-                    <text v-else class="dealer-icon i-carbon-image" aria-hidden="true" />
+                    <text v-else class="dealer-icon i-carbon-package" aria-hidden="true" />
                   </navigator>
                   <view class="catalog-product-body">
                     <navigator class="catalog-product-name" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`">
@@ -398,23 +405,22 @@ watch(() => props.showCount, openHome, { immediate: true })
                       <text class="catalog-price-value">¥{{ formatDealerMoney(dealerQuantityPrice(product, Number(quantityDrafts[product.id] ?? quantityByProduct.get(product.id) ?? 0))) }}</text>
                       <text class="catalog-price-unit">采购价{{ profile?.tax_mode === 'INCLUSIVE' ? '（含税）' : profile?.tax_mode === 'EXCLUSIVE' ? '（未税）' : '' }}{{ product.unit_code ? ` / ${product.unit_code}` : '' }}</text>
                     </view>
-                    <view v-if="product.quantity_tiers?.length" class="catalog-tiers dealer-micro dealer-figure">
-                      <text v-for="tier in product.quantity_tiers" :key="tier.min_quantity">
-                        {{ dealerQuantityRange(tier) }} {{ product.unit_code }} · ¥{{ formatDealerMoney(tier.price) }}
+                    <view v-if="product.quantity_tiers?.length" class="catalog-tiers dealer-figure">
+                      <text v-for="tier in product.quantity_tiers" :key="tier.min_quantity" class="catalog-tier-chip">
+                        {{ dealerQuantityRange(tier) }} {{ product.unit_code }} ¥{{ formatDealerMoney(tier.price) }}
                       </text>
                     </view>
-                    <view v-if="product.suggested_retail_price" class="dealer-micro dealer-figure">
-                      建议零售价 ¥{{ formatDealerMoney(product.suggested_retail_price) }}
-                    </view>
-                    <view v-if="(product.dealer_min_quantity ?? 1) > 1" class="dealer-micro">
-                      起订 {{ product.dealer_min_quantity }} {{ product.unit_code }}
-                    </view>
-                    <view v-if="(product.dealer_order_multiple ?? 1) > 1 || product.dealer_max_quantity" class="dealer-micro">
+                    <view v-if="product.suggested_retail_price || (product.dealer_min_quantity ?? 1) > 1 || (product.dealer_order_multiple ?? 1) > 1 || product.dealer_max_quantity" class="catalog-rules dealer-micro dealer-figure">
+                      <text v-if="product.suggested_retail_price">建议零售价 ¥{{ formatDealerMoney(product.suggested_retail_price) }}</text>
+                      <text v-if="(product.dealer_min_quantity ?? 1) > 1">起订 {{ product.dealer_min_quantity }} {{ product.unit_code }}</text>
                       <text v-if="(product.dealer_order_multiple ?? 1) > 1">{{ product.dealer_order_multiple }} 的倍数</text>
-                      <text v-if="product.dealer_max_quantity"> 限购 {{ product.dealer_max_quantity }} {{ product.unit_code }}</text>
+                      <text v-if="product.dealer_max_quantity">限购 {{ product.dealer_max_quantity }} {{ product.unit_code }}</text>
                     </view>
                   </view>
                   <view v-if="canOrder && ordering" class="catalog-quantity catalog-quantity--entry">
+                    <text v-if="quantityByProduct.has(product.id)" class="catalog-in-cart">
+                      已选 {{ quantityByProduct.get(product.id) }} {{ product.unit_code }}
+                    </text>
                     <!-- #ifdef H5 -->
                     <component
                       :is="browserInput" class="dealer-control dealer-figure" type="text" inputmode="numeric" maxlength="6"
@@ -454,12 +460,17 @@ watch(() => props.showCount, openHome, { immediate: true })
                     </button>
                     <text v-if="quantityByProduct.has(product.id)" class="dealer-figure">{{ quantityByProduct.get(product.id) }}</text>
                     <button
-                      class="dealer-button dealer-button--icon" :class="{ 'dealer-button--primary': !quantityByProduct.has(product.id) }"
+                      class="dealer-button dealer-button--primary catalog-add" :class="{ 'dealer-button--icon': quantityByProduct.has(product.id) }"
                       :aria-label="`${quantityByProduct.has(product.id) ? '增加' : '加入购物车'} ${product.name_zh || product.product_no}`"
                       :disabled="!cartReady || !!updating" role="button" :tabindex="cartReady && !updating ? 0 : -1"
                       @click="changeQuantity(product, 1)" @keydown.enter.space.prevent="changeQuantity(product, 1)"
                     >
-                      +
+                      <template v-if="quantityByProduct.has(product.id)">
+                        +
+                      </template>
+                      <template v-else>
+                        <text class="dealer-icon i-carbon-shopping-cart-plus" aria-hidden="true" /> 加购
+                      </template>
                     </button>
                   </view>
                 </view>
@@ -479,15 +490,15 @@ watch(() => props.showCount, openHome, { immediate: true })
                 </view>
               </view>
               <view v-else-if="canCatalog && !products.length" class="dealer-empty">
-                <text>{{ searchTerm || categoryId || brandId ? '没有符合条件的商品' : '当前渠道暂无可订商品' }}</text>
+                <text>{{ searchTerm || categoryId || brandId ? '没有符合条件的商品' : '暂无可订商品' }}</text>
                 <button v-if="searchTerm || categoryId || brandId" class="dealer-button catalog-more" @click="keyword = ''; categoryId = 0; brandId = 0; loadCatalog()">
                   查看全部商品
                 </button>
               </view>
               <view v-else-if="!canCatalog" class="dealer-empty">
-                当前渠道未开放商品目录
+                当前账号未开放商品目录
                 <navigator class="dealer-button catalog-more" url="/pages/dealer/members">
-                  查看我的渠道
+                  前往我的账户
                 </navigator>
               </view>
               <button v-if="products.length < total && !loading && !unavailable" class="dealer-button catalog-more" @click="loadCatalog(page + 1)">
@@ -513,28 +524,53 @@ watch(() => props.showCount, openHome, { immediate: true })
 
 <style scoped>
 .market-brand-band {
-  background: var(--dealer-board);
-  color: var(--dealer-on-board);
+  color: var(--dealer-ink);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--dealer-accent-light) 75%, var(--dealer-ground)),
+    var(--dealer-ground) 96%
+  );
 }
 
 .market-home .market-brand-inner {
   display: grid;
   gap: 12px;
-  padding-block: 15px;
+  padding-block: 16px 6px;
+}
+
+.market-contact-pill {
+  flex-shrink: 0;
+}
+
+.market-contact-pill :deep(.navigator-wrap) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--dealer-rule);
+  border-radius: 999px;
+  background: var(--dealer-paper);
+  color: var(--dealer-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.market-contact-pill .dealer-icon {
+  width: 15px;
+  height: 15px;
 }
 
 .market-brand-row,
 .market-brand,
-.market-search,
-.market-channel-row {
+.market-search {
   display: flex;
   align-items: center;
-  gap: 10px;
   min-width: 0;
+  gap: 8px;
 }
 
-.market-brand-row,
-.market-channel-row {
+.market-brand-row {
   justify-content: space-between;
 }
 
@@ -544,25 +580,26 @@ watch(() => props.showCount, openHome, { immediate: true })
   place-items: center;
   width: var(--size-touch);
   height: var(--size-touch);
-  border-radius: 12px;
-  background: var(--dealer-brand-mark);
-  color: var(--dealer-on-board);
+  border-radius: 14px;
+  background: var(--dealer-accent);
+  color: var(--dealer-on-accent);
 }
 
 .market-brand h1 {
   margin: 0;
   font-size: 24px;
-  font-weight: 760;
+  font-weight: 700;
   line-height: 1.15;
 }
 
 .market-customer {
-  color: var(--dealer-board-muted);
+  color: var(--dealer-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
 .market-search {
+  border: 1px solid color-mix(in srgb, var(--dealer-accent) 22%, var(--dealer-paper));
   padding: 4px 4px 4px 12px;
   border-radius: 13px;
   background: var(--dealer-paper);
@@ -590,7 +627,7 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-search:focus-within {
-  outline: 2px solid var(--dealer-board-muted);
+  outline: 2px solid var(--dealer-focus);
   outline-offset: 2px;
 }
 
@@ -603,16 +640,113 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-home-main {
-  padding-top: 10px;
+  padding-top: 12px;
 }
 
 .market-channel-row {
-  flex-wrap: wrap;
-  margin-bottom: 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 14px 8px;
+  margin-bottom: 14px;
 }
 
-.market-channel-row .market-channel {
-  box-shadow: 0 1px 3px var(--dealer-shadow);
+.market-channel-row .market-link {
+  display: flex;
+  justify-content: center;
+  color: var(--dealer-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.market-channel-row :deep(.navigator-wrap) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+.market-quick-badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.market-quick-badge--blue {
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
+}
+
+.market-quick-badge--green {
+  background: var(--dealer-good-light);
+  color: var(--dealer-good);
+}
+
+.market-quick-badge--amber {
+  background: var(--dealer-warn-light);
+  color: var(--dealer-warn);
+}
+
+.market-quick-badge--slate {
+  background: var(--dealer-raised);
+  color: var(--dealer-ink);
+}
+
+.market-quick-badge .dealer-icon {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+
+.market-reorder :deep(.navigator-wrap) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--size-touch);
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
+  border-radius: var(--dealer-control-radius);
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.market-recent-order {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.market-pending strong {
+  color: var(--dealer-accent);
+}
+
+.market-recent-links,
+.market-recent-links :deep(.navigator-wrap) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.market-channel-row .dealer-icon {
+  width: 23px;
+  height: 23px;
+  color: var(--dealer-accent);
+}
+
+.market-recent-links {
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.market-recent .dealer-section-head {
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 
 .market-dashboard {
@@ -622,32 +756,39 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-activity .dealer-heading {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .market-metrics {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .market-metric {
   min-width: 0;
-  padding: 8px;
-  border-radius: var(--dealer-control-radius);
-  background: var(--dealer-accent-light);
+  min-height: var(--size-touch);
+  padding: 10px 10px;
+  border-radius: 12px;
+  background: var(--dealer-raised);
   color: var(--dealer-muted);
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
+}
+
+.market-metric.market-pending {
+  background: var(--dealer-accent-light);
 }
 
 .market-metric strong {
   display: block;
-  color: var(--dealer-accent);
-  font-size: 15px;
-  font-weight: 750;
+  margin-top: 4px;
+  color: var(--dealer-ink);
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
@@ -662,7 +803,9 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-recent {
-  margin-top: 8px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dealer-rule);
 }
 
 .market-recent-row {
@@ -885,10 +1028,10 @@ watch(() => props.showCount, openHome, { immediate: true })
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--dealer-rule);
+  border: 1px solid color-mix(in srgb, var(--dealer-rule) 72%, transparent);
   border-radius: var(--dealer-radius);
   background: var(--dealer-paper);
-  box-shadow: 0 1px 2px var(--dealer-shadow);
+  box-shadow: var(--dealer-card-shadow);
 }
 
 .catalog-thumb {
@@ -952,7 +1095,7 @@ watch(() => props.showCount, openHome, { immediate: true })
 
 .catalog-price-value {
   color: var(--dealer-accent);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 750;
 }
 
@@ -969,68 +1112,150 @@ watch(() => props.showCount, openHome, { immediate: true })
   padding-bottom: 8px;
 }
 
-.catalog-quantity .dealer-button {
-  font-size: 20px;
+.catalog-quantity .dealer-button--icon {
+  font-size: 22px;
+  border-radius: 50%;
+}
+
+.catalog-quantity > .dealer-figure {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 650;
+}
+
+.catalog-in-cart {
+  margin-right: auto;
+  color: var(--dealer-accent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.catalog-add:not(.dealer-button--icon) {
+  gap: 6px;
+  border-radius: 24px;
+}
+
+.catalog-thumb .dealer-icon {
+  width: 36%;
+  height: 36%;
+  color: var(--dealer-muted);
 }
 
 .catalog-tiers {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 8px;
-  color: var(--dealer-accent);
+  gap: 4px 6px;
+  margin-top: 6px;
 }
 
-.catalog-tiers text {
+.catalog-tier-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
+}
+
+.catalog-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 6px;
 }
 
 .market-ordering .market-selection:has(.market-categories) {
   display: grid;
-  grid-template-columns: clamp(72px, 22vw, 148px) minmax(0, 1fr);
-  gap: clamp(8px, 2vw, 20px);
+  grid-template-columns: clamp(78px, 24vw, 152px) minmax(0, 1fr);
+  gap: clamp(10px, 2.5vw, 20px);
   align-items: start;
 }
 
 .market-ordering .market-categories {
   display: grid;
-  padding: 0;
+  margin: 0;
+  padding: 6px;
   gap: 4px;
+  border: 1px solid color-mix(in srgb, var(--dealer-rule) 72%, transparent);
+  border-radius: 14px;
+  background: var(--dealer-paper);
+  box-shadow: var(--dealer-card-shadow);
 }
 
 .market-ordering .market-category {
+  position: relative;
   width: 100%;
-  padding-inline: 5px;
+  justify-content: flex-start;
+  padding: 8px 8px 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dealer-muted);
+  font-weight: 550;
+  text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
+.market-ordering .market-category--active {
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
+  font-weight: 700;
+}
+
+.market-ordering .market-category--active::before {
+  content: '';
+  position: absolute;
+  inset: 9px auto 9px 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--dealer-accent);
+}
+
+.catalog-list.catalog-single,
 .market-ordering .catalog-list {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.catalog-single .catalog-product,
 .market-ordering .catalog-product {
   display: grid;
-  grid-template-columns: clamp(46px, 13vw, 88px) minmax(0, 1fr);
-  gap: 3px 0;
-  padding: 10px;
+  grid-template-columns: clamp(76px, 22vw, 100px) minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 14px;
   align-items: start;
 }
 
+.catalog-single .catalog-thumb,
 .market-ordering .catalog-thumb {
   grid-row: span 2;
   min-height: 0;
   aspect-ratio: 1;
-  border-radius: var(--dealer-radius);
+  border-radius: 12px;
 }
 
+.catalog-single .catalog-product-body,
+.catalog-single .catalog-product-price,
+.market-ordering .catalog-product-body,
+.market-ordering .catalog-product-price {
+  padding-inline: 0;
+}
+
+.catalog-single .catalog-product-body,
 .market-ordering .catalog-product-body {
   padding-block: 0;
   overflow-wrap: anywhere;
 }
 
+.catalog-single .catalog-quantity,
 .market-ordering .catalog-quantity--entry {
   grid-column: 1 / -1;
-  padding: 3px 0 0;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--dealer-rule);
 }
 
 .catalog-quantity--entry :deep(.dealer-control) {

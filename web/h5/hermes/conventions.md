@@ -44,4 +44,4 @@ pnpm lint         # eslint 零 error
 pnpm test:run     # vitest 全绿
 ```
 
-微信小程序上传:`pnpm upload:mp`(需 miniprogram-ci 配置)。
+微信小程序上传:`pnpm upload:mp`(需登录微信开发者工具)。

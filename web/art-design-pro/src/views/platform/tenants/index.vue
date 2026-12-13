@@ -81,6 +81,25 @@
         <el-form-item label="手机号"><el-input v-model="form.contactMobile" /></el-form-item>
         <el-form-item label="邮箱"><el-input v-model="form.contactEmail" /></el-form-item>
         <template v-if="!form.id">
+          <el-form-item label="开通套餐">
+            <el-select
+              v-model="form.packageId"
+              clearable
+              filterable
+              placeholder="留空使用平台默认体验套餐"
+            >
+              <el-option
+                v-for="item in packageOptions"
+                :key="item.id"
+                :label="item.name"
+                :value="item.id"
+                :disabled="item.status !== 1"
+              >
+                {{ item.name }} · {{ item.durationDays > 0 ? item.durationDays + ' 天' : '长期' }}
+                {{ item.status !== 1 ? '（停用）' : '' }}
+              </el-option>
+            </el-select>
+          </el-form-item>
           <el-form-item label="管理员账号">
             <el-input v-model="form.adminUsername" placeholder="不填则按商户编码自动生成" />
           </el-form-item>
@@ -102,18 +121,30 @@
 
     <el-dialog v-model="packageVisible" title="修改套餐" width="520px">
       <el-form label-width="96px">
-        <el-form-item label="套餐ID">
-          <el-select v-model="packageForm.packageId" filterable placeholder="请选择套餐">
+        <el-form-item label="套餐">
+          <el-select
+            v-model="packageForm.packageId"
+            filterable
+            placeholder="请选择套餐"
+            @change="packageForm.packageExpiredAt = ''"
+          >
             <el-option
               v-for="item in packageOptions"
               :key="item.id"
               :label="item.name"
               :value="item.id"
+              :disabled="item.status !== 1"
             />
           </el-select>
         </el-form-item>
         <el-form-item label="到期时间">
-          <el-input v-model="packageForm.packageExpiredAt" placeholder="YYYY-MM-DD HH:mm:ss" />
+          <el-date-picker
+            v-model="packageForm.packageExpiredAt"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="留空按套餐天数自动计算"
+            style="width: 100%"
+          />
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="packageForm.remark" type="textarea" />
@@ -176,7 +207,7 @@
   const packageVisible = ref(false)
   const passwordVisible = ref(false)
   const form = reactive<PlatformTenantForm>({ name: '' })
-  const packageForm = reactive({ id: 0, packageId: 1, packageExpiredAt: '', remark: '' })
+  const packageForm = reactive({ id: 0, packageId: 0, packageExpiredAt: '', remark: '' })
   const passwordForm = reactive({ id: 0, tenantName: '', password: '' })
   const isPlatformIdentity = () => userStore.identityType === 'platform_admin'
 
@@ -233,7 +264,7 @@
     }
     Object.assign(packageForm, {
       id: row.id,
-      packageId: row.packageId || 1,
+      packageId: row.packageId || undefined,
       packageExpiredAt: row.packageExpiredAt || '',
       remark: ''
     })

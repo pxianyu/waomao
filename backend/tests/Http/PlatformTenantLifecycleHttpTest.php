@@ -118,6 +118,13 @@ final class PlatformTenantLifecycleHttpTest extends HttpTestCase
                 'status' => 0,
             ], $token);
             self::assertSame(0, $disabled['code'] ?? null);
+            [, $edited] = $this->json('POST', '/api/platform/tenants/save', [
+                'id' => $tenantId,
+                'code' => $code,
+                'name' => $code . ' edited',
+            ], $token);
+            self::assertSame(0, $edited['code'] ?? null);
+            self::assertSame(0, $edited['data']['status'] ?? null);
             [, $disabledLogin] = $this->json('POST', '/api/auth/login', [
                 'username' => $username,
                 'password' => $password,

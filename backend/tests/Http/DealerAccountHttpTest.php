@@ -1314,6 +1314,12 @@ final class DealerAccountHttpTest extends HttpTestCase
             $this->call('POST', $ruleRoute, $rule, $admin);
             $specificRule = array_replace($rule, ['customer_id' => $customerId, 'product_id' => $productId, 'value' => '4']);
             $specificRuleId = $this->call('POST', $ruleRoute, $specificRule, $admin)['id'];
+            $employees = $this->call('GET', '/api/dealer-compensation/options?kind=employee&keyword=' . rawurlencode('接手员工'), null, $admin);
+            self::assertSame('接手员工 · ' . $marker . 'owner', array_column($employees['items'], 'label', 'id')[$ownerId]);
+            $rules = $this->call('GET', '/api/dealer-compensation?kind=rules', null, $admin)['records'];
+            $savedRule = array_column($rules, null, 'id')[$specificRuleId];
+            self::assertSame('接手员工', $savedRule['employee_name']);
+            self::assertSame($marker, $savedRule['product_name']);
             self::assertSame(409, $this->json('POST', $ruleRoute, $specificRule, $admin)[1]['code']);
             $sellerOptions = '/api/dealer-orders/options?kind=employee&store_id=';
             self::assertSame([$ownerId], array_column($this->call('GET', $sellerOptions . $storeId, null, $admin)['employees'], 'id'));
@@ -1529,6 +1535,10 @@ final class DealerAccountHttpTest extends HttpTestCase
                 'dealer_tiers_enabled' => true, 'dealer_price_schemes' => [$tierScheme]]);
             self::assertSame(403, $this->json('POST', $tiersRoute, $tierInput, $mainToken)[0]);
             $this->call('POST', $tiersRoute, $tierInput, $admin);
+            [$exportStatus, $productCsv] = $this->request('GET', '/api/products/export-current?keyword=' . rawurlencode($marker),
+                ['Authorization' => 'Bearer ' . $admin]);
+            self::assertSame(200, $exportStatus);
+            self::assertStringContainsString('BAR-' . $marker . ',3,', $productCsv);
             $savedTiers = $this->call('GET', $direct, null, $mainToken)['records'][0]['quantity_tiers'];
             self::assertSame([1, 100, 500], array_column($savedTiers, 'min_quantity'));
             self::assertSame([99, 499, null], array_column($savedTiers, 'max_quantity'));

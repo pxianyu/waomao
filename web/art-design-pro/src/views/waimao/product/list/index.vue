@@ -57,7 +57,37 @@
             @click="openBulkContent"
             >批量改内容</ElButton
           >
-          <WaimaoFileActions :actions="productFileActions" @action="handleFileAction" />
+          <ElDropdown v-if="hasAuth('import')" trigger="click" @command="handleFileAction">
+            <ElButton :icon="Upload" :disabled="!meta">导入</ElButton>
+            <template #dropdown>
+              <ElDropdownMenu>
+                <ElDropdownItem command="import">导入商品</ElDropdownItem>
+                <ElDropdownItem command="importWithImages">带图导入</ElDropdownItem>
+              </ElDropdownMenu>
+            </template>
+          </ElDropdown>
+          <ElDropdown v-if="hasAuth('export')" trigger="click" @command="handleFileAction">
+            <ElButton :icon="Download" :disabled="!meta">导出</ElButton>
+            <template #dropdown>
+              <ElDropdownMenu>
+                <ElDropdownItem
+                  v-for="action in productExports"
+                  :key="action.key"
+                  :command="action.key"
+                  :disabled="action.disabled || action.loading"
+                >
+                  {{ action.label }}
+                </ElDropdownItem>
+              </ElDropdownMenu>
+            </template>
+          </ElDropdown>
+          <ElButton
+            v-if="hasAuth('export')"
+            :disabled="!selectedRows.length"
+            @click="openQuickQuote"
+          >
+            极速报价
+          </ElButton>
           <ElButton
             v-if="hasAuth('create')"
             type="primary"
@@ -1376,19 +1406,7 @@
     { value: 'gross_weight', label: '毛重(kg)' },
     { value: 'net_weight', label: '净重(kg)' }
   ]
-  const productFileActions = computed<WaimaoFileAction[]>(() => [
-    {
-      key: 'import',
-      label: '导入',
-      kind: 'import',
-      disabled: !meta.value
-    },
-    {
-      key: 'importWithImages',
-      label: '导入（带图片）',
-      kind: 'import',
-      disabled: !meta.value
-    },
+  const productExports = computed<WaimaoFileAction[]>(() => [
     {
       key: 'exportCurrent',
       label: '导出当前页',
@@ -1405,24 +1423,17 @@
     },
     {
       key: 'export',
-      label: '导出',
+      label: '导出全部',
       kind: 'export',
       loading: exporting.value,
       disabled: !meta.value
     },
     {
       key: 'exportWithImage',
-      label: '带图导出',
+      label: '带图导出全部',
       kind: 'export',
       loading: exportingWithImage.value,
       disabled: !meta.value
-    },
-    {
-      key: 'quickQuote',
-      label: '极速报价',
-      kind: 'template',
-      auth: 'export',
-      disabled: selectedRows.value.length === 0
     },
     {
       key: 'exportSelected',
@@ -1741,7 +1752,6 @@
       exportCurrentWithImage: () => exportCurrentRows(true),
       export: () => exportRows(false),
       exportWithImage: () => exportRows(true),
-      quickQuote: openQuickQuote,
       exportSelected: () => exportSelectedRows(false),
       exportSelectedWithImage: () => exportSelectedRows(true),
       importTemplate: downloadImportTemplate

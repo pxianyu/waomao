@@ -179,6 +179,12 @@ async function pickBulk() {
 async function save() {
   if (!channel.value || busy.value || (!form.value && !deleting.value))
     return
+  if (form.value && form.value.items.some(item => !Number.isInteger(Number(item.quantity)) || Number(item.quantity) <= 0)) {
+    error.value = '请确保所有商品的计划数量为正整数。'
+    uni.showToast({ title: error.value, icon: 'none' })
+    return
+  }
+  const isDelete = Boolean(deleting.value)
   busy.value = true
   error.value = ''
   const store_id = channel.value.id
@@ -188,9 +194,11 @@ async function save() {
       : { ...form.value, store_id, items: form.value!.items.map(({ product_id, quantity, unit_code }) => ({ product_id, quantity: Number(quantity), unit_code })) })
     form.value = undefined
     deleting.value = undefined
+    uni.showToast({ title: isDelete ? '已删除清单' : '清单已保存', icon: 'success' })
   }
   catch (failure) {
     error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
     return
   }
   finally {
@@ -213,32 +221,46 @@ async function reorder(id?: number) {
     else if (review.value?.preview_key) {
       const { preview_key, items } = review.value
       await addDealerCartImport(store_id, items.map(({ product_id, quantity, unit_code }) => ({ product_id, quantity, unit_code })), preview_key)
+      uni.showToast({ title: '已加入订货车', icon: 'success' })
       uni.redirectTo({ url: '/pages/dealer/cart' })
     }
   }
   catch (failure) {
     error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     busy.value = false
   }
 }
 
-onLoad(open)
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/index/index' })
+}
+
+onShow(open)
 </script>
 
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell purchase-list-shell">
       <header class="market-page-head">
-        <h1 class="dealer-title">
-          采购清单
-        </h1>
+        <view class="dealer-nav-head">
+          <button class="dealer-nav-back" @click="goBack">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+          </button>
+          <h1 class="dealer-title">
+            采购清单
+          </h1>
+        </view>
         <navigator v-if="canOrder" class="dealer-button" url="/pages/dealer/quick-order" open-type="redirect">
           快速订货
         </navigator>
       </header>
-      <view v-if="error" class="dealer-error dealer-block purchase-list-error" role="alert">
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block purchase-list-error" role="alert">
         {{ error }}
       </view>
       <view v-if="!loaded" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取采购清单">
@@ -246,7 +268,7 @@ onLoad(open)
         <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="!canOrder" class="dealer-empty">
-        当前渠道未开放订货。
+        当前账号暂未开放订货。
       </view>
       <section v-else-if="deleting" class="dealer-paper dealer-block" aria-label="删除采购清单">
         <h2 class="dealer-heading">
@@ -256,7 +278,7 @@ onLoad(open)
           <button class="dealer-button" :disabled="busy" @click="deleting = undefined">
             取消
           </button>
-          <button class="dealer-button dealer-button--primary" :disabled="busy" @click="save">
+          <button class="dealer-button dealer-button--danger" :disabled="busy" @click="save">
             确认删除
           </button>
         </view>
@@ -317,10 +339,10 @@ onLoad(open)
         <label class="dealer-field dealer-rule-row">
           批量录入
           <!-- #ifdef H5 -->
-          <component :is="browserTextarea" :value="bulk" aria-label="批量录入" class="dealer-input" placeholder="SKU | 单位 | 数量" @input="bulk = ($event.target as HTMLTextAreaElement).value" />
+          <component :is="browserTextarea" :value="bulk" aria-label="批量录入" class="dealer-input" placeholder="货号(SKU) | 单位 | 数量" @input="bulk = ($event.target as HTMLTextAreaElement).value" />
           <!-- #endif -->
           <!-- #ifndef H5 -->
-          <textarea v-model="bulk" aria-label="批量录入" :maxlength="-1" class="dealer-input" placeholder="SKU | 单位 | 数量" />
+          <textarea v-model="bulk" aria-label="批量录入" :maxlength="-1" class="dealer-input" placeholder="货号(SKU) | 单位 | 数量" />
           <!-- #endif -->
         </label>
         <button class="dealer-button" :disabled="busy || !bulk.trim()" @click="pickBulk">

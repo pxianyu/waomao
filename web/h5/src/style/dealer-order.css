@@ -44,6 +44,7 @@ body {
   --dealer-warn: #85510a;
   --dealer-warn-light: #fff3df;
   --dealer-danger: #b42332;
+  --dealer-danger-light: #fdecef;
   --dealer-disabled-bg: #e8eaef;
   --dealer-disabled-border: #d5d9e2;
   --dealer-disabled-ink: #5b606b;
@@ -54,6 +55,7 @@ body {
   --dealer-radius: var(--radius-lg);
   --dealer-gap: var(--space-4);
   --dealer-measure: 1040px;
+  --staff-measure: 840px;
   --dealer-control-height: var(--size-touch);
   --dealer-control-radius: var(--radius-md);
   --dealer-control-fill: var(--dealer-raised);
@@ -80,6 +82,7 @@ body {
     --dealer-warn: #ffd08a;
     --dealer-warn-light: #3b2d18;
     --dealer-danger: #ffadb5;
+    --dealer-danger-light: #451d23;
     --dealer-disabled-bg: #2c2c31;
     --dealer-disabled-border: #45454b;
     --dealer-disabled-ink: #b5b5be;
@@ -538,6 +541,61 @@ select.dealer-input {
 .dealer-pill--transfer {
   color: var(--dealer-warn);
   background: var(--dealer-warn-light);
+}
+
+.dealer-pill--danger {
+  color: var(--dealer-danger);
+  background: var(--dealer-danger-light);
+}
+
+.dealer-pill--accent {
+  color: var(--dealer-accent);
+  background: var(--dealer-accent-light);
+}
+
+.dealer-button--danger {
+  border-color: color-mix(in srgb, var(--dealer-danger) 40%, var(--dealer-rule));
+  background: var(--dealer-danger-light);
+  color: var(--dealer-danger);
+}
+
+.dealer-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--dealer-rule);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dealer-banner--success {
+  border-color: color-mix(in srgb, var(--dealer-good) 28%, transparent);
+  background: var(--dealer-good-light);
+  color: var(--dealer-good);
+}
+
+.dealer-banner--warn {
+  border-color: color-mix(in srgb, var(--dealer-warn) 28%, transparent);
+  background: var(--dealer-warn-light);
+  color: var(--dealer-warn);
+}
+
+.dealer-banner--error {
+  border-color: color-mix(in srgb, var(--dealer-danger) 28%, transparent);
+  background: var(--dealer-danger-light);
+  color: var(--dealer-danger);
+}
+
+.dealer-banner--accent {
+  border-color: color-mix(in srgb, var(--dealer-accent) 28%, transparent);
+  background: var(--dealer-accent-light);
+  color: var(--dealer-accent);
 }
 
 .dealer-nav-head {

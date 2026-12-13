@@ -45,6 +45,21 @@ async function load(next = page.value) {
   }
 }
 
+function statusTone(code: string) {
+  if (code === 'COMPLETED' || code === 'REFUNDED' || code === 'CREDITED')
+    return 'dealer-pill--success'
+  if (code === 'REJECTED' || code === 'CANCELLED')
+    return 'dealer-pill--danger'
+  return 'dealer-pill--transfer'
+}
+
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/dealer/members' })
+}
+
 function search() {
   appliedKeyword.value = keyword.value.trim()
   load(1)
@@ -68,18 +83,23 @@ onShow(async () => {
         </h1>
       </header>
       <header v-else class="market-page-head">
-        <h1 class="dealer-title">
-          售后记录
-        </h1>
+        <view class="dealer-nav-head">
+          <button class="dealer-nav-back" @click="goBack">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+          </button>
+          <h1 class="dealer-title">
+            售后记录
+          </h1>
+        </view>
         <navigator v-if="canApply" class="dealer-button dealer-button--primary" url="/pages/dealer/orders">
-          申请售后
+          去订单申请
         </navigator>
       </header>
 
       <article v-if="detail" class="dealer-paper dealer-block" aria-label="售后详情">
         <view class="dealer-summary-line">
           <strong>{{ kinds[detail.kind] }} #{{ detail.id }}</strong>
-          <text class="dealer-pill">{{ statuses[detail.status] }}</text>
+          <text class="dealer-pill" :class="statusTone(detail.status)">{{ statuses[detail.status] }}</text>
         </view>
         <view class="dealer-micro">
           {{ detail.sales_no }} · 发货批次 {{ detail.shipment_id }} · {{ detail.created_at }}
@@ -94,12 +114,12 @@ onShow(async () => {
             {{ detail.reason }}
           </view>
         </view>
-        <view class="dealer-summary-line dealer-rule-row dealer-block">
+        <view class="after-detail-actions dealer-rule-row dealer-block">
           <text v-if="Number(detail.refund_amount) > 0" class="dealer-figure">退款 ¥{{ formatDealerMoney(detail.refund_amount) }}</text>
           <navigator class="dealer-button dealer-button--plain" :url="`/pages/dealer/orders?id=${detail.order_id}&return_id=${detail.id}`">
             查看原订单
           </navigator>
-          <navigator v-if="detail.exchange_order_id" class="dealer-button dealer-button--plain" :url="`/pages/dealer/orders?id=${detail.exchange_order_id}`">
+          <navigator v-if="detail.exchange_order_id" class="dealer-button dealer-button--plain after-wrap-btn" :url="`/pages/dealer/orders?id=${detail.exchange_order_id}`">
             查看换出单 · 差额 ¥{{ formatDealerMoney(detail.exchange_difference ?? '0') }}
           </navigator>
         </view>
@@ -142,7 +162,7 @@ onShow(async () => {
           <article v-for="item in result.records" :key="item.id" class="dealer-paper dealer-block">
             <view class="dealer-summary-line">
               <strong>{{ kinds[item.kind] }} #{{ item.id }}</strong>
-              <text class="dealer-pill">{{ statuses[item.status] }}</text>
+              <text class="dealer-pill" :class="statusTone(item.status)">{{ statuses[item.status] }}</text>
             </view>
             <view class="dealer-micro">
               {{ item.sales_no }} · {{ item.created_at }}
@@ -181,25 +201,24 @@ onShow(async () => {
 </template>
 
 <style scoped>
-.after-search,
-.after-filters {
+.after-filters,
+.after-detail-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
 
-.after-search .dealer-field {
-  min-width: 0;
-  flex: 1;
-  margin: 0;
+.after-detail-actions {
+  justify-content: space-between;
 }
 
-.after-search .dealer-field :deep(uni-input) {
-  margin: 0;
+.after-wrap-btn {
+  white-space: normal;
+  text-align: left;
 }
 
 .after-filters {
-  flex-wrap: wrap;
   padding-bottom: 0;
 }
 
@@ -208,7 +227,6 @@ onShow(async () => {
   margin: 0;
 }
 
-.after-search .dealer-button,
 .after-filters .dealer-button {
   margin: 0;
 }

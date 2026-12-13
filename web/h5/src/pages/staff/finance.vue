@@ -6,8 +6,8 @@ import { staffRequest, staffSession } from '@/api/staff'
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '财务工作台' } })
 
 type Tab = 'payments' | 'receivables'
-type Voucher = DealerVoucher & { accounting_store_id: number }
-type Bill = Pick<DealerReport['bills'][number], 'id' | 'receivable_no' | 'due_date' | 'total_amount' | 'received_amount'>
+type Voucher = DealerVoucher & { accounting_store_id: number, customer_name?: string, customer?: string }
+type Bill = Pick<DealerReport['bills'][number], 'id' | 'receivable_no' | 'due_date' | 'total_amount' | 'received_amount'> & { customer_name?: string }
 interface Review { voucher: Voucher, action: 'confirm' | 'reject', reason: string }
 interface Allocation { voucher: Voucher, bills: Bill[], billId: number, amount: string, requestId: string }
 
@@ -23,6 +23,7 @@ const statuses = [
   { id: 'CONFIRMED', title: '已确认' },
   { id: 'REJECTED', title: '已退回' },
 ] as const
+const statusTone = { PENDING: 'dealer-pill--transfer', CONFIRMED: 'dealer-pill--success', REJECTED: 'dealer-pill--danger' } as const
 const status = ref('')
 const allowed = ref(false)
 const canReport = ref(false)
@@ -34,6 +35,7 @@ const names = ref<Record<number, string>>({ 0: '厂家账套' })
 const page = ref(1)
 const total = ref(0)
 const loading = ref(false)
+const loadingMore = ref(false)
 const saving = ref(false)
 const error = ref('')
 const actionError = ref('')
@@ -41,9 +43,30 @@ const notice = ref('')
 const review = ref<Review>()
 const allocation = ref<Allocation>()
 
-/** 读取当前账套允许查看的凭证及未清应收。 */
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/staff/index' })
+}
+
+function selectBill(bill: Bill) {
+  if (!allocation.value)
+    return
+  allocation.value.billId = bill.id
+  const remaining = Math.max(0, Number(bill.total_amount) - Number(bill.received_amount))
+  const available = Math.max(0, Number(allocation.value.voucher.unallocated ?? 0))
+  const suggested = Math.min(remaining, available)
+  if (suggested > 0)
+    allocation.value.amount = suggested.toFixed(2).replace(/\.00$/, '')
+}
+
+/** 读取当前账套允许查看的凭证及未结应收。 */
 async function load(next = 1) {
-  loading.value = true
+  if (next === 1)
+    loading.value = true
+  else
+    loadingMore.value = true
   error.value = ''
   try {
     if (tab.value === 'payments') {
@@ -68,6 +91,7 @@ async function load(next = 1) {
   }
   finally {
     loading.value = false
+    loadingMore.value = false
   }
 }
 
@@ -125,9 +149,9 @@ async function saveReview() {
   saving.value = true
   actionError.value = ''
   try {
-    await staffRequest(`${voucherEndpoint}/review`, { method: 'POST', data: { id: voucher.id, action, reason: reason.trim() } })
+    await staffRequest(`${voucherEndpoint}/review`, { method: 'POST', data: { id: voucher.id, action, reason: reason.trim() || (action === 'confirm' ? '已核实到账' : '') } })
     review.value = undefined
-    notice.value = action === 'confirm' ? '已确认到账，可以分配未清应收。' : '付款登记已退回。'
+    notice.value = action === 'confirm' ? '已确认到账，可以分配未结应收。' : '收款登记已退回。'
     await load()
   }
   catch (failure) {
@@ -190,22 +214,23 @@ onShow(open)
   <view class="dealer-screen">
     <view class="dealer-shell finance-shell">
       <header class="dealer-nav-head">
-        <navigator class="dealer-nav-back" url="/pages/staff/index" open-type="redirect">
+        <button class="dealer-nav-back" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
-        </navigator>
+        </button>
         <h1 class="dealer-title">
           财务工作台
         </h1>
       </header>
 
-      <view v-if="error" class="dealer-error dealer-block" role="alert">
-        {{ error }}
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        <text>{{ error }}</text>
         <button class="dealer-button" @click="allowed ? load() : open()">
           重试
         </button>
       </view>
-      <view v-if="loading" class="dealer-micro dealer-block" role="status">
-        正在读取数据…
+      <view v-if="loading && !vouchers.length && !receivables.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取财务数据">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
       <view v-else-if="!allowed && !error" class="dealer-empty">
         当前账号未获授权使用财务工作台。
@@ -217,22 +242,22 @@ onShow(open)
           </button>
         </view>
 
-        <section v-if="review" class="dealer-paper dealer-block" aria-label="核实付款">
+        <section v-if="review" class="dealer-paper dealer-block" aria-label="核实收款">
           <h2 class="dealer-heading">
-            {{ review.action === 'confirm' ? '确认到账' : '退回付款登记' }}
+            {{ review.action === 'confirm' ? '确认到账' : '退回收款登记' }}
           </h2>
           <label class="dealer-field">
-            核实说明
+            {{ review.action === 'confirm' ? '核实说明（选填）' : '退回原因（必填）' }}
             <textarea v-model="review.reason" aria-label="核实说明" :maxlength="500" :disabled="saving" />
           </label>
-          <view v-if="actionError" class="dealer-error" role="alert">
+          <view v-if="actionError" class="dealer-banner dealer-banner--error dealer-block" role="alert">
             {{ actionError }}
           </view>
           <view class="finance-tools dealer-rule-row">
             <button class="dealer-button" :disabled="saving" @click="review = undefined">
               返回
             </button>
-            <button class="dealer-button dealer-button--primary" :disabled="saving || !review.reason.trim()" @click="saveReview">
+            <button class="dealer-button dealer-button--primary" :disabled="saving || (review.action === 'reject' && !review.reason.trim())" @click="saveReview">
               保存核实结果
             </button>
           </view>
@@ -240,16 +265,16 @@ onShow(open)
 
         <section v-else-if="allocation" class="dealer-paper dealer-block" aria-label="分配收款">
           <h2 class="dealer-heading">
-            分配至未清应收
+            分配至未结应收
           </h2>
           <view class="dealer-micro dealer-rule-row">
             可核销 ¥{{ formatDealerMoney(allocation.voucher.unallocated ?? '0') }}
           </view>
           <view v-if="!allocation.bills.length" class="dealer-empty">
-            该客户在此账套下暂无未清应收。
+            该经销商在此账套下暂无未结应收。
           </view>
           <template v-else>
-            <button v-for="bill in allocation.bills" :key="bill.id" class="dealer-account-row" :aria-pressed="allocation.billId === bill.id" :disabled="saving" @click="allocation.billId = bill.id">
+            <button v-for="bill in allocation.bills" :key="bill.id" class="dealer-account-row finance-bill-choice" :aria-pressed="allocation.billId === bill.id" :disabled="saving" @click="selectBill(bill)">
               <text>
                 {{ bill.receivable_no }}
                 <small class="dealer-micro">应收 ¥{{ formatDealerMoney(bill.total_amount) }} · 已核销 ¥{{ formatDealerMoney(bill.received_amount) }}</small>
@@ -261,7 +286,7 @@ onShow(open)
               <input v-model="allocation.amount" aria-label="核销金额" type="digit" :disabled="saving">
             </label>
           </template>
-          <view v-if="actionError" class="dealer-error" role="alert">
+          <view v-if="actionError" class="dealer-banner dealer-banner--error dealer-block" role="alert">
             {{ actionError }}
           </view>
           <view class="finance-tools dealer-rule-row">
@@ -275,11 +300,11 @@ onShow(open)
         </section>
 
         <template v-else>
-          <view v-if="notice" class="dealer-paper dealer-block" role="status">
+          <view v-if="notice" class="dealer-banner dealer-banner--success dealer-block" role="status">
             {{ notice }}
           </view>
           <template v-if="tab === 'payments'">
-            <view class="finance-tools dealer-block" role="group" aria-label="付款状态">
+            <view class="finance-tools dealer-block" role="group" aria-label="收款状态">
               <button v-for="item in statuses" :key="item.id" class="dealer-button" :class="{ 'dealer-button--primary': status === item.id }" :aria-pressed="status === item.id" :disabled="loading || saving" @click="status = item.id; notice = ''; load()">
                 {{ item.title }}
               </button>
@@ -290,10 +315,13 @@ onShow(open)
             <article v-for="voucher in vouchers" v-show="!loading && !error" :key="voucher.id" class="dealer-paper dealer-block">
               <view class="dealer-summary-line">
                 <strong class="dealer-figure">¥{{ formatDealerMoney(voucher.amount) }}</strong>
-                <text class="dealer-pill">{{ statuses.find(item => item.id === voucher.status)?.title }}</text>
+                <text class="dealer-pill" :class="statusTone[voucher.status]">{{ statuses.find(item => item.id === voucher.status)?.title }}</text>
+              </view>
+              <view v-if="voucher.customer_name || voucher.customer" class="dealer-micro mt-1 font-semibold">
+                {{ voucher.customer_name || voucher.customer }}
               </view>
               <view class="dealer-micro dealer-rule-row">
-                {{ voucher.payment_date }} · {{ voucher.receipt_account?.name || names[voucher.accounting_store_id] || `独立门店 ${voucher.accounting_store_id}` }}
+                {{ voucher.payment_date }} · {{ voucher.receipt_account?.name || names[voucher.accounting_store_id] || `独立门店 #${voucher.accounting_store_id}` }}
               </view>
               <view class="dealer-micro">
                 流水 {{ voucher.reference }}
@@ -309,7 +337,7 @@ onShow(open)
                   查看凭证
                 </button>
                 <template v-if="voucher.status === 'PENDING'">
-                  <button class="dealer-button" :disabled="saving" @click="actionError = ''; review = { voucher, action: 'reject', reason: '' }">
+                  <button class="dealer-button dealer-button--danger" :disabled="saving" @click="actionError = ''; review = { voucher, action: 'reject', reason: '' }">
                     退回
                   </button>
                   <button class="dealer-button dealer-button--primary" :disabled="saving" @click="actionError = ''; review = { voucher, action: 'confirm', reason: '' }">
@@ -324,11 +352,11 @@ onShow(open)
           </template>
           <template v-else>
             <view v-if="!loading && !error && !receivables.length" class="dealer-empty">
-              暂无未清应收
+              暂无未结应收
             </view>
             <view v-for="balance in balances" v-show="!loading && !error" :key="balance.accounting_store_id" class="dealer-paper dealer-block">
               <view class="dealer-summary-line">
-                <strong>{{ names[balance.accounting_store_id] || `独立门店 ${balance.accounting_store_id}` }}</strong><text>未清 ¥{{ formatDealerMoney(balance.outstanding) }}</text>
+                <strong>{{ names[balance.accounting_store_id] || `独立门店 #${balance.accounting_store_id}` }}</strong><text class="dealer-figure">未结 ¥{{ formatDealerMoney(balance.outstanding) }}</text>
               </view>
               <view class="dealer-micro dealer-rule-row">
                 已核销 ¥{{ formatDealerMoney(balance.received) }} · 逾期 ¥{{ formatDealerMoney(balance.overdue) }}
@@ -336,18 +364,18 @@ onShow(open)
             </view>
             <article v-for="bill in receivables" v-show="!loading && !error" :key="bill.id" class="dealer-paper dealer-block">
               <view class="dealer-summary-line">
-                <strong>{{ bill.receivable_no }}</strong><text>{{ bill.due_date ? `到期 ${bill.due_date}` : '未设到期日' }}</text>
+                <strong>{{ bill.receivable_no }}</strong><text class="dealer-micro">{{ bill.due_date ? `到期 ${bill.due_date}` : '未设到期日' }}</text>
               </view>
               <view class="dealer-micro dealer-rule-row">
                 应收 ¥{{ formatDealerMoney(bill.total_amount) }} · 已核销 ¥{{ formatDealerMoney(bill.received_amount) }}
               </view>
-              <navigator v-if="canReadOrders" class="dealer-button dealer-button--plain" :url="`/pages/staff/index?order=${encodeURIComponent(bill.sales_no)}`">
+              <navigator v-if="canReadOrders" class="dealer-button dealer-button--plain finance-order-link" :url="`/pages/staff/index?order=${encodeURIComponent(bill.sales_no)}`">
                 {{ bill.sales_no }} · 查看订单
               </navigator>
             </article>
           </template>
-          <button v-if="!error && (tab === 'payments' ? vouchers.length : receivables.length) < total" class="dealer-button" :disabled="loading || saving" @click="load(page + 1)">
-            加载更多
+          <button v-if="!error && (tab === 'payments' ? vouchers.length : receivables.length) < total" class="dealer-button dealer-block" :disabled="loadingMore || saving" @click="load(page + 1)">
+            {{ loadingMore ? '加载中…' : '加载更多' }}
           </button>
         </template>
       </template>
@@ -357,7 +385,7 @@ onShow(open)
 
 <style scoped>
 .finance-shell {
-  max-width: 760px;
+  max-width: var(--staff-measure);
 }
 .finance-tools {
   display: flex;
@@ -366,6 +394,16 @@ onShow(open)
 }
 .finance-tools > .dealer-button {
   margin: 0;
+}
+.finance-bill-choice {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+}
+.finance-order-link {
+  white-space: normal;
+  text-align: left;
+  padding-inline: 0;
+  color: var(--dealer-accent);
 }
 .dealer-account-row[aria-pressed='true'] {
   color: var(--dealer-accent);

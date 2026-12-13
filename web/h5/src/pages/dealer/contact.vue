@@ -37,6 +37,28 @@ async function load() {
   }
 }
 
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/dealer/members' })
+}
+
+function copyPhone() {
+  if (!contact.value?.phone)
+    return
+  uni.setClipboardData({
+    data: contact.value.phone,
+    success: () => uni.showToast({ title: '已复制联系电话', icon: 'success' }),
+  })
+}
+
+function makeCall() {
+  if (!dialNumber.value)
+    return
+  uni.makePhoneCall({ phoneNumber: dialNumber.value })
+}
+
 onLoad((query) => {
   if (query?.store_id !== undefined)
     storeId.value = Number(query.store_id)
@@ -48,9 +70,9 @@ onShow(load)
   <view class="dealer-screen dealer-screen--dock">
     <main class="dealer-shell">
       <header class="dealer-nav-head">
-        <navigator class="dealer-nav-back" url="/pages/dealer/members" open-type="redirect">
+        <button class="dealer-nav-back" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
-        </navigator>
+        </button>
         <h1 class="dealer-title">
           联系业务员
         </h1>
@@ -75,9 +97,21 @@ onShow(load)
         <view class="dealer-summary-line dealer-rule-row dealer-block">
           <text>联系电话</text><strong class="dealer-figure">{{ contact.phone || '未维护' }}</strong>
         </view>
-        <a v-if="/^\+?\d{5,24}$/.test(dialNumber)" class="dealer-button dealer-button--primary dealer-block" :href="`tel:${dialNumber}`">
-          <text class="dealer-icon i-carbon-phone" aria-hidden="true" />拨打电话
-        </a>
+        <view v-if="/^\+?\d{5,24}$/.test(dialNumber)" class="dealer-block flex flex-wrap gap-2">
+          <!-- #ifdef H5 -->
+          <a class="dealer-button dealer-button--primary" :href="`tel:${dialNumber}`">
+            <text class="dealer-icon i-carbon-phone" aria-hidden="true" />拨打电话
+          </a>
+          <!-- #endif -->
+          <!-- #ifndef H5 -->
+          <button class="dealer-button dealer-button--primary" @click="makeCall">
+            <text class="dealer-icon i-carbon-phone" aria-hidden="true" />拨打电话
+          </button>
+          <!-- #endif -->
+          <button class="dealer-button" @click="copyPhone">
+            复制电话
+          </button>
+        </view>
         <p v-else class="dealer-micro dealer-block">
           请通过已有联系方式联系专属业务员。
         </p>

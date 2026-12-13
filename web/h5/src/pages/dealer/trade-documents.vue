@@ -143,6 +143,13 @@ async function download(row: DocumentRow) {
 }
 // #endif
 
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: staff.value ? '/pages/staff/index' : '/pages/dealer/orders' })
+}
+
 onLoad((options) => {
   staff.value = options?.staff === '1'
   void run(async () => {
@@ -156,22 +163,21 @@ onLoad((options) => {
 </script>
 
 <template>
-  <view class="market-page document-page">
+  <view class="dealer-screen">
     <DealerNavigation v-if="!staff" active="documents" desktop-only />
-    <view class="document-shell">
-      <view class="document-header">
-        <navigator v-if="staff && !creating && !detail" url="/pages/staff/index" class="document-back">
-          返回工作台
-        </navigator>
-        <navigator v-else-if="!staff && !detail" url="/pages/dealer/orders" class="document-back">
-          返回订单
-        </navigator>
-        <button v-else class="document-back" :disabled="busy" @click="detail = undefined; creating = false; error = ''">
-          返回列表
+    <main class="dealer-shell document-shell">
+      <header class="dealer-nav-head">
+        <button v-if="!creating && !detail" class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
         </button>
-        <h1>{{ creating ? '生成商务单据' : detail ? types[detail.type] : staff ? '国际商务单据' : '商务单据' }}</h1>
-      </view>
-      <view v-if="error" class="dealer-error" role="alert">
+        <button v-else class="dealer-nav-back" :disabled="busy" @click="detail = undefined; creating = false; error = ''">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />列表
+        </button>
+        <h1 class="dealer-title">
+          {{ creating ? '生成商务单据' : detail ? types[detail.type] : staff ? '国际商务单据' : '商务单据' }}
+        </h1>
+      </header>
+      <view v-if="error" class="dealer-banner dealer-banner--error" role="alert">
         {{ error }}
       </view>
       <view v-if="creating" class="document-card document-form">
@@ -207,7 +213,7 @@ onLoad((options) => {
               <component :is="browserOption" v-for="batch in shipments" :key="batch.id" :value="batch.id">#{{ batch.id }} · {{ batch.created_at }}</component>
             </component>
           </label>
-          <label>客户 PO 编号<component :is="browserInput" :value="form.customer_po_no" class="dealer-control" name="customerPo" maxlength="120" @input="form.customer_po_no = ($event.target as HTMLInputElement).value" /></label>
+          <label>客户采购单号 (PO)<component :is="browserInput" :value="form.customer_po_no" class="dealer-control" name="customerPo" maxlength="120" @input="form.customer_po_no = ($event.target as HTMLInputElement).value" /></label>
           <label>单据语言
             <component :is="browserSelect" :value="form.locale" class="dealer-control" name="locale" @change="form.locale = ($event.target as HTMLSelectElement).value">
               <component :is="browserOption" value="zh-CN">简体中文</component>
@@ -234,7 +240,7 @@ onLoad((options) => {
         </view>
         <dl class="document-meta">
           <dt>经销商</dt><dd>{{ detail.customer }}</dd>
-          <dt>客户 PO</dt><dd>{{ detail.customer_po_no || '—' }}</dd>
+          <dt>客户采购单号</dt><dd>{{ detail.customer_po_no || '—' }}</dd>
           <dt>收货地址</dt><dd>{{ detail.address || '—' }}</dd>
           <dt>贸易条款</dt><dd>{{ detail.terms || '—' }}</dd>
           <dt>币种 / 汇率</dt><dd>{{ detail.currency }} / {{ detail.exchange_rate }}</dd>
@@ -320,40 +326,24 @@ onLoad((options) => {
           </button>
         </view>
       </template>
-    </view>
+    </main>
   </view>
 </template>
 
 <style scoped>
 .document-shell {
   max-width: 880px;
-  margin: 0 auto;
-  padding: 24px 16px 36px;
   display: grid;
   gap: 12px;
 }
-.document-header h1 {
-  font-size: clamp(24px, 5vw, 32px);
-  margin: 4px 0;
-}
-.document-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--dealer-accent);
-  background: transparent;
-  font-size: 14px;
-  padding: 0;
-  margin: 0;
-}
-.document-back::after,
 .document-source::after {
   border: 0;
 }
 .document-card {
-  background: var(--dealer-paper, #fff);
-  border: 1px solid var(--dealer-border, #dce7ef);
-  border-radius: 16px;
+  background: var(--dealer-paper);
+  border: 1px solid color-mix(in srgb, var(--dealer-rule) 72%, transparent);
+  border-radius: var(--dealer-radius);
+  box-shadow: var(--dealer-card-shadow);
   padding: 16px;
   display: grid;
   gap: 8px;
@@ -418,16 +408,11 @@ onLoad((options) => {
 }
 .document-meta dt,
 .document-muted {
-  color: var(--dealer-muted, #506477);
+  color: var(--dealer-muted);
   font-size: 13px;
 }
 .document-item {
-  border-top: 1px solid var(--dealer-border, #dce7ef);
+  border-top: 1px solid var(--dealer-rule);
   padding-top: 8px;
-}
-@media (min-width: 900px) {
-  .document-page .document-shell {
-    padding-top: 100px;
-  }
 }
 </style>

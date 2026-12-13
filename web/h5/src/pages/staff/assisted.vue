@@ -2,7 +2,7 @@
 import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerAddress, DealerBrand, DealerCartImport, DealerChannel, DealerOrderPreview, DealerProduct, DealerQuote } from '@/api/dealer'
 import type { HttpError } from '@/http/types'
-import { dealerCartKey, dealerMinimumOrder, dealerQuantityAllowed, dealerQuantityPrice, dealerTaxLabel, formatDealerMoney } from '@/api/dealer'
+import { dealerCartKey, dealerMinimumOrder, dealerOrderStep, dealerQuantityAllowed, dealerQuantityPrice, dealerTaxLabel, formatDealerMoney } from '@/api/dealer'
 import { previewStaffOrderImport, staffRequest, staffSession } from '@/api/staff'
 import DealerAddressField from '@/components/dealer-address-field.vue'
 
@@ -48,13 +48,38 @@ const validLines = computed(() => lines.value.length > 0 && lines.value.every((i
   const quantity = Number(item.quantity)
   return Number.isInteger(quantity) && dealerQuantityAllowed(item, quantity * (orderUnit(item)?.factor ?? 1))
 }))
+const estimatedTotal = computed(() => {
+  const sum = lines.value.reduce((acc, item) => {
+    const qty = Number(item.quantity)
+    if (!Number.isFinite(qty) || qty <= 0)
+      return acc
+    const unitPrice = Number(dealerQuantityPrice(orderUnit(item) ?? item, qty))
+    return Number.isFinite(unitPrice) ? acc + unitPrice * qty : acc
+  }, 0)
+  return formatDealerMoney(sum.toFixed(2))
+})
+const busy = ref(false)
+const error = ref('')
+const preview = ref<DealerOrderPreview>()
 const ready = computed(() => customer.value && (quote.value || validLines.value) && form.recipient.trim()
   && /^\+?[0-9() -]{5,24}$/.test(form.phone.trim()) && (form.delivery === 'PICKUP' || form.address.trim()))
 const quoteReady = computed(() => customer.value && validLines.value && quotationForm.valid_until
   && [quotationForm.fees, quotationForm.discount].every(value => /^\d{1,10}(?:\.\d{1,4})?$/.test(value || '0')))
-const busy = ref(false)
-const error = ref('')
-const preview = ref<DealerOrderPreview>()
+const readinessHint = computed(() => {
+  if (preview.value || !customer.value)
+    return ''
+  if (!quote.value && !lines.value.length)
+    return '请先添加商品'
+  if (!quote.value && !validLines.value)
+    return '请核对商品起订量与倍数'
+  if (quoteMode.value)
+    return !quotationForm.valid_until ? '请选择报价有效期' : ''
+  if (!form.recipient.trim() || !/^\+?[0-9() -]{5,24}$/.test(form.phone.trim()))
+    return '请填写联系人与有效电话'
+  if (form.delivery === 'DELIVERY' && !form.address.trim())
+    return '请选择或填写收货地址'
+  return ''
+})
 const creditError = computed(() => {
   const credit = preview.value?.credit
   if (credit?.can_submit !== false)
@@ -65,6 +90,7 @@ const creditError = computed(() => {
 })
 const previous = ref<DealerOrderPreview>()
 const showImport = ref(false)
+const importMode = ref(false)
 const importText = ref('')
 const importFile = shallowRef<File>()
 const recognition = ref('')
@@ -168,6 +194,17 @@ async function load(kind: 'channels' | 'customers' | 'products' | 'employees', n
   }
 }
 
+let previousStoreId = -1
+
+async function confirmClearCustomer() {
+  if (lines.value.length > 0) {
+    const dialog = await uni.showModal({ title: '更换经销商', content: `已添加 ${lines.value.length} 行商品明细，更换经销商将清空当前明细，是否继续？` })
+    if (!dialog.confirm)
+      return
+  }
+  selectCustomer()
+}
+
 function selectCustomer(item?: Customer) {
   customer.value = item
   lines.value = []
@@ -184,7 +221,15 @@ function selectCustomer(item?: Customer) {
 }
 
 /** 预选客户必须出现在当前渠道的授权结果中。 */
-async function chooseChannel() {
+async function chooseChannel(confirmIfDirty = false) {
+  if (confirmIfDirty && lines.value.length > 0 && previousStoreId >= 0) {
+    const dialog = await uni.showModal({ title: '切换接单渠道', content: `已添加 ${lines.value.length} 行商品明细，切换渠道将清空当前明细，是否继续？` })
+    if (!dialog.confirm) {
+      storeId.value = previousStoreId
+      return
+    }
+  }
+  previousStoreId = storeId.value
   selectCustomer()
   customerSearch.value = sourceCustomerNo.value
   employee.value = undefined
@@ -196,6 +241,14 @@ async function chooseChannel() {
     if (selected)
       selectCustomer(selected)
   }
+}
+
+function startNewOrder() {
+  outcome.value = undefined
+  preview.value = undefined
+  previous.value = undefined
+  error.value = ''
+  selectCustomer()
 }
 
 watch([storeId, customer], async ([store_id, dealer], _, onCleanup) => {
@@ -252,6 +305,11 @@ async function chooseImportFile(event: Event) {
   if (!file || busy.value)
     return
   error.value = ''
+  if (file.size > 5 * 1024 * 1024) {
+    error.value = '采购单文件不能超过 5 MB，请压缩或裁剪后重试。'
+    uni.showToast({ title: error.value, icon: 'none' })
+    return
+  }
   if (/\.(?:pdf|jpe?g|png)$/i.test(file.name)) {
     reading.value = true
     busy.value = true
@@ -260,7 +318,7 @@ async function chooseImportFile(event: Event) {
       const result = await readOrder(file)
       clearImportFile()
       importText.value = result.text
-      recognition.value = `${result.usedOcr ? '本地 OCR' : 'PDF 文本'} · ${file.name}`
+      recognition.value = `${result.usedOcr ? '图片识别' : 'PDF 识别'} · ${file.name}`
     }
     catch (failure) {
       error.value = (failure as Error).message
@@ -311,9 +369,15 @@ async function checkImport() {
   }
 }
 
-function applyImport() {
+async function applyImport() {
   if (!importResult.value || importResult.value.errors.length)
     return
+  if (lines.value.length > 0) {
+    const dialog = await uni.showModal({ title: '替换现有明细', content: `当前已选 ${lines.value.length} 行商品，是否用本次识别的 ${importResult.value.items.length} 行替换？` })
+    if (!dialog.confirm)
+      return
+  }
+  const importedCount = importResult.value.items.length
   lines.value = importResult.value.items.map(item => ({
     id: item.product_id,
     sku_no: item.sku,
@@ -332,6 +396,7 @@ function applyImport() {
   }))
   clearImportFile()
   showImport.value = false
+  uni.showToast({ title: `已导入 ${importedCount} 行商品`, icon: 'success' })
 }
 // #endif
 
@@ -359,6 +424,31 @@ function addProduct(product: DealerProduct) {
 
 function selectOrderUnit(item: SelectedLine) {
   item.quantity = dealerMinimumOrder(item, orderUnit(item)?.factor ?? 1)
+}
+
+function stepLineQuantity(item: SelectedLine, direction: -1 | 1) {
+  const factor = orderUnit(item)?.factor ?? 1
+  const min = dealerMinimumOrder(item, factor)
+  const step = dealerOrderStep(item, factor)
+  const current = Number(item.quantity) || min
+  const next = direction > 0 ? Math.max(min, current + step) : Math.max(min, current - step)
+  const maxUnits = item.dealer_max_quantity ? Math.floor(item.dealer_max_quantity / factor) : 999999
+  item.quantity = Math.min(Math.max(min, next), Math.max(min, maxUnits))
+}
+
+function lineInvalidReason(item: SelectedLine) {
+  const factor = orderUnit(item)?.factor ?? 1
+  const qty = Number(item.quantity)
+  if (Number.isInteger(qty) && dealerQuantityAllowed(item, qty * factor))
+    return ''
+  const unitName = item.order_unit ?? item.unit_code
+  const min = dealerMinimumOrder(item, factor)
+  const step = dealerOrderStep(item, factor)
+  return `${min} ${unitName}起订，按 ${step} 递增${item.dealer_max_quantity ? `，限购 ${item.dealer_max_quantity} ${item.unit_code}` : ''}`
+}
+
+function jumpToLines() {
+  uni.pageScrollTo({ selector: '#assisted-lines', duration: 200 })
 }
 
 async function save(submit: boolean) {
@@ -439,7 +529,9 @@ onLoad(async (query) => {
   exchangeId.value = Number(query?.exchange_id) || 0
   quoteId.value = Number(query?.quote_id) || 0
   quoteMode.value = query?.mode === 'quote'
-  showImport.value = query?.mode === 'import'
+  importMode.value = query?.mode === 'import'
+  showImport.value = importMode.value
+  uni.setNavigationBarTitle({ title: exchangeId.value ? '登记换出单' : quoteMode.value ? (editId.value ? '编辑报价' : '新建报价') : importMode.value ? '采购单识别' : '代客下单' })
   editId.value = quoteMode.value ? Number(query?.id) || 0 : 0
   await load('channels')
   if (exchangeId.value) {
@@ -484,10 +576,13 @@ onLoad(async (query) => {
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
         </button>
         <h1 class="dealer-title">
-          {{ exchangeId ? '登记换出单' : quoteMode ? editId ? '编辑报价' : '新建报价' : '代客下单' }}
+          {{ exchangeId ? '登记换出单' : quoteMode ? editId ? '编辑报价' : '新建报价' : importMode && !customer ? '采购单识别' : '代客下单' }}
         </h1>
       </header>
-      <p v-if="error" class="dealer-block dealer-error" role="alert">
+      <view v-if="importMode && !customer && !outcome" class="dealer-banner dealer-banner--accent dealer-block">
+        第 1 步：请先选择接单渠道与经销商，选中后即可上传采购单 PDF / 图片 / 表格自动识别并核对。
+      </view>
+      <p v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
         {{ error }}
       </p>
       <view v-else-if="busy && !channels?.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在加载">
@@ -506,9 +601,14 @@ onLoad(async (query) => {
         <p class="dealer-figure">
           订货单 {{ outcome.sales_no }}
         </p>
-        <navigator :url="`/pages/staff/index?order=${outcome.sales_no}`" open-type="reLaunch" class="dealer-button dealer-button--primary">
-          查看订货单
-        </navigator>
+        <view class="assisted-outcome-actions dealer-block">
+          <navigator :url="`/pages/staff/index?order=${outcome.sales_no}`" open-type="reLaunch" class="dealer-button dealer-button--primary">
+            查看订货单
+          </navigator>
+          <button v-if="!quoteId && !exchangeId" class="dealer-button" @click="startNewOrder">
+            继续代客下单
+          </button>
+        </view>
       </section>
 
       <section v-else-if="preview" class="dealer-paper dealer-block assisted-review">
@@ -601,27 +701,32 @@ onLoad(async (query) => {
         </section>
         <section v-else class="dealer-paper dealer-block">
           <h2 class="dealer-heading">
-            接单客户
+            接单经销商
           </h2>
           <label class="dealer-field">
             接单渠道
-            <select v-model.number="storeId" aria-label="接单渠道" :disabled="busy || !!editId || !!exchangeId" @change="chooseChannel">
+            <select v-model.number="storeId" aria-label="接单渠道" :disabled="busy || !!editId || !!exchangeId" @change="chooseChannel(true)">
               <option :value="-1" disabled>选择厂家或门店</option>
               <option v-for="item in channels" :key="item.id" :value="item.id">{{ item.name }}</option>
             </select>
           </label>
-          <div v-if="customer" class="dealer-summary-line dealer-block">
-            <div class="assisted-item">
-              <strong>{{ customer.name_zh }}</strong>
-              <span v-if="customer.is_temporary_transfer" class="dealer-pill dealer-pill--transfer ml-2">临时调货</span>
-              <div class="dealer-micro">
-                {{ customer.customer_no }}
+          <template v-if="customer">
+            <div class="dealer-summary-line dealer-block">
+              <div class="assisted-item">
+                <strong>{{ customer.name_zh }}</strong>
+                <span v-if="customer.is_temporary_transfer" class="dealer-pill dealer-pill--transfer ml-2">临时调货</span>
+                <div class="dealer-micro">
+                  {{ customer.customer_no }}
+                </div>
               </div>
+              <button v-if="!editId && !exchangeId" class="dealer-button" :disabled="busy" @click="confirmClearCustomer()">
+                更换经销商
+              </button>
             </div>
-            <button v-if="!editId && !exchangeId" class="dealer-button" :disabled="busy" @click="selectCustomer()">
-              更换经销商
-            </button>
-          </div>
+            <view v-if="customer.is_temporary_transfer" class="dealer-banner dealer-banner--warn dealer-block">
+              临时调货：库存由当前接单门店出库，客户归属与订单业绩仍保留在其所属业务员名下。
+            </view>
+          </template>
           <template v-else-if="storeId >= 0">
             <div class="assisted-search">
               <label class="dealer-field">名称或编号<DealerSearchInput v-model="customerSearch" label="经销商名称或编号" class="dealer-input" :disabled="busy" @confirm="load('customers')" /></label>
@@ -688,7 +793,7 @@ onLoad(async (query) => {
                   </li>
                 </ul>
                 <button v-else class="dealer-button dealer-button--primary dealer-block" :disabled="busy" @click="applyImport">
-                  转开单草稿
+                  导入到订货明细（{{ importResult.items.length }} 行）
                 </button>
               </template>
             </template>
@@ -735,34 +840,53 @@ onLoad(async (query) => {
                 当前搜索范围内无可订商品。
               </p>
             </section>
-            <section class="dealer-paper dealer-block">
-              <h2 class="dealer-heading">
-                {{ quoteMode ? '报价明细' : '订货明细' }}
-              </h2>
-              <div v-for="(item, index) in lines" :key="index" class="dealer-rule-row assisted-product">
+            <section id="assisted-lines" class="dealer-paper dealer-block">
+              <view class="dealer-section-head">
+                <h2 class="dealer-heading">
+                  {{ quoteMode ? '报价明细' : '订货明细' }}
+                </h2>
+                <text v-if="lines.length" class="dealer-micro dealer-figure">{{ lines.length }} 行 · 预估 ¥{{ estimatedTotal }}</text>
+              </view>
+              <div v-for="(item, index) in lines" :key="`${item.id}:${item.order_unit ?? ''}`" class="dealer-rule-row assisted-product">
                 <div class="dealer-summary-line">
                   <strong class="assisted-item">{{ item.name_zh }}</strong>
                   <button class="dealer-button dealer-button--plain" :disabled="busy" :aria-label="`移除${item.name_zh}`" @click="lines.splice(index, 1)">
                     移除
                   </button>
                 </div>
-                <!-- #ifdef H5 -->
-                <label v-if="!exchangeId && (item.order_units?.length || item.order_unit)" class="dealer-field assisted-quantity">
-                  订货单位
-                  <select v-model="item.order_unit" class="dealer-input" :aria-label="`${item.name_zh}订货单位`" :disabled="busy" @change="selectOrderUnit(item)">
-                    <option :value="undefined" :disabled="unitTaken(item.id, undefined, item)">{{ item.unit_code }}</option>
-                    <option v-if="item.order_unit && !orderUnit(item)" :value="item.order_unit" disabled>{{ item.order_unit }}（已停用）</option>
-                    <option v-for="unit in item.order_units" :key="unit.unit_code" :value="unit.unit_code" :disabled="unitTaken(item.id, unit.unit_code, item)">{{ unit.unit_code }}（{{ unit.factor }} {{ item.unit_code }}）</option>
-                  </select>
-                </label>
-                <!-- #endif -->
-                <label class="dealer-field assisted-quantity">数量（{{ item.order_unit ?? item.unit_code }}）<input v-model.number="item.quantity" class="dealer-input" type="number" :min="dealerMinimumOrder(item, orderUnit(item)?.factor ?? 1)" :aria-label="`${item.name_zh}数量`" :disabled="busy"></label>
+                <div class="assisted-line-controls">
+                  <!-- #ifdef H5 -->
+                  <label v-if="!exchangeId && (item.order_units?.length || item.order_unit)" class="dealer-field assisted-unit-field">
+                    订货单位
+                    <select v-model="item.order_unit" class="dealer-input" :aria-label="`${item.name_zh}订货单位`" :disabled="busy" @change="selectOrderUnit(item)">
+                      <option :value="undefined" :disabled="unitTaken(item.id, undefined, item)">{{ item.unit_code }}</option>
+                      <option v-if="item.order_unit && !orderUnit(item)" :value="item.order_unit" disabled>{{ item.order_unit }}（已停用）</option>
+                      <option v-for="unit in item.order_units" :key="unit.unit_code" :value="unit.unit_code" :disabled="unitTaken(item.id, unit.unit_code, item)">{{ unit.unit_code }}（{{ unit.factor }} {{ item.unit_code }}）</option>
+                    </select>
+                  </label>
+                  <!-- #endif -->
+                  <div class="dealer-field assisted-qty-field">
+                    <text>数量（{{ item.order_unit ?? item.unit_code }}）</text>
+                    <div class="assisted-stepper">
+                      <button class="dealer-button dealer-button--icon" :aria-label="`减少${item.name_zh}数量`" :disabled="busy || Number(item.quantity) <= dealerMinimumOrder(item, orderUnit(item)?.factor ?? 1)" @click="stepLineQuantity(item, -1)">
+                        −
+                      </button>
+                      <input v-model.number="item.quantity" class="dealer-input assisted-stepper-input dealer-figure" type="number" :min="dealerMinimumOrder(item, orderUnit(item)?.factor ?? 1)" :aria-label="`${item.name_zh}数量`" :disabled="busy">
+                      <button class="dealer-button dealer-button--icon" :aria-label="`增加${item.name_zh}数量`" :disabled="busy" @click="stepLineQuantity(item, 1)">
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <view v-if="lineInvalidReason(item)" class="dealer-micro dealer-error">
+                  {{ lineInvalidReason(item) }}
+                </view>
                 <view v-if="item.order_unit || item.quantity_tiers?.length" class="dealer-micro dealer-figure">
                   当前数量参考单价 ¥{{ formatDealerMoney(dealerQuantityPrice(orderUnit(item) ?? item, Number(item.quantity))) }} / {{ item.order_unit ?? item.unit_code }}
                 </view>
               </div>
               <p v-if="!lines.length" class="dealer-micro">
-                添加商品后填写订货数量。
+                从左侧选择商品或通过上方采购单识别导入明细。
               </p>
             </section>
           </div>
@@ -889,11 +1013,18 @@ onLoad(async (query) => {
       <div v-if="error" class="dealer-micro dealer-error">
         {{ error }}
       </div>
-      <div class="dealer-action-row">
+      <div v-else-if="readinessHint" class="dealer-micro assisted-dock-hint">
+        {{ readinessHint }}
+      </div>
+      <div class="dealer-action-row assisted-dock-row">
         <button v-if="preview" class="dealer-button" :disabled="busy" @click="preview = undefined">
           修改
         </button>
-        <span v-else class="dealer-micro">明细 {{ lines.length }} 行</span>
+        <button v-else-if="!quote" class="assisted-dock-summary" @click="jumpToLines">
+          <span class="dealer-micro">明细 {{ lines.length }} 行</span>
+          <strong v-if="lines.length" class="dealer-figure assisted-dock-price">¥{{ estimatedTotal }}</strong>
+        </button>
+        <span v-else class="dealer-micro">报价转单</span>
         <div v-if="preview" class="assisted-total">
           <span class="dealer-micro">订货合计</span>
           <strong class="dealer-figure">¥{{ formatDealerMoney(preview.total) }}</strong>
@@ -912,7 +1043,56 @@ onLoad(async (query) => {
 <style scoped>
 .assisted-shell,
 .assisted-dock > div {
-  --dealer-measure: 860px;
+  --dealer-measure: var(--staff-measure);
+}
+.assisted-outcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.assisted-line-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.assisted-unit-field,
+.assisted-qty-field {
+  margin-top: 0;
+}
+.assisted-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.assisted-stepper-input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  text-align: center;
+}
+.assisted-dock-hint {
+  max-width: calc(var(--staff-measure) - 2 * var(--dealer-gap));
+  margin: 0 auto var(--space-1);
+  color: var(--dealer-warn);
+}
+.assisted-dock-summary {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.assisted-dock-summary::after {
+  border: 0;
+}
+.assisted-dock-price {
+  color: var(--dealer-accent);
+  font-size: 16px;
 }
 .assisted-search {
   display: grid;
@@ -996,16 +1176,21 @@ onLoad(async (query) => {
   object-fit: contain;
   background: var(--dealer-ground);
 }
-.assisted-quantity {
-  width: 140px;
-  margin-top: 0;
-}
 .assisted-dock > .dealer-error {
-  max-width: calc(860px - 2 * var(--dealer-gap));
+  max-width: calc(var(--staff-measure) - 2 * var(--dealer-gap));
   margin: 0 auto var(--space-2);
 }
 .assisted-dock .dealer-button {
   padding-inline: var(--space-3);
+}
+@media (max-width: 360px) {
+  .assisted-dock-row {
+    gap: 6px;
+  }
+  .assisted-dock .dealer-button {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
 }
 @media (min-width: 700px) {
   .assisted-grid {

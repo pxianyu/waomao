@@ -19,7 +19,6 @@ const channel = computed(() => {
 const section = ref<'balances' | 'stats' | 'payment'>('balances')
 const canReadBills = computed(() => channel.value?.abilities.includes('bill'))
 const canReadPayments = computed(() => channel.value?.abilities.includes('payment'))
-const accountingName = computed(() => '账款明细')
 const report = ref<DealerReport>()
 const periodSummary = computed(() => {
   const rows = report.value?.channels ?? []
@@ -46,10 +45,29 @@ const pendingAmount = ref<string>()
 const receiptAccount = ref<DealerReceiptAccount | null>(null)
 const saving = ref(false)
 const error = ref('')
-const form = reactive({ amount: '', payment_date: '', reference: '' })
+const todayDate = () => new Date().toISOString().slice(0, 10)
+const form = reactive({ amount: '', payment_date: todayDate(), reference: '' })
 const attachment = ref<string>()
 const readingAttachment = ref(false)
 const states = { PENDING: '待核实', CONFIRMED: '已确认', REJECTED: '已拒绝' }
+const stateTone = { PENDING: 'dealer-pill--transfer', CONFIRMED: 'dealer-pill--success', REJECTED: 'dealer-pill--danger' } as const
+
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/dealer/members' })
+}
+
+function copyReceiptAccount() {
+  if (!receiptAccount.value)
+    return
+  const text = `${receiptAccount.value.name}\n${receiptAccount.value.bank}\n${receiptAccount.value.number}`
+  uni.setClipboardData({
+    data: text,
+    success: () => uni.showToast({ title: '已复制收款账户信息', icon: 'success' }),
+  })
+}
 const agingLabels = {
   not_due: '未逾期',
   overdue_1_30: '逾期 1–30 天',
@@ -167,13 +185,14 @@ async function register() {
       attachment: attachment.value,
       receipt_account_key: receiptAccount.value?.key,
     })
-    Object.assign(form, { amount: '', payment_date: '', reference: '' })
+    Object.assign(form, { amount: '', payment_date: todayDate(), reference: '' })
     attachment.value = undefined
-    uni.showToast({ title: '付款已登记，等待核实', icon: 'none' })
+    uni.showToast({ title: '付款已登记，等待核实', icon: 'success' })
     await load()
   }
   catch (failure) {
     error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     saving.value = false
@@ -194,7 +213,7 @@ async function openBilling() {
       pendingAmount.value = undefined
       receiptAccount.value = null
       attachment.value = undefined
-      Object.assign(form, { amount: '', payment_date: '', reference: '' })
+      Object.assign(form, { amount: '', payment_date: todayDate(), reference: '' })
       loadedStoreId = channel.value?.id
     }
     if (!canReadBills.value)
@@ -221,7 +240,10 @@ onShow(openBilling)
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell">
-      <header class="market-page-head">
+      <header class="dealer-nav-head">
+        <button class="dealer-nav-back" @click="goBack">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />返回
+        </button>
         <h1 class="dealer-title">
           账款中心
         </h1>
@@ -245,8 +267,9 @@ onShow(openBilling)
           付款记录
         </button>
       </view>
-      <view v-if="error" class="dealer-error dealer-block" role="alert">
-        {{ error }} <button class="dealer-button" :disabled="saving" @click="openBilling()">
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        <text>{{ error }}</text>
+        <button class="dealer-button" :disabled="saving" @click="openBilling()">
           重新加载
         </button>
       </view>
@@ -374,7 +397,7 @@ onShow(openBilling)
               <h2 class="dealer-heading">
                 应付账款
               </h2>
-              <text class="dealer-micro">{{ accountingName }}</text>
+              <text class="dealer-micro">应收与核销汇总</text>
             </view>
             <button class="dealer-button" :disabled="saving" @click="openStatement">
               查看对账单
@@ -437,7 +460,7 @@ onShow(openBilling)
           <!-- #endif -->
         </view>
         <view class="dealer-micro">
-          {{ profile?.customerName }} · {{ accountingName }}
+          {{ profile?.customerName }}
         </view>
         <view class="dealer-micro">
           {{ statement.from }} 至 {{ statement.to }} · 生成于 {{ statement.updated_at }}
@@ -476,8 +499,11 @@ onShow(openBilling)
           线下付款登记
         </h2>
         <view v-if="receiptAccount" class="receipt-account dealer-rule-row dealer-block" aria-label="收款账户">
-          <view class="dealer-micro">
-            {{ accountingName }}收款账户
+          <view class="dealer-summary-line">
+            <text class="dealer-micro">收款账户</text>
+            <button class="dealer-button dealer-button--plain receipt-copy" @click="copyReceiptAccount">
+              复制账户信息
+            </button>
           </view>
           <strong>{{ receiptAccount.name }}</strong>
           <view>{{ receiptAccount.bank }}</view>
@@ -486,7 +512,7 @@ onShow(openBilling)
           </view>
         </view>
         <view v-else-if="!saving" class="dealer-micro dealer-rule-row dealer-block">
-          {{ accountingName }}暂无公布的收款账户，转账前请向接单渠道核实收款信息。
+          暂无公布的收款账户，转账前请联系专属业务员核实收款信息。
         </view>
         <view v-if="unallocated !== undefined" class="dealer-summary-line dealer-rule-row dealer-block">
           <text>已确认可核销余额</text><strong class="dealer-figure">¥{{ formatDealerMoney(unallocated) }}</strong>
@@ -532,9 +558,12 @@ onShow(openBilling)
         <button class="dealer-button dealer-button--primary dealer-block mb-4" :disabled="saving || readingAttachment || !form.amount || !form.reference || !form.payment_date" @click="register">
           提交付款登记
         </button>
+        <view v-if="!vouchers.length && !saving" class="dealer-empty dealer-rule-row">
+          暂无付款登记记录
+        </view>
         <view v-for="voucher in vouchers" :key="voucher.id" class="dealer-rule-row dealer-figure">
           <view class="dealer-summary-line">
-            <text>¥{{ formatDealerMoney(voucher.amount) }}</text><text class="dealer-pill">{{ states[voucher.status] }}</text>
+            <strong>¥{{ formatDealerMoney(voucher.amount) }}</strong><text class="dealer-pill" :class="stateTone[voucher.status]">{{ states[voucher.status] }}</text>
           </view>
           <view class="dealer-summary-line dealer-micro">
             <text>{{ voucher.payment_date }}</text><text>已核销 ¥{{ formatDealerMoney(voucher.allocated) }}</text>
@@ -598,6 +627,13 @@ onShow(openBilling)
 
 .receipt-account {
   overflow-wrap: anywhere;
+}
+
+.receipt-copy {
+  min-height: 36px;
+  padding-inline: 8px;
+  color: var(--dealer-accent);
+  font-size: 13px;
 }
 
 .billing-statement {

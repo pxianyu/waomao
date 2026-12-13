@@ -134,10 +134,12 @@ async function change(action: keyof typeof descriptions) {
     if (action === 'accept' || action === 'decline') {
       await changeDealerQuote(quote.id, action)
       await openQuote(quote.id)
+      uni.showToast({ title: action === 'accept' ? '已接受报价' : '已拒绝报价', icon: 'success' })
     }
     else {
       const result = await staffRequest<{ share: string | null }>('/api/dealer-quotes/change', { method: 'POST', data: { id: quote.id, action } })
       await openQuote(quote.id)
+      uni.showToast({ title: action === 'publish' ? '报价已发布' : '报价已撤销', icon: 'success' })
       // #ifdef H5
       if (result.share) {
         const url = new URL(window.location.href)
@@ -149,6 +151,7 @@ async function change(action: keyof typeof descriptions) {
   }
   catch (failure) {
     error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     loading.value = false
@@ -193,7 +196,10 @@ async function downloadQuote(format: 'pdf' | 'xlsx') {
 // #endif
 
 function copyShare() {
-  uni.setClipboardData({ data: shareUrl.value })
+  uni.setClipboardData({
+    data: shareUrl.value,
+    success: () => uni.showToast({ title: '已复制分享链接', icon: 'success' }),
+  })
 }
 
 onLoad(async (query) => {

@@ -43,6 +43,14 @@ const cartError = ref('')
 const unavailableImages = ref<number[]>([])
 const accountError = ref(false)
 const quantityByProduct = computed(() => new Map(cart.value.filter(item => !item.unit_code).map(item => [item.product_id, item.quantity])))
+const auxiliaryCartCountByProduct = computed(() => {
+  const counts = new Map<number, number>()
+  for (const item of cart.value) {
+    if (item.unit_code)
+      counts.set(item.product_id, (counts.get(item.product_id) ?? 0) + item.quantity)
+  }
+  return counts
+})
 const imageBase = getEnvBaseUrl().replace(/\/$/, '')
 const browserInput = 'input'
 const quantityDrafts = reactive<Record<number, string>>({})
@@ -61,6 +69,7 @@ async function changeQuantity(product: DealerProduct, change?: number) {
   const quantity = change === -1 && nextQuantity < minimum ? 0 : nextQuantity
   if (quantity !== 0 && !dealerQuantityAllowed(product, quantity)) {
     cartError.value = `订货数量须在 ${minimum} 至 ${product.dealer_max_quantity ?? 999999} 之间，并为 ${multiple} 的倍数`
+    uni.showToast({ title: cartError.value, icon: 'none' })
     return
   }
   const items = cart.value.filter(item => item.product_id !== product.id || item.unit_code)
@@ -73,10 +82,12 @@ async function changeQuantity(product: DealerProduct, change?: number) {
     await saveDealerCart(id, items)
     cart.value = items
     delete quantityDrafts[product.id]
-    cartNotice.value = quantity ? `${product.name_zh}，已加购 ${quantity} ${product.unit_code}` : `已从购物车移除 ${product.name_zh}`
+    cartNotice.value = quantity ? `${product.name_zh}，已加购 ${quantity} ${product.unit_code}` : `已从订货车移除 ${product.name_zh}`
+    uni.showToast({ title: quantity ? `已加入订货车（${quantity} ${product.unit_code}）` : '已从订货车移除', icon: 'none' })
   }
   catch {
     cartError.value = '修改订货数量失败，请重试'
+    uni.showToast({ title: cartError.value, icon: 'none' })
   }
   finally {
     updating.value = 0
@@ -313,7 +324,7 @@ watch(() => props.showCount, openHome, { immediate: true })
                   <text class="dealer-figure">{{ order.sales_no }}</text>
                   <text class="dealer-micro dealer-figure">{{ order.order_date }} · ¥{{ formatDealerMoney(order.total) }}</text>
                 </navigator>
-                <navigator v-if="canOrder" class="market-reorder" :url="`/pages/dealer/checkout?store_id=${channel.id}&reorder_id=${order.id}`">
+                <navigator v-if="canOrder" class="market-reorder" :url="`/pages/dealer/checkout?store_id=${order.is_temporary_transfer ? 0 : order.dealer_store_id}&reorder_id=${order.id}`">
                   <text class="dealer-icon i-carbon-renew" aria-hidden="true" /> 再订一次
                 </navigator>
               </view>
@@ -410,6 +421,14 @@ watch(() => props.showCount, openHome, { immediate: true })
                         {{ dealerQuantityRange(tier) }} {{ product.unit_code }} ¥{{ formatDealerMoney(tier.price) }}
                       </text>
                     </view>
+                    <view v-if="product.order_units?.length" class="catalog-tiers">
+                      <navigator class="catalog-unit-chip" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`">
+                        多单位可选（{{ product.order_units.map(item => item.unit_code).join('/') }}）
+                      </navigator>
+                      <text v-if="auxiliaryCartCountByProduct.has(product.id)" class="dealer-pill dealer-pill--accent">
+                        辅单位已购 {{ auxiliaryCartCountByProduct.get(product.id) }}
+                      </text>
+                    </view>
                     <view v-if="product.suggested_retail_price || (product.dealer_min_quantity ?? 1) > 1 || (product.dealer_order_multiple ?? 1) > 1 || product.dealer_max_quantity" class="catalog-rules dealer-micro dealer-figure">
                       <text v-if="product.suggested_retail_price">建议零售价 ¥{{ formatDealerMoney(product.suggested_retail_price) }}</text>
                       <text v-if="(product.dealer_min_quantity ?? 1) > 1">起订 {{ product.dealer_min_quantity }} {{ product.unit_code }}</text>
@@ -461,7 +480,7 @@ watch(() => props.showCount, openHome, { immediate: true })
                     <text v-if="quantityByProduct.has(product.id)" class="dealer-figure">{{ quantityByProduct.get(product.id) }}</text>
                     <button
                       class="dealer-button dealer-button--primary catalog-add" :class="{ 'dealer-button--icon': quantityByProduct.has(product.id) }"
-                      :aria-label="`${quantityByProduct.has(product.id) ? '增加' : '加入购物车'} ${product.name_zh || product.product_no}`"
+                      :aria-label="`${quantityByProduct.has(product.id) ? '增加' : '加入订货车'} ${product.name_zh || product.product_no}`"
                       :disabled="!cartReady || !!updating" role="button" :tabindex="cartReady && !updating ? 0 : -1"
                       @click="changeQuantity(product, 1)" @keydown.enter.space.prevent="changeQuantity(product, 1)"
                     >
@@ -546,7 +565,7 @@ watch(() => props.showCount, openHome, { immediate: true })
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--dealer-rule);
   border-radius: 999px;
@@ -733,12 +752,6 @@ watch(() => props.showCount, openHome, { immediate: true })
   gap: 8px;
 }
 
-.market-channel-row .dealer-icon {
-  width: 23px;
-  height: 23px;
-  color: var(--dealer-accent);
-}
-
 .market-recent-links {
   flex-wrap: wrap;
   gap: 0 16px;
@@ -786,10 +799,21 @@ watch(() => props.showCount, openHome, { immediate: true })
   display: block;
   margin-top: 4px;
   color: var(--dealer-ink);
-  font-size: 17px;
+  font-size: clamp(14px, 4vw, 17px);
   line-height: 1.25;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 379px) {
+  .market-metrics {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .market-metrics > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .market-metric small,
@@ -919,7 +943,7 @@ watch(() => props.showCount, openHome, { immediate: true })
 }
 
 .market-slide-link {
-  color: var(--dealer-board);
+  color: var(--dealer-accent);
   font-size: 13px;
   font-weight: 700;
 }
@@ -937,7 +961,7 @@ watch(() => props.showCount, openHome, { immediate: true })
   height: 100%;
   min-height: 0;
   border-radius: 12px;
-  background: rgb(255 255 255 / 52%);
+  background: color-mix(in srgb, var(--dealer-paper) 58%, transparent);
 }
 
 .market-feature-image {
@@ -977,7 +1001,7 @@ watch(() => props.showCount, openHome, { immediate: true })
   width: 8px;
   height: 8px;
   border-radius: 9px;
-  background: var(--dealer-board);
+  background: var(--dealer-accent);
   opacity: 0.42;
   transition: opacity var(--motion-fast) var(--motion-ease);
 }
@@ -1157,6 +1181,30 @@ watch(() => props.showCount, openHome, { immediate: true })
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.catalog-unit-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--dealer-raised);
+  color: var(--dealer-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 359px) {
+  .catalog-list:not(.catalog-single) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .market-ordering .catalog-product {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px 10px;
+    padding: 10px;
+  }
 }
 
 .catalog-rules {

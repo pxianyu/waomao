@@ -33,7 +33,9 @@ const application = `${accounts}/application`
 const browserInput = 'input'
 const browserTextarea = 'textarea'
 const labels = { INVITED: '待客户申请', PENDING: '待审核', APPROVED: '已通过', REJECTED: '已拒绝', EXPIRED: '已失效' }
+const appTone = { INVITED: 'dealer-pill--accent', PENDING: 'dealer-pill--transfer', APPROVED: 'dealer-pill--success', REJECTED: 'dealer-pill--danger', EXPIRED: '' } as const
 const statuses = { NONE: '待开通', PENDING: '待审核', ACTIVE: '已启用', DISABLED: '已停用' }
+const dealerTone = { NONE: '', PENDING: 'dealer-pill--transfer', ACTIVE: 'dealer-pill--success', DISABLED: 'dealer-pill--danger' } as const
 const permissions = ref<string[]>([])
 const has = (permission: string) => permissions.value.some(item => item === permission || item === '*')
 const canCreate = computed(() => has('waimao.page.custom_list.create'))
@@ -181,7 +183,7 @@ async function create() {
 
 async function change(action: Action) {
   await run(async () => {
-    const result = await staffRequest<{ code?: string, invitation?: string }>(application, { method: 'POST', data: { customer_id: current.value!.id, action, id: review.value?.id, reason: reason.value.trim() } })
+    const result = await staffRequest<{ code?: string, invitation?: string }>(application, { method: 'POST', data: { customer_id: current.value!.id, action, id: review.value?.id, reason: reason.value.trim() || (action === 'approve' ? '审核通过' : '') } })
     code.value = result.code ?? ''
     invitation.value = result.invitation ?? ''
     if (action === 'approve')
@@ -202,30 +204,57 @@ async function assign() {
 }
 
 function copyCode(value: string) {
-  uni.setClipboardData({ data: value })
+  uni.setClipboardData({
+    data: value,
+    success: () => uni.showToast({ title: '已复制到剪贴板', icon: 'success' }),
+  })
 }
 
-onLoad(async () => {
-  await run(async () => {
-    permissions.value = (await staffRequest<{ permissions: string[] }>('/api/user/info')).permissions
-    if (canSeeCustomers.value) {
-      const meta = await staffRequest<{ dealerActivity: typeof activity.value, followMethodOptions: typeof followMethods.value }>('/api/customers/meta')
-      activity.value = meta.dealerActivity
-      followMethods.value = meta.followMethodOptions
-      tab.value = 'directory'
-    }
-    if (canAssign.value) {
-      const all: Store[] = []
-      for (let next = 1; ; next++) {
-        const result = await staffRequest<{ records: Store[], total: number }>('/api/stores', { query: { page: next, limit: 100 } })
-        all.push(...result.records)
-        if (all.length >= result.total)
-          break
+function goBack() {
+  if (following.value) {
+    following.value = undefined
+    return
+  }
+  if (editing.value) {
+    editing.value = false
+    return
+  }
+  if (current.value) {
+    current.value = undefined
+    void load()
+    return
+  }
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: '/pages/staff/index' })
+}
+
+let initialized = false
+onShow(async () => {
+  if (!initialized) {
+    await run(async () => {
+      permissions.value = (await staffRequest<{ permissions: string[] }>('/api/user/info')).permissions
+      if (canSeeCustomers.value) {
+        const meta = await staffRequest<{ dealerActivity: typeof activity.value, followMethodOptions: typeof followMethods.value }>('/api/customers/meta')
+        activity.value = meta.dealerActivity
+        followMethods.value = meta.followMethodOptions
+        tab.value = 'directory'
       }
-      stores.value = all.filter(store => store.enabled)
-    }
-  })
-  if (staffSession() && !error.value && (canSeeCustomers.value || canSeeApplications.value))
+      if (canAssign.value) {
+        const all: Store[] = []
+        for (let next = 1; ; next++) {
+          const result = await staffRequest<{ records: Store[], total: number }>('/api/stores', { query: { page: next, limit: 100 } })
+          all.push(...result.records)
+          if (all.length >= result.total)
+            break
+        }
+        stores.value = all.filter(store => store.enabled)
+      }
+      initialized = true
+    })
+  }
+  if (staffSession() && !error.value && !following.value && !editing.value && !current.value && (canSeeCustomers.value || canSeeApplications.value))
     await load()
 })
 </script>
@@ -233,15 +262,20 @@ onLoad(async () => {
 <template>
   <view class="dealer-screen">
     <main class="dealer-shell prospects-shell">
-      <header class="dealer-nav-head">
-        <navigator url="/pages/staff/index" open-type="reLaunch" class="dealer-nav-back">
-          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />工作台
-        </navigator>
-        <h1 class="dealer-title">
-          我的经销商
-        </h1>
+      <header class="market-page-head">
+        <view class="dealer-nav-head">
+          <button class="dealer-nav-back" @click="goBack">
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ following || editing || current ? '返回' : '工作台' }}
+          </button>
+          <h1 class="dealer-title">
+            我的经销商
+          </h1>
+        </view>
+        <button v-if="canCreate && !following && !editing && !current" class="dealer-button dealer-button--primary" :disabled="busy" @click="editing = true">
+          <text class="dealer-icon i-carbon-add" aria-hidden="true" />登记经销商
+        </button>
       </header>
-      <p v-if="error" class="dealer-error dealer-block" role="alert">
+      <p v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
         {{ error }}
       </p>
       <view v-if="busy && !dealers.length && !rows.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在加载经销商">
@@ -252,7 +286,7 @@ onLoad(async () => {
       <p v-else-if="busy" class="dealer-micro dealer-block" role="status">
         正在处理…
       </p>
-      <p v-if="notice" class="dealer-paper dealer-block" role="status">
+      <p v-if="notice" class="dealer-banner dealer-banner--success dealer-block" role="status">
         {{ notice }}
       </p>
 
@@ -355,7 +389,7 @@ onLoad(async () => {
           </div>
           <div v-for="item in records" :key="item.id" class="dealer-rule-row dealer-block">
             <div class="dealer-summary-line">
-              <span class="dealer-pill">{{ labels[item.status] }}</span><span class="dealer-micro dealer-figure">{{ item.updated_at }}</span>
+              <span class="dealer-pill" :class="appTone[item.status]">{{ labels[item.status] }}</span><span class="dealer-micro dealer-figure">{{ item.updated_at }}</span>
             </div>
             <p v-if="item.name">
               {{ item.name }} · {{ item.username }} · {{ item.phone }}
@@ -379,10 +413,10 @@ onLoad(async () => {
                 <!-- #endif -->
               </label>
               <div class="prospect-actions dealer-block">
-                <button class="dealer-button" :disabled="busy || !reason.trim()" @click="change('reject')">
+                <button class="dealer-button dealer-button--danger" :disabled="busy || !reason.trim()" @click="change('reject')">
                   拒绝申请
                 </button>
-                <button class="dealer-button dealer-button--primary" :disabled="busy || !reason.trim()" @click="change('approve')">
+                <button class="dealer-button dealer-button--primary" :disabled="busy" @click="change('approve')">
                   通过申请
                 </button>
               </div>
@@ -408,16 +442,13 @@ onLoad(async () => {
       <template v-else>
         <div class="prospect-actions dealer-block">
           <button v-if="canSeeCustomers" class="dealer-button" :class="{ 'dealer-button--primary': tab === 'directory' }" :disabled="busy" :aria-pressed="tab === 'directory'" @click="switchTab('directory')">
-            客户经营
+            经销商经营
           </button>
           <button v-if="canSeeApplications" class="dealer-button" :class="{ 'dealer-button--primary': tab === 'applications' }" :disabled="busy" :aria-pressed="tab === 'applications'" @click="switchTab('applications')">
             开户申请
           </button>
           <button v-if="canSeeApplications && !canSeeCustomers" class="dealer-button" :class="{ 'dealer-button--primary': tab === 'accounts' }" :disabled="busy" :aria-pressed="tab === 'accounts'" @click="switchTab('accounts')">
             已启用
-          </button>
-          <button v-if="canCreate" class="dealer-button" :disabled="busy" @click="editing = true">
-            登记客户
           </button>
         </div>
         <div class="dealer-search dealer-block">
@@ -429,20 +460,26 @@ onLoad(async () => {
         </div>
         <template v-if="tab === 'directory'">
           <div class="prospect-filters dealer-block" aria-label="经销商经营状态">
-            <button v-for="item in filters" :key="item.value" class="dealer-button" :class="{ 'dealer-button--primary': dealerFocus === item.value }" :aria-pressed="dealerFocus === item.value" :disabled="busy" @click="selectDealerFocus(item.value)">
+            <button v-for="item in filters" :key="item.value" class="dealer-button prospect-filter-chip" :class="{ 'dealer-button--primary': dealerFocus === item.value }" :aria-pressed="dealerFocus === item.value" :disabled="busy" @click="selectDealerFocus(item.value)">
               {{ item.label }}
             </button>
           </div>
-          <article v-for="row in dealers" :key="row.id" class="dealer-paper dealer-block dealer-record">
+          <article v-for="row in dealers" :key="row.id" class="dealer-paper dealer-block prospect-card">
             <div class="dealer-summary-line">
               <strong>{{ row.name_zh }}</strong>
-              <span class="dealer-pill">{{ statuses[row.dealer_status] }}</span>
+              <span class="dealer-pill" :class="dealerTone[row.dealer_status]">{{ statuses[row.dealer_status] }}</span>
             </div>
             <p class="dealer-micro">
               {{ row.customer_no }} · {{ row.dealer_price_level_name || '标准价' }} · {{ row.owner_name }}
             </p>
             <p v-if="row.phone" class="dealer-micro">
-              {{ row.contact_name }} · {{ row.phone }}
+              {{ row.contact_name }} ·
+              <!-- #ifdef H5 -->
+              <a class="prospect-tel" :href="`tel:${row.phone.replace(/[() -]/g, '')}`">{{ row.phone }}</a>
+              <!-- #endif -->
+              <!-- #ifndef H5 -->
+              <text>{{ row.phone }}</text>
+              <!-- #endif -->
             </p>
             <div v-if="activity.orders || activity.balances" class="prospect-amounts dealer-rule-row">
               <div v-if="activity.orders">
@@ -450,7 +487,7 @@ onLoad(async () => {
                 <strong class="dealer-figure">¥{{ formatDealerMoney(row.dealer_month_amount) }}</strong>
               </div>
               <div v-if="activity.balances">
-                <span class="dealer-micro">当前未清</span>
+                <span class="dealer-micro">未结应收</span>
                 <strong class="dealer-figure">¥{{ formatDealerMoney(row.dealer_unpaid_amount) }}</strong>
               </div>
             </div>
@@ -492,7 +529,7 @@ onLoad(async () => {
 
 <style scoped>
 .prospects-shell {
-  --dealer-measure: 740px;
+  --dealer-measure: var(--staff-measure);
 }
 .prospect-actions {
   display: flex;
@@ -503,7 +540,18 @@ onLoad(async () => {
   overflow-wrap: anywhere;
   font-weight: 650;
 }
-.prospect-filters,
+.prospect-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.prospect-filter-chip {
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
 .prospect-history,
 .prospect-amounts {
   display: flex;
@@ -514,13 +562,19 @@ onLoad(async () => {
   display: grid;
   flex: 1 1 112px;
 }
+.prospect-card .dealer-pill,
 .dealer-record .dealer-pill {
   flex-shrink: 0;
 }
-.dealer-record {
-  padding: var(--space-3) var(--space-4);
-}
+.prospect-card strong,
 .dealer-record strong {
   overflow-wrap: anywhere;
+}
+.prospect-tel {
+  color: var(--dealer-accent);
+  text-decoration: underline;
+}
+.dealer-record {
+  padding: var(--space-3) var(--space-4);
 }
 </style>

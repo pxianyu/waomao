@@ -6,7 +6,7 @@ import type { HttpError } from '@/http/types'
 import { formatDealerMoney, dealerReturnKinds as kinds, dealerReturnStatuses as states } from '@/api/dealer'
 import { staffRequest, staffSession } from '@/api/staff'
 
-definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '售后处理' } })
+definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '售后管理' } })
 
 const endpoint = '/api/dealer-orders/returns'
 const actions = {
@@ -20,6 +20,8 @@ type Action = keyof typeof actions
 interface ReturnRecord extends DealerReturn {
   order_id: number
   sales_no?: string
+  customer_name?: string
+  customer?: string
 }
 const profile = ref<StaffProfile>()
 const has = (permission: string) => profile.value?.permissions.includes('*') || profile.value?.permissions.includes(permission)
@@ -35,10 +37,26 @@ const month = ref('')
 const total = ref(0)
 const page = ref(1)
 const loading = ref(true)
+const loadingMore = ref(false)
 const saving = ref(false)
 const error = ref('')
 const actionError = ref('')
 const notice = ref('')
+
+function statusTone(code: string) {
+  if (code === 'COMPLETED' || code === 'REFUNDED' || code === 'CREDITED')
+    return 'dealer-pill--success'
+  if (code === 'REJECTED' || code === 'CANCELLED')
+    return 'dealer-pill--danger'
+  return 'dealer-pill--transfer'
+}
+
+function goBack() {
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.reLaunch({ url: order.value ? `/pages/staff/index?order=${encodeURIComponent(order.value)}` : '/pages/staff/index' })
+}
 const form = ref<{ row: DealerReturn, action: Action, reason: string, carrier: string, tracking: string, good: Record<number, number | string> }>()
 const batches = ref<DealerShipment[]>([])
 const application = ref<{ batchId: number, kind: DealerReturn['kind'], reason: string, quantities: Record<number, number | string>, key: string }>()
@@ -85,7 +103,10 @@ async function load(next = 1) {
     uni.redirectTo({ url: '/pages/login/index?staff=1' })
     return
   }
-  loading.value = true
+  if (next === 1)
+    loading.value = true
+  else
+    loadingMore.value = true
   error.value = ''
   try {
     if (!profile.value)
@@ -109,6 +130,7 @@ async function load(next = 1) {
   }
   finally {
     loading.value = false
+    loadingMore.value = false
   }
 }
 
@@ -132,7 +154,7 @@ async function preview(row: ReturnRecord) {
     await uni.previewImage({ urls: [attachment] })
   }
   catch (failure) {
-    error.value = (failure as Error).message
+    uni.showToast({ title: (failure as Error).message || '凭证读取失败', icon: 'none' })
   }
 }
 
@@ -145,13 +167,13 @@ async function startApplication() {
     batches.value = (await staffRequest<{ items: DealerShipment[] }>('/api/dealer-orders/shipments', { query: { id: orderId.value } })).items
     const first = batches.value[0]
     if (!first) {
-      notice.value = '当前订单暂无可申请售后的发货批次。'
+      uni.showToast({ title: '当前订单暂无可申请售后的发货批次', icon: 'none' })
       return
     }
     application.value = { batchId: first.id, kind: first.received_at ? 'RETURN' : 'SHORT', reason: '', quantities: {}, key: `${Date.now()}-${Math.random().toString(36).slice(2)}` }
   }
   catch (failure) {
-    notice.value = (failure as Error).message
+    uni.showToast({ title: (failure as Error).message || '读取发货批次失败', icon: 'none' })
   }
   finally {
     saving.value = false
@@ -232,23 +254,24 @@ onShow(() => load())
 
 <template>
   <view class="dealer-screen">
-    <view class="dealer-shell">
+    <view class="dealer-shell after-shell">
       <header class="dealer-nav-head">
-        <navigator class="dealer-nav-back" open-type="redirect" :url="`/pages/staff/index?order=${encodeURIComponent(order)}`">
+        <button class="dealer-nav-back" @click="goBack">
           <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ orderId === undefined ? '工作台' : '订单' }}
-        </navigator>
+        </button>
         <view>
           <h1 class="dealer-title">
-            售后处理
+            售后管理
           </h1>
           <text v-if="allowed && !error" class="dealer-micro">{{ order }}</text>
         </view>
       </header>
-      <view v-if="loading" class="dealer-micro dealer-block" role="status">
-        正在读取售后记录…
+      <view v-if="loading && !rows.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取售后记录">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
       </view>
-      <view v-else-if="error" class="dealer-error dealer-block" role="alert">
-        {{ error }}
+      <view v-else-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+        <text>{{ error }}</text>
         <button class="dealer-button" @click="load()">
           重试
         </button>
@@ -337,12 +360,13 @@ onShow(() => load())
         </button>
         <section v-if="orderId === undefined" class="dealer-paper dealer-block" aria-label="筛选售后记录">
           <view class="dealer-search" role="search">
+            <text class="dealer-icon i-carbon-search" aria-hidden="true" />
             <DealerSearchInput v-model="keyword" label="搜索售后单" placeholder="售后单号、订单、经销商或商品" @confirm="search" />
             <button class="dealer-button" @click="search">
               查询
             </button>
           </view>
-          <view class="after-actions dealer-block">
+          <view class="after-actions after-filter-row dealer-block">
             <label class="dealer-field mt-0">
               售后状态
               <select v-model="status" aria-label="售后状态" @change="load()">
@@ -351,7 +375,7 @@ onShow(() => load())
                 <option v-for="(label, code) in states" :key="code" :value="code">{{ label }}</option>
               </select>
             </label>
-            <picker mode="date" fields="month" :value="month" @change="month = String($event.detail.value); load()">
+            <picker mode="date" fields="month" :value="month" @change="month = String($event.detail.value).slice(0, 7); load()">
               <view class="dealer-button">
                 {{ month || '全部申请月份' }}
               </view>
@@ -361,19 +385,25 @@ onShow(() => load())
             </button>
           </view>
         </section>
-        <view v-if="notice" class="dealer-paper dealer-block" role="status">
+        <view v-if="notice" class="dealer-banner dealer-banner--success dealer-block" role="status">
           {{ notice }}
         </view>
         <view v-if="!rows.length" class="dealer-empty">
-          暂无符合条件的售后申请。
+          <view>暂无符合条件的售后申请</view>
+          <view v-if="orderId === undefined" class="dealer-micro mt-1">
+            如需代客发起售后，请从「订单」详情进入。
+          </view>
         </view>
         <article v-for="row in rows" :key="row.id" class="dealer-paper dealer-block">
           <view class="dealer-summary-line">
-            <strong>{{ kinds[row.kind] }} · {{ row.id }}</strong>
-            <text class="dealer-pill">{{ states[row.status] }}</text>
+            <strong>{{ kinds[row.kind] }} #{{ row.id }}</strong>
+            <text class="dealer-pill" :class="statusTone(row.status)">{{ states[row.status] }}</text>
+          </view>
+          <view v-if="row.customer_name || row.customer" class="dealer-micro mt-1 font-semibold">
+            {{ row.customer_name || row.customer }}
           </view>
           <view class="dealer-micro dealer-rule-row">
-            发货批次 {{ row.shipment_id }} · {{ row.reason }}
+            发货批次 #{{ row.shipment_id }} · {{ row.reason }}
           </view>
           <navigator v-if="row.sales_no" class="market-link" :url="`/pages/staff/index?order=${encodeURIComponent(row.sales_no)}`">
             {{ row.sales_no }} · 查看订单
@@ -402,15 +432,15 @@ onShow(() => load())
             </navigator>
             <navigator
               v-if="row.exchange_order_no && has('waimao.menu.DmsOrders')"
-              class="dealer-button"
+              class="dealer-button after-wrap-link"
               :url="`/pages/staff/index?order=${encodeURIComponent(row.exchange_order_no)}`"
             >
               {{ row.exchange_order_no }} · 差额 ¥{{ formatDealerMoney(row.exchange_difference ?? '0') }}
             </navigator>
           </view>
         </article>
-        <button v-if="orderId === undefined && rows.length < total" class="dealer-button" @click="load(page + 1)">
-          加载更多
+        <button v-if="orderId === undefined && rows.length < total" class="dealer-button dealer-block" :disabled="loadingMore" @click="load(page + 1)">
+          {{ loadingMore ? '加载中…' : '加载更多' }}
         </button>
       </template>
     </view>
@@ -418,10 +448,20 @@ onShow(() => load())
 </template>
 
 <style scoped>
+.after-shell {
+  max-width: var(--staff-measure);
+}
 .after-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+.after-filter-row {
+  align-items: flex-end;
+}
+.after-wrap-link {
+  white-space: normal;
+  text-align: left;
 }
 .after-actions > .dealer-button {
   margin: 0;

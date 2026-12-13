@@ -9,6 +9,7 @@ definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '收货
 const user = useUserStore()
 const storeId = ref(0)
 const addresses = ref<DealerAddress[]>([])
+const loading = ref(true)
 const editing = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -31,9 +32,11 @@ async function save() {
     await saveDealerAddress(storeId.value, form)
     await load()
     editing.value = false
+    uni.showToast({ title: '收货地址已保存', icon: 'success' })
   }
   catch (failure) {
     error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     saving.value = false
@@ -44,9 +47,15 @@ async function remove(address: DealerAddress) {
   if (!(await uni.showModal({ title: '删除收货地址', content: address.address })).confirm)
     return
   saving.value = true
+  error.value = ''
   try {
     await deleteDealerAddress(storeId.value, address.id)
     await load()
+    uni.showToast({ title: '已删除地址', icon: 'success' })
+  }
+  catch (failure) {
+    error.value = (failure as Error).message
+    uni.showToast({ title: error.value, icon: 'none' })
   }
   finally {
     saving.value = false
@@ -63,11 +72,15 @@ function goBack() {
 onLoad(async (options) => {
   const parsed = options?.store_id !== undefined ? Number(options.store_id) : Number.NaN
   storeId.value = Number.isFinite(parsed) ? parsed : (user.dealerChannel?.id ?? 0)
+  loading.value = true
   try {
     await load()
   }
   catch (failure) {
     error.value = (failure as Error).message
+  }
+  finally {
+    loading.value = false
   }
 })
 </script>
@@ -83,10 +96,14 @@ onLoad(async (options) => {
           收货地址
         </h1>
       </header>
-      <view v-if="error" class="dealer-block dealer-error" role="alert">
+      <view v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
         {{ error }}
       </view>
-      <view v-if="editing" class="dealer-paper dealer-block">
+      <view v-if="loading && !editing" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在读取收货地址">
+        <view class="dealer-skeleton-line dealer-skeleton-line--title" />
+        <view class="dealer-skeleton-line dealer-skeleton-line--short" />
+      </view>
+      <view v-else-if="editing" class="dealer-paper dealer-block">
         <h2 class="dealer-heading">
           {{ form.id ? '编辑地址' : '新增地址' }}
         </h2>

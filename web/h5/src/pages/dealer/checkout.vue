@@ -199,9 +199,14 @@ onLoad(async (options) => {
         <view class="dealer-figure">
           {{ orderNo }}
         </view>
-        <navigator :url="`/pages/dealer/orders?id=${orderId}`" class="dealer-button dealer-button--primary">
-          查看本笔订单
-        </navigator>
+        <view class="checkout-success-actions">
+          <navigator :url="`/pages/dealer/orders?id=${orderId}`" class="dealer-button dealer-button--primary">
+            查看本笔订单
+          </navigator>
+          <navigator url="/pages/dealer/ordering" open-type="redirect" class="dealer-button">
+            继续订货
+          </navigator>
+        </view>
       </view>
       <template v-else>
         <view v-if="error" class="dealer-error dealer-block" role="alert">
@@ -612,6 +617,12 @@ onLoad(async (options) => {
   width: 32px;
   height: 32px;
   color: var(--dealer-good);
+}
+
+.checkout-success-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 @media (max-width: 360px) {

@@ -161,7 +161,7 @@
           >
             <template #default="{ row }">{{ cell(column.key, row) }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="kind === 'store_settlements'" label="操作" width="125">
+          <ElTableColumn v-if="kind === 'store_settlements'" label="操作" fixed="right" width="125">
             <template #default="{ row }">
               <ElButton link type="primary" @click="viewStoreSettlement(row)"
                 >查看计提明细</ElButton
@@ -171,7 +171,8 @@
           <ElTableColumn
             v-if="manager && ['profiles', 'slips'].includes(kind)"
             label="操作"
-            width="185"
+            fixed="right"
+            width="105"
           >
             <template #default="{ row }">
               <ElButton v-if="kind === 'profiles'" link @click="open('salary', row)">编辑</ElButton>
@@ -638,18 +639,18 @@
     Object.entries({
       events: [
         'sales_no',
-        'shipment_id',
-        'customer_name',
-        'product_name',
         'recipient_type',
         'recipient_name',
-        'accounting_store_id',
         'event_type',
+        'amount',
         'calculation_base',
+        'customer_name',
+        'product_name',
+        'accounting_store_id',
+        'shipment_id',
         'rule_id',
         'reverses_id',
         'store_settlement_id',
-        'amount',
         'created_at'
       ],
       slips: [

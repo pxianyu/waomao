@@ -444,7 +444,15 @@ onShow(open)
 <template>
   <view class="dealer-screen dealer-screen--dock">
     <view class="dealer-shell staff-shell">
-      <header class="market-page-head">
+      <header v-if="panel === 'performance' || panel === 'income' || panel === 'personalCommission' || panel === 'commission'" class="dealer-nav-head">
+        <button class="dealer-nav-back" :disabled="saving || loading" @click="switchPanel('mine')">
+          <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />我的
+        </button>
+        <h1 class="dealer-title">
+          {{ panelTitles[panel] }}
+        </h1>
+      </header>
+      <header v-else class="market-page-head">
         <view>
           <h1 class="dealer-title">
             {{ panel ? panelTitles[panel] : panelTitles.report }}
@@ -453,9 +461,6 @@ onShow(open)
             {{ profile.nickname || profile.username }}
           </view>
         </view>
-        <button v-if="panel === 'performance' || panel === 'income' || panel === 'personalCommission' || panel === 'commission'" class="dealer-button" :disabled="saving || loading" @click="switchPanel('mine')">
-          返回我的
-        </button>
       </header>
       <view v-if="panel === 'mine' && profile" class="dealer-paper dealer-account-list dealer-block">
         <navigator v-if="canSeeTasks" class="dealer-account-row" url="/pages/staff/tasks">
@@ -916,8 +921,8 @@ onShow(open)
             国际商务单据
           </navigator>
         </view>
-        <view v-if="scope.status || scope.awaiting_shipment || scope.from || scope.temporary_transfer" class="dealer-section-head dealer-block">
-          <text class="dealer-micro">{{ scope.temporary_transfer ? '临时调货订单' : scope.awaiting_shipment ? '待出库订单' : scope.status ? '待审核订单' : `${scope.from} 至 ${scope.to}` }}</text>
+        <view v-if="scope.id || scope.status || scope.awaiting_shipment || scope.from || scope.temporary_transfer" class="dealer-section-head dealer-block">
+          <text class="dealer-micro">{{ [scope.id ? `关联订单 #${scope.id}` : '', scope.status ? '待审核' : '', scope.awaiting_shipment ? '待出库' : '', scope.temporary_transfer ? '临时调货' : '', scope.from ? `${scope.from} 至 ${scope.to}` : ''].filter(Boolean).join(' · ') }}</text>
           <button class="dealer-button" :disabled="loading || saving" @click="scope = {}; keyword = ''; searchOrders()">
             查看全部订单
           </button>
@@ -930,10 +935,13 @@ onShow(open)
           </button>
         </view>
         <view class="staff-order-chips dealer-block">
-          <button v-if="!scope.status && !scope.awaiting_shipment" class="dealer-button" :disabled="loading || saving" @click="scope = { ...scope, status: 'DEALER_PENDING' }; searchOrders()">
-            只看待审核
+          <button class="dealer-button" :class="{ 'dealer-button--primary': scope.status === 'DEALER_PENDING' }" :aria-pressed="scope.status === 'DEALER_PENDING'" :disabled="loading || saving" @click="scope = { ...scope, id: undefined, status: scope.status === 'DEALER_PENDING' ? undefined : 'DEALER_PENDING', awaiting_shipment: undefined }; searchOrders()">
+            待审核
           </button>
-          <button class="dealer-button" :class="{ 'dealer-button--primary': scope.temporary_transfer === 1 }" :aria-pressed="scope.temporary_transfer === 1" :disabled="loading || saving" @click="scope = { ...scope, temporary_transfer: scope.temporary_transfer === 1 ? undefined : 1 }; searchOrders()">
+          <button class="dealer-button" :class="{ 'dealer-button--primary': scope.awaiting_shipment === 1 }" :aria-pressed="scope.awaiting_shipment === 1" :disabled="loading || saving" @click="scope = { ...scope, id: undefined, status: undefined, awaiting_shipment: scope.awaiting_shipment === 1 ? undefined : 1 }; searchOrders()">
+            待出库
+          </button>
+          <button class="dealer-button" :class="{ 'dealer-button--primary': scope.temporary_transfer === 1 }" :aria-pressed="scope.temporary_transfer === 1" :disabled="loading || saving" @click="scope = { ...scope, id: undefined, temporary_transfer: scope.temporary_transfer === 1 ? undefined : 1 }; searchOrders()">
             临时调货
           </button>
         </view>

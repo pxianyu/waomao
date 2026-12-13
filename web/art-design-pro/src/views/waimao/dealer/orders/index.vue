@@ -102,6 +102,7 @@
           clearable
           class="!w-64"
           @keyup.enter="search"
+          @clear="search"
         />
         <ElSelect
           v-if="queue === 'all'"
@@ -152,10 +153,22 @@
         />
         <ElButton @click="search">查询</ElButton>
         <ElButton
-          v-if="scopedStore !== undefined || scopedProduct || scopedCustomer || scopedEmployee"
-          @click="clearReportScope"
+          v-if="
+            keyword ||
+            status ||
+            source ||
+            temporaryTransfer ||
+            dates?.length ||
+            overdue ||
+            scopedStore !== undefined ||
+            scopedProduct ||
+            scopedCustomer ||
+            scopedEmployee ||
+            queryId('id')
+          "
+          @click="resetFilters"
         >
-          清除统计下钻筛选
+          重置
         </ElButton>
         <ElButton v-if="orderMenu && hasAuth('export')" :loading="exporting" @click="exportOrders()"
           >导出筛选结果</ElButton
@@ -782,6 +795,7 @@
     () => orderMenu.value && user.info.permissions?.includes('waimao.page.dealer_orders.create')
   )
   const route = useRoute()
+  const router = useRouter()
   const section = computed(() => route.meta.dmsSection)
   const queryText = (key: string) => String(route.query[key] ?? '')
   const queryId = (key: string) =>
@@ -965,11 +979,22 @@
     }
   }
 
-  function clearReportScope() {
+  async function resetFilters() {
+    keyword.value = ''
+    status.value = ''
+    source.value = ''
+    temporaryTransfer.value = ''
+    dates.value = undefined
+    overdue.value = false
     scopedStore.value = undefined
     scopedProduct.value = undefined
     scopedCustomer.value = undefined
     scopedEmployee.value = undefined
+    if (queryId('id')) {
+      const rest = { ...route.query }
+      delete rest.id
+      await router.replace({ query: rest })
+    }
     return search()
   }
 

@@ -11,6 +11,13 @@
           <p>{{ total }} 条记录</p>
         </div>
         <div class="head-actions">
+          <ElButton
+            v-if="isDmsDealerPage && !isPublicPool"
+            type="primary"
+            plain
+            @click="careVisible = true"
+            >客户经营</ElButton
+          >
           <ElSegmented
             v-if="modeOptions.length > 1"
             v-model="listMode"
@@ -855,6 +862,13 @@
       :customer="orderingCustomer"
     />
 
+    <CustomerCare
+      v-if="careVisible"
+      :methods="meta?.followMethodOptions || []"
+      :editable="hasAuth('update')"
+      @close="careVisible = false"
+      @saved="loadRows"
+    />
     <ElDrawer v-model="followVisible" :title="`${activeCustomerName} 跟进记录`" size="560px">
       <ElForm class="action-form" label-width="86px" :model="followForm">
         <ElFormItem label="跟踪方式" required>
@@ -871,7 +885,12 @@
           <ElDatePicker v-model="followForm.follow_at" type="date" value-format="YYYY-MM-DD" />
         </ElFormItem>
         <ElFormItem label="跟踪详情" required>
-          <ElInput v-model="followForm.content" type="textarea" :rows="4" />
+          <ElInput
+            v-model="followForm.content"
+            placeholder="记录需求、处理结果和下一步事项"
+            type="textarea"
+            :rows="4"
+          />
         </ElFormItem>
       </ElForm>
       <div class="drawer-actions">
@@ -1232,6 +1251,7 @@
   import { useUserStore } from '@/store/modules/user'
   import { validateEmail } from '@/utils/form/validator'
   import { hasMenuPath } from '@/utils/menu-tree'
+  import CustomerCare from './CustomerCare.vue'
   import DealerAssistedOrder from '../../dealer/orders/DealerAssistedOrder.vue'
   import {
     CustomerDetail,
@@ -1425,6 +1445,7 @@
   const importMode = ref<'upsert' | 'update_only'>('upsert')
   const importMessage = ref('')
   const total = ref(0)
+  const careVisible = ref(false)
   const meta = ref<CustomerMeta | null>(null)
   const typeMeta = ref<Pick<
     CustomerMeta,
@@ -2168,7 +2189,7 @@
     followForm.customer_id = row.id
     followForm.follow_method_code = optionDefault(meta.value?.followMethodOptions || [])
     followForm.follow_at = new Date().toISOString().slice(0, 10)
-    followForm.content = '请填写跟踪详情'
+    followForm.content = ''
     activeCustomerName.value = row.name_zh || '客户'
     followVisible.value = true
     const result = await fetchCustomerFollowLogs(row.id)

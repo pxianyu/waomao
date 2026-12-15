@@ -179,6 +179,8 @@ Route::group('/api', function () {
     Route::get('/customers', [ApiCustomerController::class, 'list']);
     Route::get('/customers/duplicate-check', [ApiCustomerController::class, 'duplicateCheck']);
     Route::get('/customers/detail', [ApiCustomerController::class, 'detail']);
+    Route::get('/customers/care', [ApiCustomerController::class, 'care']);
+    Route::post('/customers/care', [ApiCustomerController::class, 'saveCare']);
     Route::get('/customers/overview', [ApiCustomerController::class, 'overview']);
     Route::get('/customers/follow-logs', [ApiCustomerController::class, 'followLogs']);
     Route::get('/customers/follow-records/meta', [ApiCustomerController::class, 'followRecordMeta']);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CustomerCare from '@/components/customer-care.vue'
 import DealerSearchInput from '@/components/dealer-search-input.vue'
 import { formatDealerMoney } from '@/api/dealer'
 import { staffRequest, staffSession } from '@/api/staff'
@@ -77,6 +78,7 @@ const code = ref('')
 const invitation = ref('')
 const review = ref<Application>()
 const reason = ref('')
+const care = ref(false)
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -211,6 +213,10 @@ function copyCode(value: string) {
 }
 
 function goBack() {
+  if (care.value) {
+    care.value = false
+    return
+  }
   if (following.value) {
     following.value = undefined
     return
@@ -265,17 +271,21 @@ onShow(async () => {
       <header class="market-page-head">
         <view class="dealer-nav-head">
           <button class="dealer-nav-back" @click="goBack">
-            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ following || editing || current ? '返回' : '工作台' }}
+            <text class="dealer-icon i-carbon-chevron-left" aria-hidden="true" />{{ care || following || editing || current ? '返回' : '工作台' }}
           </button>
           <h1 class="dealer-title">
-            我的经销商
+            {{ care ? '客户经营' : '我的经销商' }}
           </h1>
         </view>
-        <button v-if="canCreate && !following && !editing && !current" class="dealer-button dealer-button--primary" :disabled="busy" @click="editing = true">
+        <button v-if="!care && canCreate && !following && !editing && !current" class="dealer-button dealer-button--primary" :disabled="busy" @click="editing = true">
           <text class="dealer-icon i-carbon-add" aria-hidden="true" />登记经销商
         </button>
       </header>
-      <p v-if="error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
+      <CustomerCare v-if="care && canSeeCustomers" :methods="followMethods" :editable="canFollow" @saved="load()" />
+      <button v-else-if="canSeeCustomers && !following && !editing && !current" class="dealer-button dealer-block" @click="care = true">
+        客户经营
+      </button>
+      <p v-if="!care && error" class="dealer-banner dealer-banner--error dealer-block" role="alert">
         {{ error }}
       </p>
       <view v-if="busy && !dealers.length && !rows.length" class="dealer-paper dealer-block dealer-skeleton-card" role="status" aria-label="正在加载经销商">
@@ -286,7 +296,7 @@ onShow(async () => {
       <p v-else-if="busy" class="dealer-micro dealer-block" role="status">
         正在处理…
       </p>
-      <p v-if="notice" class="dealer-banner dealer-banner--success dealer-block" role="status">
+      <p v-if="!care && notice" class="dealer-banner dealer-banner--success dealer-block" role="status">
         {{ notice }}
       </p>
 
@@ -439,7 +449,7 @@ onShow(async () => {
         </section>
       </template>
 
-      <template v-else>
+      <template v-else-if="!care">
         <div class="prospect-actions dealer-block">
           <button v-if="canSeeCustomers" class="dealer-button" :class="{ 'dealer-button--primary': tab === 'directory' }" :disabled="busy" :aria-pressed="tab === 'directory'" @click="switchTab('directory')">
             经销商经营

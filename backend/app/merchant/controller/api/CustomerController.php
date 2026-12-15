@@ -11,6 +11,7 @@ use app\dto\PaginationDTO;
 use app\exception\BusinessException;
 use app\merchant\repository\crm\CustomerRepository;
 use app\merchant\service\auth\CurrentUserContext;
+use app\merchant\service\crm\CustomerCareService;
 use app\merchant\service\crm\CustomerContactService;
 use app\merchant\service\crm\CustomerCrudService;
 use app\dealer\service\crm\DealerPricingService;
@@ -162,6 +163,23 @@ final class CustomerController extends BaseController
             (int)$request->input('id', 0),
             CurrentUserContext::userId()
         )]);
+    }
+
+    public function care(Request $request): Response
+    {
+        return $this->success((new CustomerCareService())->report(
+            (int)$request->input('days', 30),
+            (int)$request->input('owner_id', 0),
+            trim((string)$request->input('keyword', '')),
+            (int)$request->input('page', 1),
+            (string)$request->input('focus', 'all')
+        ));
+    }
+
+    public function saveCare(Request $request): Response
+    {
+        (new CustomerCareService())->record($request->post());
+        return $this->success([], '已记录跟进并安排下次维护');
     }
 
     public function followRecordMeta(Request $request): Response

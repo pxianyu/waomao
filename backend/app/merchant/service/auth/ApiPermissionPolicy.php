@@ -135,6 +135,8 @@ final class ApiPermissionPolicy
         'GET customers' => ['pages' => ['waimao.page.custom_list', 'waimao.page.custom_gonghai_list'], 'actions' => ['view']],
         'GET customers/duplicate-check' => ['page' => 'waimao.page.custom_chachong_list', 'actions' => ['view']],
         'GET customers/detail' => ['page' => 'waimao.page.custom_list', 'actions' => ['view', 'detail']],
+        'GET customers/care' => ['page' => 'waimao.page.custom_list', 'actions' => ['view']],
+        'POST customers/care' => ['page' => 'waimao.page.custom_list', 'actions' => ['update']],
         'GET customers/overview' => ['page' => 'waimao.page.custom_list', 'actions' => ['view', 'detail']],
         'GET customers/follow-logs' => ['page' => 'waimao.page.custom_list', 'actions' => ['view']],
         'GET customers/follow-records/meta' => ['page' => 'waimao.source.custom_genzongjilu', 'actions' => ['view']],

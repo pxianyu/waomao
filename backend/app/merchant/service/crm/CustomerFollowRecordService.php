@@ -8,6 +8,8 @@ use app\dto\PaginationDTO;
 use app\exception\BusinessException;
 use app\merchant\model\Customer;
 use app\merchant\model\CustomerFollowLog;
+use app\merchant\model\CustomerReminder;
+use support\Db;
 use app\merchant\repository\support\DataScopeFilter;
 use app\merchant\service\system\DataScopeService;
 use app\merchant\support\TenantScope;
@@ -76,21 +78,46 @@ final class CustomerFollowRecordService
         }
 
         $visibleRows = $this->visibleQuery($currentUserId, ['ids' => $ids])
-            ->get(['log.id', 'log.customer_id'])
+            ->get(['log.id', 'log.customer_id', 'log.care_plan'])
             ->map(static fn (CustomerFollowLog $log): array => $log->toArray())
             ->all();
         if (count($visibleRows) !== count($ids)) {
             throw new BusinessException('跟踪记录不存在或无权操作', 403);
         }
 
-        $query = CustomerFollowLog::query();
-        TenantScope::apply($query);
-        $deleted = $query->whereIn('id', $ids)->delete();
-        foreach (array_unique(array_map('intval', array_column($visibleRows, 'customer_id'))) as $customerId) {
-            $this->syncCustomerLastFollowAt($customerId);
-        }
-
-        return $deleted;
+        return Db::transaction(function () use ($ids, $visibleRows, $currentUserId): int {
+            $customers = array_unique(array_map('intval', array_column($visibleRows, 'customer_id')));
+            Customer::queryNotDeleted()->whereIn('id', $customers)->orderBy('id')->lockForUpdate()->get(['id']);
+            $affected = [];
+            foreach ($visibleRows as $row) {
+                if (empty($row['care_plan'])) {
+                    continue;
+                }
+                $plan = json_decode($row['care_plan'], true, flags: JSON_THROW_ON_ERROR);
+                $customerId = (int)$row['customer_id'];
+                CustomerReminder::queryPendingByCustomer($customerId)->where('id', $plan['reminder'])
+                    ->update(['status' => 1, 'updated_by' => $currentUserId, 'updated_at' => CustomerFollowLog::nowString()]);
+                $affected[$customerId] = true;
+            }
+            $query = CustomerFollowLog::query();
+            TenantScope::apply($query);
+            $deleted = $query->whereIn('id', $ids)->delete();
+            foreach ($customers as $customerId) {
+                $this->syncCustomerLastFollowAt($customerId);
+                if (isset($affected[$customerId])) {
+                    $previous = CustomerFollowLog::queryByCustomer($customerId)->whereNotNull('care_plan')->reorder('id', 'desc')->first();
+                    if ($previous) {
+                        $plan = json_decode($previous->care_plan, true, flags: JSON_THROW_ON_ERROR);
+                        $reminders = CustomerReminder::query();
+                        TenantScope::apply($reminders);
+                        $reminders->where('customer_id', $customerId)->where('id', $plan['reminder'])
+                            ->update(['status' => 0, 'updated_by' => $currentUserId, 'updated_at' => CustomerFollowLog::nowString()]);
+                    }
+                    Customer::queryNotDeleted()->where('id', $customerId)->update(['next_follow_at' => $previous?->remind_at]);
+                }
+            }
+            return $deleted;
+        });
     }
 
     public function exportRows(array $filters, int $currentUserId, ?array $ids = null): array

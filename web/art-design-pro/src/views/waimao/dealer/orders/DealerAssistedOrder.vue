@@ -392,6 +392,11 @@
         }}
       </p>
       <ElTable :data="preview.items" row-key="id">
+        <ElTableColumn label="计价依据" min-width="145"
+          ><template #default="{ row }">{{
+            preview?.price_reasons?.[row.id]
+          }}</template></ElTableColumn
+        >
         <ElTableColumn prop="name_zh" label="商品" />
         <ElTableColumn label="数量" width="120">
           <template #default="{ row }">
@@ -420,6 +425,17 @@
         商品小计 ¥{{ preview.subtotal }} · 运费及杂费 ¥{{ preview.fees }} ·
         {{ preview.promotion?.name || '折扣' }} −¥{{ preview.discount }}
       </p>
+      <section v-if="preview.commission_estimate" class="mt-3 text-sm">
+        <strong
+          >整单发货试算 · 员工提成 ¥{{ preview.commission_estimate.EMPLOYEE }} · 门店佣金 ¥{{
+            preview.commission_estimate.STORE
+          }}</strong
+        >
+        <p>按当前规则估算，提交时锁定规则，实际按发货批次及退货冲正结算。</p>
+        <p v-for="note in preview.commission_estimate.notes" :key="note" class="text-warning">{{
+          note
+        }}</p>
+      </section>
       <p v-if="preview.tax" class="mt-3 text-right"
         >{{ dealerOrderTaxLabel(preview.tax) }} ¥{{ preview.tax.amount }}</p
       >
@@ -556,6 +572,8 @@
   const employees = ref<Array<{ id: number; name: string }>>([])
   const shares = ref<Array<{ employee_id?: number; ratio?: number }>>([])
   const preview = ref<{
+    price_reasons?: Record<number, string>
+    commission_estimate?: { EMPLOYEE: string; STORE: string; notes: string[] } | null
     items: DealerQuoteItem[]
     subtotal: string
     fees: string

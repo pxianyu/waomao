@@ -1,6 +1,9 @@
 import request from '@/utils/http'
 
 export interface CarePlan {
+  quick?: boolean
+  previous_action?: string
+  risk_state?: string
   tier: string
   interval: number
   cycle: number
@@ -58,6 +61,9 @@ export interface CareReport {
     risk: number
     minutes: number
     cost: string
+    coverage: number[]
+    completion: number[]
+    timely: number[]
     retention?: number[]
     repeat?: number[]
     activation?: number[]

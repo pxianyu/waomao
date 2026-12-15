@@ -538,8 +538,58 @@ final class DealerCompensationService
     public function recordShipment(SalesOrder $order, int $shipmentId, array $batch, string $at): void
     {
         $snapshot = $order->dealer_order_snapshot;
+        $rows = $this->shipmentRows((int)$order->tenant_id, (int)$order->id, $snapshot, $shipmentId, $batch, $at);
+        if ($rows !== []) {
+            Db::table('dealer_commission_events')->upsert(array_values($rows), ['tenant_id', 'event_key'], ['event_key']);
+        }
+    }
+
+    public function estimate(int $customerId, int $storeId, int $accountingId, int $ownerId, array $amounts, array $shares): ?array
+    {
+        $page = DealerCompensationController::PAGE;
+        if (!CurrentUserContext::canAny([$page . '.manage']) || !CurrentUserContext::canAny([$page . '.view'])
+            || (new DataScopeService())->resolveAllowedUserIds(CurrentUserContext::userId(), $page) !== null) {
+            return null;
+        }
+        $tenantId = CurrentUserContext::tenantId();
+        $ids = array_unique(array_column($amounts['items'], 'id'));
+        if ($this->ruleProducts()->whereIn('products.id', $ids)->count() !== count($ids)) {
+            return null;
+        }
+        $commission = $this->snapshot($tenantId, $customerId, $storeId, $accountingId, $ownerId, $ids, $shares);
+        $snapshot = $amounts + ['commission' => $commission, 'accounting_store_id' => $accountingId];
+        $totals = ['EMPLOYEE' => '0.0000', 'STORE' => '0.0000'];
+        $notes = [];
+        $types = array_column($commission['participants'], 'type');
+        if (!in_array('EMPLOYEE', $types, true)) {
+            $notes[] = '无可计提员工，请检查销售归属及薪资档案';
+        }
+        if ($storeId && !in_array('STORE', $types, true)) {
+            $notes[] = '请检查门店及经销商佣金开关';
+        }
+        foreach ($commission['participants'] as $person) {
+            if (!$person['commission']) {
+                $notes[] = '有员工未开启销售提成';
+            }
+        }
+        foreach ($amounts['items'] as $item) {
+            $id = $item['id'];
+            if (!in_array($id, $commission['eligible_products'])) {
+                $notes[] = $item['name_zh'] . '未开启销售提成';
+            } elseif (count($commission['rules'][$id] ?? []) < count(array_filter($commission['participants'], static fn ($p) => $p['commission']))) {
+                $notes[] = $item['name_zh'] . '有参与方未匹配到有效规则';
+            }
+        }
+        foreach ($this->shipmentRows($tenantId, 0, $snapshot, 0, $amounts['items'], '') as $row) {
+            $type = $row['recipient_type'];
+            $totals[$type] = Money::add($totals[$type], $row['amount']);
+        }
+        return $totals + ['notes' => array_values(array_unique($notes))];
+    }
+
+    private function shipmentRows(int $tenantId, int $orderId, array $snapshot, int $shipmentId, array $batch, string $at): array
+    {
         $rules = $snapshot['commission']['rules'] ?? [];
-        $tenantId = (int)$order->tenant_id;
         $rows = [];
         foreach ($batch as $line) {
             $paidQuantity = $line['quantity'] - ($line['gift_quantity'] ?? 0);
@@ -564,11 +614,11 @@ final class DealerCompensationService
                     'FIXED_PER_ORDER' => $rule['value'],
                 };
                 $event = $rule['calculation'] === 'FIXED_PER_ORDER'
-                    ? [$order->id, $rule['id']]
-                    : [$order->id, $rule['id'], $shipmentId, $line['id']];
+                    ? [$orderId, $rule['id']]
+                    : [$orderId, $rule['id'], $shipmentId, $line['id']];
                 $eventKey = hash('sha256', implode(':', $event));
                 $rows[$eventKey] ??= [
-                    'tenant_id' => $tenantId, 'order_id' => $order->id, 'shipment_id' => $shipmentId,
+                    'tenant_id' => $tenantId, 'order_id' => $orderId, 'shipment_id' => $shipmentId,
                     'product_id' => $line['id'], 'recipient_type' => $person['type'], 'recipient_id' => $person['id'],
                     'rule_id' => $rule['id'], 'calculation' => $rule['calculation'], 'rule_value' => $rule['value'],
                     'calculation_base' => $base,
@@ -578,9 +628,7 @@ final class DealerCompensationService
                 ];
             }
         }
-        if ($rows !== []) {
-            Db::table('dealer_commission_events')->upsert(array_values($rows), ['tenant_id', 'event_key'], ['event_key']);
-        }
+        return $rows;
     }
 
     /** 沿原提成流水登记退货冲减，保留核算依据。 */

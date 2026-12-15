@@ -113,5 +113,17 @@ final class CustomerCareLawTest extends HttpTestCase
         [, $deleted] = $this->json('POST', '/api/customers/follow-records/delete', ['ids' => [$latest]], $token);
         self::assertSame(0, $deleted['code'], $deleted['msg']);
         self::assertSame(['确认库存'], $pending->pluck('content')->all());
+        $pause = ['previous_action' => '取消', 'tier' => '按需维护', 'next_date' => '', 'next_action' => '',
+            'interval' => 0, 'quick' => true, 'need' => '', 'solution' => '', 'risk_state' => '已恢复'] + $plan;
+        self::assertSame(422, $this->json('POST', $path, ['previous_action' => '延期'] + $pause, $token)[1]['code']);
+        self::assertSame(0, $this->json('POST', $path, $pause, $token)[1]['code']);
+        self::assertSame(0, $pending->count());
+        self::assertSame(409, $this->json('POST', $path, $pause, $token)[1]['code']);
+        $paused = array_column($this->json('GET', $query, null, $token)[1]['data']['items'], null, 'id')[$id];
+        self::assertNotContains('交期变化', $paused['signals']);
+        self::assertNotContains('', $paused['tasks']);
+        self::assertSame('', $paused['plan']['next_date']);
+        self::assertSame(0, $this->json('POST', '/api/customers/follow-records/delete', ['ids' => [$paused['version']]], $token)[1]['code']);
+        self::assertSame(['确认库存'], $pending->pluck('content')->all());
     }
 }

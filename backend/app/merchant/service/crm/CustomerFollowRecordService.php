@@ -96,7 +96,7 @@ final class CustomerFollowRecordService
                 $plan = json_decode($row['care_plan'], true, flags: JSON_THROW_ON_ERROR);
                 $customerId = (int)$row['customer_id'];
                 CustomerReminder::queryPendingByCustomer($customerId)->where('id', $plan['reminder'])
-                    ->update(['status' => 1, 'updated_by' => $currentUserId, 'updated_at' => CustomerFollowLog::nowString()]);
+                    ->update(['status' => 3, 'updated_by' => $currentUserId, 'updated_at' => CustomerFollowLog::nowString()]);
                 $affected[$customerId] = true;
             }
             $query = CustomerFollowLog::query();

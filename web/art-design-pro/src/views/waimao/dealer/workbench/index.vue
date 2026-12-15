@@ -7,6 +7,33 @@
       </ElButton>
     </header>
 
+    <section v-if="setupSteps.length" class="workbench-panel">
+      <details>
+        <summary class="cursor-pointer">开店与首单指引</summary>
+        <p class="my-2 text-sm"
+          >按顺序检查已授权的配置。直营订货可跳过门店，已有订单沿用下单时的提成规则。</p
+        >
+        <div class="flex flex-wrap gap-2">
+          <ElButton
+            v-for="(step, index) in setupSteps"
+            :key="step.route"
+            class="!ml-0"
+            @click="go(step.route)"
+            >{{ index + 1 }}. {{ step.label }}</ElButton
+          >
+        </div>
+      </details>
+      <div v-if="router.hasRoute('DmsDealers')" class="mt-3 flex flex-wrap gap-2">
+        <ElButton
+          v-for="task in careTasks"
+          :key="task.focus"
+          class="!ml-0"
+          plain
+          @click="go('DmsDealers', { care: task.focus })"
+          >{{ task.label }}</ElButton
+        >
+      </div>
+    </section>
     <section class="workbench-panel">
       <div class="workbench-heading">
         <h2>交易概览</h2>
@@ -203,6 +230,21 @@
   }
   const router = useRouter()
   const { hasAuth } = useAuth()
+  const setupSteps = [
+    { route: 'DmsBusinessSettings', label: '业务设置' },
+    { route: 'DmsStores', label: '设置门店' },
+    { route: 'DmsRoles', label: '配置权限' },
+    { route: 'DmsStaff', label: '添加员工' },
+    { route: 'DmsProducts', label: '商品与价格' },
+    { route: 'DmsDealers', label: '添加经销商' },
+    { route: 'DmsCompensationProfiles', label: '薪资和提成' },
+    { route: 'DmsOrders', label: '试算与首单' }
+  ].filter((step) => router.hasRoute(step.route))
+  const careTasks = [
+    { focus: 'due', label: '待维护客户' },
+    { focus: 'risk', label: '风险待核实' },
+    { focus: 'new', label: '未建档客户' }
+  ]
   const showCreate = computed(() => router.hasRoute('DmsOrders') && hasAuth('create'))
   const yearMonthDay = new Intl.DateTimeFormat('sv-SE').format(new Date())
   const period = ref<'today' | 'month' | 'year' | 'all' | 'custom'>('month')

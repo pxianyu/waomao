@@ -32,7 +32,7 @@
       </div>
       <p class="muted"
         >{{ data.since }} 至 {{ data.today }} ·
-        按负责人及搜索范围汇总。采购按获授权的厂家账套发货额统计，排除补发，未扣售后。分母为零时显示
+        按负责人及搜索范围汇总。到期数按原计划日期统计，调整、取消和延期不计完成。历史记录无明确完成标记时不计完成。采购按获授权的厂家账套发货额统计，排除补发，未扣售后。分母为零时显示
         —。</p
       >
       <ElSegmented v-model="filter.focus" :options="focuses" @change="load(1)" />
@@ -111,13 +111,14 @@
         :description="active.plan.next_date + ' ' + active.plan.next_action"
       />
       <ElForm label-position="top" :disabled="!editable || saving" class="care-form">
-        <h3>客户档案</h3>
+        <ElCheckbox v-if="editable" v-model="plan.quick">快速跟进，只必填结果与下次安排</ElCheckbox
+        ><h3>客户档案</h3>
         <ElFormItem label="客户分级"
           ><ElSelect v-model="plan.tier" @change="setTier"
             ><ElOption v-for="(_, tier) in data.tiers" :key="tier" :value="tier" /></ElSelect
         ></ElFormItem>
         <ElFormItem label="维护间隔（天，0 为按需）"
-          ><ElInputNumber v-model="plan.interval" :min="0" :max="730"
+          ><ElInputNumber v-model="plan.interval" @change="syncDate" :min="0" :max="730"
         /></ElFormItem>
         <ElFormItem label="采购周期（天）"
           ><ElInputNumber v-model="plan.cycle" :min="1" :max="730"
@@ -125,7 +126,7 @@
         <ElFormItem label="提前联系（天）"
           ><ElInputNumber v-model="plan.lead" :min="0" :max="Math.min(365, plan.cycle - 1)"
         /></ElFormItem>
-        <ElFormItem v-for="(label, key) in profile" :key="key" :label="label"
+        <ElFormItem v-for="(label, key) in profile" v-show="!plan.quick" :key="key" :label="label"
           ><ElInput v-model="plan[key]" :maxlength="300"
         /></ElFormItem>
         <h3>本次跟进</h3>
@@ -143,12 +144,32 @@
         ></ElFormItem>
         <ElFormItem
           v-for="(label, key) in fields"
+          v-show="!plan.quick || !['situation', 'need', 'solution'].includes(key)"
           :key="key"
           :label="label"
-          :required="key !== 'risk' && key !== 'opportunity'"
+          :required="
+            key === 'result' ||
+            (key === 'next_action'
+              ? !optionalDate || !!plan.next_date
+              : !plan.quick && !['risk', 'opportunity'].includes(key))
+          "
           ><ElInput v-model="plan[key]" type="textarea" :aria-label="label" maxlength="300"
         /></ElFormItem>
-        <ElFormItem label="下次维护日期" required
+        <ElFormItem v-if="plan.risk" label="风险处理状态"
+          ><ElSelect v-model="plan.risk_state"
+            ><ElOption
+              v-for="option in ['待核实', '处理中', '已恢复', '已关闭']"
+              :key="option"
+              :value="option" /></ElSelect
+        ></ElFormItem>
+        <ElFormItem v-if="active.plan?.next_date" label="上次提醒"
+          ><ElSelect v-model="plan.previous_action"
+            ><ElOption
+              v-for="option in ['调整', '完成', '延期', '取消']"
+              :key="option"
+              :value="option" /></ElSelect
+        ></ElFormItem>
+        <ElFormItem label="下次维护日期" :required="!optionalDate"
           ><ElDatePicker
             v-model="plan.next_date"
             value-format="YYYY-MM-DD"
@@ -163,9 +184,9 @@
       </ElForm>
       <template #footer>
         <ElButton @click="active = undefined">关闭</ElButton>
-        <ElButton v-if="editable" type="primary" :loading="saving" @click="save"
-          >保存跟进并安排提醒</ElButton
-        >
+        <ElButton v-if="editable" type="primary" :loading="saving" @click="save">{{
+          plan.next_date ? '保存跟进并安排提醒' : '保存跟进'
+        }}</ElButton>
       </template>
     </ElDrawer>
   </ElDrawer>
@@ -182,7 +203,11 @@
     type CareReport
   } from '@/api/waimao/customer-care'
 
-  const props = defineProps<{ methods: CustomerOption[]; editable: boolean }>()
+  const props = defineProps<{
+    methods: CustomerOption[]
+    editable: boolean
+    initialFocus?: string
+  }>()
   const emit = defineEmits<{ close: []; saved: [] }>()
   const data = ref<CareReport>()
   const owners = ref<Record<string, string>>({})
@@ -191,7 +216,13 @@
   const loading = ref(false)
   const failed = ref(false)
   const saving = ref(false)
-  const filter = reactive({ days: 30, page: 1, keyword: '', focus: 'all', owner_id: '' })
+  const filter = reactive({
+    days: 30,
+    page: 1,
+    keyword: '',
+    focus: props.initialFocus || 'all',
+    owner_id: ''
+  })
   const focuses = [
     { value: 'all', label: '全部客户' },
     { value: 'due', label: '待维护' },
@@ -224,6 +255,21 @@
     const m = data.value!.metrics
     const result = [
       { label: '待维护', value: String(m.due), note: '风险待核实 ' + m.risk + ' 家' },
+      {
+        label: '维护覆盖率',
+        value: rate(m.coverage),
+        note: '本期有维护记录 ' + m.coverage.join('/')
+      },
+      {
+        label: '到期完成率',
+        value: rate(m.completion),
+        note: '明确完成 / 本期到期 ' + m.completion.join('/')
+      },
+      {
+        label: '按时完成率',
+        value: rate(m.timely),
+        note: '按时完成 / 本期到期 ' + m.timely.join('/')
+      },
       { label: '维护费用', value: '¥' + m.cost, note: '投入 ' + m.minutes + ' 分钟' }
     ]
     if (m.retention && m.repeat && m.activation)
@@ -272,6 +318,10 @@
     date.setUTCDate(date.getUTCDate() + days)
     return date.toISOString().slice(0, 10)
   }
+  const optionalDate = computed(() => plan.value?.tier === '按需维护' && plan.value.interval === 0)
+  function syncDate() {
+    if (plan.value) plan.value.next_date = suggested(plan.value.interval)
+  }
   function setTier(tier: string) {
     const days = data.value!.tiers[tier]
     plan.value!.interval = days
@@ -305,7 +355,10 @@
       next_action: '',
       cost: '0',
       minutes: 0,
-      next_date: suggested(old?.interval ?? 7)
+      quick: false,
+      previous_action: '调整',
+      risk_state: old?.risk_state ?? '待核实',
+      next_date: suggested(old?.interval ?? 30)
     }
     if (!props.editable && old) plan.value = { ...old }
   }
@@ -313,17 +366,25 @@
     if (!active.value || !plan.value || saving.value) return
     const p = plan.value
     if (
-      !p.next_date ||
-      ![p.situation, p.need, p.solution, p.result, p.next_action].every((v) => v.trim())
+      (!optionalDate.value && !p.next_date) ||
+      !p.result.trim() ||
+      (p.next_date && !p.next_action.trim()) ||
+      (!p.quick && ![p.situation, p.need, p.solution].every((v) => v.trim()))
     )
       return ElMessage.warning('请填写本次跟进和下次安排')
     saving.value = true
     try {
-      await recordCare({ ...p, customer_id: active.value.id, version: active.value.version })
+      await recordCare({
+        ...p,
+        next_date: p.next_date || '',
+        customer_id: active.value.id,
+        version: active.value.version
+      })
       active.value = undefined
-      ElMessage.success('跟进已记录，下次提醒已安排')
+      ElMessage.success(p.next_date ? '跟进已记录，下次提醒已安排' : '跟进已记录')
       emit('saved')
-      await load(1)
+      await load(filter.page)
+      if (filter.page > 1 && data.value && !data.value.items.length) await load(filter.page - 1)
     } finally {
       saving.value = false
     }

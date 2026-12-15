@@ -31,7 +31,13 @@ final class CustomerCareService
             }
             $plan[$key] = trim($value);
         }
-        foreach (['situation', 'need', 'solution', 'result', 'next_action'] as $key) {
+        $quick = ($input['quick'] ?? false) === true;
+        $onDemand = $plan['tier'] === '按需维护' && $plan['next_date'] === '';
+        $required = $quick ? ['result'] : ['situation', 'need', 'solution', 'result'];
+        if (!$onDemand) {
+            $required[] = 'next_action';
+        }
+        foreach ($required as $key) {
             if ($plan[$key] === '') {
                 throw new BusinessException('请完整填写现状、需求、方案、结果和下次事项', 422);
             }
@@ -41,7 +47,7 @@ final class CustomerCareService
             throw new BusinessException('请选择有效的客户分级、维护节点与方式', 422);
         }
         $next = DateTimeImmutable::createFromFormat('!Y-m-d', $plan['next_date']);
-        if (!$next || $next->format('Y-m-d') !== $plan['next_date'] || $next <= new DateTimeImmutable('today')) {
+        if (!$onDemand && (!$next || $next->format('Y-m-d') !== $plan['next_date'] || $next <= new DateTimeImmutable('today'))) {
             throw new BusinessException('下次维护日期必须晚于今天', 422);
         }
         foreach (['cycle' => 730, 'lead' => 365, 'minutes' => 1440, 'interval' => 730] as $key => $max) {
@@ -53,6 +59,13 @@ final class CustomerCareService
         }
         if ($plan['cycle'] < 1 || $plan['lead'] >= $plan['cycle']) {
             throw new BusinessException('采购周期须大于提前天数', 422);
+        }
+        if ($onDemand && $plan['interval'] !== 0) {
+            throw new BusinessException('按需维护不安排日期时维护间隔须为零', 422);
+        }
+        $plan['risk_state'] = $input['risk_state'] ?? '待核实';
+        if (!in_array($plan['risk_state'], ['待核实', '处理中', '已恢复', '已关闭'], true)) {
+            throw new BusinessException('请选择风险处理状态', 422);
         }
         foreach (['cost', 'share', 'profit'] as $key) {
             $value = $input[$key] ?? '';
@@ -69,7 +82,7 @@ final class CustomerCareService
             throw new BusinessException('请注明采购份额或累计贡献利润的数据来源', 422);
         }
         $actor = CurrentUserContext::userId();
-        Db::transaction(function () use ($id, $actor, $input, $plan): void {
+        Db::transaction(function () use ($id, $actor, $input, $plan, $onDemand): void {
             $customers = (new CustomerCareRepository())->customers();
             $customers->where('c.id', $id)->lockForUpdate();
             $customer = $customers->first();
@@ -82,16 +95,38 @@ final class CustomerCareService
             }
             $old = json_decode($previous?->care_plan ?? '{}', true, flags: JSON_THROW_ON_ERROR);
             $now = CustomerFollowLog::nowString();
-            if (isset($old['reminder'])) {
+            if (!empty($old['reminder'])) {
+                $action = $input['previous_action'] ?? '调整';
+                $status = match ($action) {
+                    '完成' => 1,
+                    '调整' => 2,
+                    '取消' => 3,
+                    '延期' => 4,
+                    default => throw new BusinessException('请选择上次提醒的处理方式', 422),
+                };
+                if ($action === '延期' && $plan['next_date'] <= $old['next_date']) {
+                    throw new BusinessException('延期日期须晚于上次安排', 422);
+                }
+                if ($onDemand && $action === '调整') {
+                    throw new BusinessException('请先完成或取消原提醒', 422);
+                }
+                $plan['previous_action'] = $action;
+                $plan['previous_due'] = $old['next_date'];
                 CustomerReminder::queryPendingByCustomer($id)->where('id', $old['reminder'])
-                    ->update(['status' => 1, 'updated_at' => $now, 'updated_by' => $actor]);
+                    ->update(['status' => $status, 'updated_at' => $now, 'updated_by' => $actor]);
             }
             $common = TenantScopeFilter::fill(['customer_id' => $id, 'created_by' => $actor, 'updated_by' => $actor,
-                'created_at' => $now, 'updated_at' => $now, 'remind_at' => $plan['next_date'] . ' 09:00:00']);
-            $plan['reminder'] = CustomerReminder::query()->create($common + ['content' => $plan['next_action'], 'status' => 0])->getKey();
+                'created_at' => $now, 'updated_at' => $now, 'remind_at' => $plan['next_date'] === '' ? null : $plan['next_date'] . ' 09:00:00']);
+            $plan['reminder'] = $common['remind_at'] === null ? null : CustomerReminder::query()->create($common + ['content' => $plan['next_action'], 'status' => 0])->getKey();
             $content = [$plan['purpose']];
+            if (isset($plan['previous_action'])) {
+                $content[] = '上次提醒 ' . $plan['previous_action'] . ' · ' . $old['next_action'];
+            }
+            if ($plan['risk'] !== '') {
+                $content[] = '风险状态 ' . $plan['risk_state'];
+            }
             foreach (['现状' => 'situation', '需求' => 'need', '方案' => 'solution', '结果' => 'result',
-                '风险' => 'risk', '商机' => 'opportunity', $plan['next_date'] => 'next_action'] as $label => $key) {
+                '风险' => 'risk', '商机' => 'opportunity', ($plan['next_date'] ?: '下次事项') => 'next_action'] as $label => $key) {
                 if ($plan[$key] !== '') {
                     $content[] = $label . ' ' . $plan[$key];
                 }
@@ -113,17 +148,21 @@ final class CustomerCareService
         $since = $date(1 - $days);
         $sales = CustomerRepository::dealerActivityAccess()['orders'];
         $rows = (new CustomerCareRepository())->portfolio($since, $date(1 - 2 * $days), $date(1 - 3 * $days), $owner, $keyword, $sales);
-        $items = $owners = [];
+        $owners = [];
+        $queue = new \SplPriorityQueue();
+        $limit = $page * 20;
+        $portfolioCount = $covered = $scheduled = $completed = $timely = 0;
         $due = $risk = $previous = $retained = $active = $repeat = $sleeping = $reactivated = $minutes = $total = 0;
         $cost = $current = $prior = '0';
         foreach ($rows as $row) {
+            $portfolioCount++;
             $plan = json_decode($row->care_plan ?? '{}', true, flags: JSON_THROW_ON_ERROR);
             $cycle = (int)($plan['cycle'] ?? 30);
             $last = substr($row->last_sale ?? '', 0, 10);
             $first = substr($row->first_sale ?? '', 0, 10);
             $follow = substr($row->follow_at ?? '', 0, 10);
             $signals = [];
-            if (!empty($plan['risk'])) {
+            if (!empty($plan['risk']) && !in_array($plan['risk_state'] ?? '', ['已恢复', '已关闭'], true)) {
                 $signals[] = $plan['risk'];
             }
             if ($last !== '' && $last < $date(-$cycle)) {
@@ -148,10 +187,10 @@ final class CustomerCareService
             if ($last !== '' && $last <= $date(($plan['lead'] ?? 5) - $cycle) && ($row->planned_at ?? '') < $this->after($last, $cycle - ($plan['lead'] ?? 5))) {
                 $tasks[] = '复购计划';
             }
-            if ($plan && $plan['next_date'] <= $date(0)) {
+            if (!empty($plan['next_date']) && $plan['next_date'] <= $date(0)) {
                 $tasks[] = $plan['next_action'];
             }
-            if ($follow !== '' && $plan['interval'] > 0 && $follow <= $date(-$plan['interval'])) {
+            if ($follow !== '' && empty($plan['next_date']) && $plan['interval'] > 0 && $follow <= $date(-$plan['interval'])) {
                 $tasks[] = '分级维护到期';
             }
             if ($plan) {
@@ -169,6 +208,10 @@ final class CustomerCareService
             }
             $due += (int)(bool)$tasks;
             $risk += (int)(bool)$signals;
+            $covered += (int)($follow >= $since);
+            $scheduled += (int)$row->scheduled;
+            $completed += (int)$row->completed;
+            $timely += (int)$row->timely;
             $minutes += (int)$row->minutes;
             $cost = bcadd($cost, (string)($row->cost ?? 0), 2);
             if ($sales) {
@@ -189,7 +232,15 @@ final class CustomerCareService
                 continue;
             }
             $total++;
-            $items[] = [
+            $priority = [!$signals, !$tasks, $plan['next_date'] ?? '', $row->id];
+            if ($queue->count() === $limit) {
+                $queue->setExtractFlags(\SplPriorityQueue::EXTR_PRIORITY);
+                if ($queue->top() <= $priority) {
+                    continue;
+                }
+                $queue->extract();
+            }
+            $queue->insert([
                 'id' => $row->id, 'name' => $row->name_zh ?: $row->customer_no, 'owner' => $row->owner,
                 'version' => (int)$row->latest, 'plan' => $plan ? array_diff_key($plan, ['reminder' => true]) : null, 'tasks' => $tasks, 'signals' => $signals,
                 'last_follow' => $row->last_follow_at, 'last_sale' => $last,
@@ -198,14 +249,19 @@ final class CustomerCareService
                 'growth' => $sales ? $this->growth($row->amount_now ?? '0', $row->prior ?? '0') : null,
                 'cost' => $row->cost ?? '0', 'minutes' => (int)$row->minutes,
                 'ltv' => isset($plan['profit']) ? bcsub($plan['profit'], (string)$row->lifetime_cost, 2) : null,
-            ];
+            ], $priority);
         }
-        usort($items, static fn ($a, $b) => [!$a['signals'], !$a['tasks'], $a['plan']['next_date'] ?? '', $a['id']]
-            <=> [!$b['signals'], !$b['tasks'], $b['plan']['next_date'] ?? '', $b['id']]);
+        $queue->setExtractFlags(\SplPriorityQueue::EXTR_DATA);
+        $items = [];
+        while ($queue->count() > $limit - 20) {
+            $items[] = $queue->extract();
+        }
         return [
             'since' => $since, 'today' => $date(0), 'tiers' => self::TIERS, 'purposes' => self::REVIEWS,
-            'owners' => (object)$owners, 'items' => array_slice($items, ($page - 1) * 20, 20), 'total' => $total,
-            'metrics' => compact('due', 'risk', 'minutes', 'cost') + ($sales ? [
+            'owners' => (object)$owners, 'items' => array_reverse($items), 'total' => $total,
+            'metrics' => compact('due', 'risk', 'minutes', 'cost') + [
+                'coverage' => [$covered, $portfolioCount], 'completion' => [$completed, $scheduled], 'timely' => [$timely, $scheduled],
+            ] + ($sales ? [
                 'retention' => [$retained, $previous], 'repeat' => [$repeat, $active],
                 'activation' => [$reactivated, $sleeping], 'growth' => $this->growth($current, $prior),
             ] : []),

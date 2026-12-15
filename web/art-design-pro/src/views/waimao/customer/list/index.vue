@@ -10,12 +10,19 @@
           <h1>{{ pageTitle }}</h1>
           <p>{{ total }} 条记录</p>
         </div>
+        <div v-if="handover && filters.owner_user_id === handover" class="text-sm">
+          交接员工 #{{ handover }} ·
+          请核对未结订单与待办，勾选客户后使用批量操作分配负责人。历史提成保留原归属。
+        </div>
         <div class="head-actions">
           <ElButton
             v-if="isDmsDealerPage && !isPublicPool"
             type="primary"
             plain
-            @click="careVisible = true"
+            @click="
+              careFocus = 'all'
+              careVisible = true
+            "
             >客户经营</ElButton
           >
           <ElSegmented
@@ -864,6 +871,7 @@
 
     <CustomerCare
       v-if="careVisible"
+      :initial-focus="careFocus"
       :methods="meta?.followMethodOptions || []"
       :editable="hasAuth('update')"
       @close="careVisible = false"
@@ -1446,6 +1454,20 @@
   const importMessage = ref('')
   const total = ref(0)
   const careVisible = ref(false)
+  const careFocus = ref('all')
+  watch(
+    () => [route.name, route.query.care],
+    () => {
+      if (route.name !== 'DmsDealers' || !['due', 'risk', 'new'].includes(String(route.query.care)))
+        return
+      careFocus.value = String(route.query.care)
+      careVisible.value = true
+      const query = { ...route.query }
+      delete query.care
+      void router.replace({ query })
+    },
+    { immediate: true }
+  )
   const meta = ref<CustomerMeta | null>(null)
   const typeMeta = ref<Pick<
     CustomerMeta,
@@ -1830,6 +1852,24 @@
     }
   }
 
+  const handover = computed(() =>
+    isDmsDealerPage.value && /^[1-9]\d*$/.test(String(route.query.handover))
+      ? String(route.query.handover)
+      : ''
+  )
+  function applyHandover() {
+    resetFilters()
+    resetAdvancedFiltersState()
+    selectedRows.value = []
+    filters.owner_user_id = advancedFilters.owner_user_id = handover.value
+    page.page = 1
+  }
+  watch(handover, (id, previous) => {
+    if (meta.value && isDmsDealerPage.value && (id || previous)) {
+      applyHandover()
+      void loadRows()
+    }
+  })
   const loadPage = async () => {
     applyRouteEntry()
     if (route.meta.dmsSection === 'customer-types') {
@@ -1837,6 +1877,7 @@
       return
     }
     await loadMeta()
+    if (handover.value) applyHandover()
     if (routeAuthMark.value === DUPLICATE_CHECK_AUTH_MARK) {
       resetRows()
       await nextTick()

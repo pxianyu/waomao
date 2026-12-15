@@ -340,8 +340,12 @@ test('merchant schedules next customer review', async ({ page }, info) => {
   await page.locator('input[type="password"]').fill(requiredEnvironment('E2E_MERCHANT_PASSWORD'))
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/#\/waimao\/dms-overview\/workbench/, { timeout: 30_000 })
-  await navigateHash(page, '/waimao/dms-customers/dealers', '经销商管理')
-
+  await page.getByText('开店与首单指引', { exact: true }).click()
+  await expect(page.getByText(/商品与价格/).last()).toBeVisible()
+  await page.getByText('待维护客户', { exact: true }).click()
+  await expect(page.getByText('维护覆盖率', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('维护覆盖率', { exact: true })).toBeHidden()
   const care = '/api/customers/care'
   const report = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(care))
   await page.getByText('客户经营', { exact: true }).click()

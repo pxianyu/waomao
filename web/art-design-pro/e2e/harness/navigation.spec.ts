@@ -158,6 +158,9 @@ test('staff schedules next customer review', async ({ page }, info) => {
   await page.getByText('客户经营', { exact: true }).click()
   expect((await (await report).json()).code).toBe(0)
   await page.getByText('维护客户', { exact: true }).first().click()
+  await page.getByText('切换快速跟进', { exact: true }).click()
+  await expect(page.getByLabel('经营现状', { exact: true })).toBeHidden()
+  await page.getByText('切换详细跟进', { exact: true }).click()
   for (const label of ['经营现状', '需求或问题', '提供的方案', '跟进结果', '下次事项']) {
     await page.getByLabel(label, { exact: true }).locator('input').fill('确认库存与下一次采购计划')
   }

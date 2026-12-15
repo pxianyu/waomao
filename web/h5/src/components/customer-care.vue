@@ -115,6 +115,10 @@ function open(row: Row) {
 async function save() {
   if (!current.value || !plan.value || busy.value)
     return
+  if (current.value.plan?.next_date && !plan.value.next_date && !['完成', '取消'].includes(plan.value.previous_action || '')) {
+    error.value = '不再安排日期时，请先完成或取消上次提醒'
+    return
+  }
   busy.value = true
   error.value = ''
   try {
@@ -171,7 +175,7 @@ onMounted(() => load(1))
         <component :is="browserInput" :value="plan.next_date" type="date" :min="suggested(1)" aria-label="下次维护日期" class="dealer-input" @input="plan.next_date = ($event.target as HTMLInputElement).value" />
       </label>
       <label v-for="(label, key) in numbers" :key="key" class="dealer-field">{{ label }}
-        <input v-model="plan[key]" :inputmode="key === 'cost' ? 'decimal' : 'numeric'" :aria-label="label" class="dealer-input" @blur="key === 'interval' && (plan.next_date = suggested(plan.interval))">
+        <input v-model="plan[key]" :inputmode="key === 'cost' ? 'decimal' : 'numeric'" :aria-label="label" class="dealer-input" @change="key === 'interval' && (plan.next_date = suggested(plan.interval))">
       </label>
       <div class="care-actions">
         <button class="dealer-button" :disabled="busy" @click="current = undefined; error = ''">

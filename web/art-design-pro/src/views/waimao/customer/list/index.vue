@@ -15,11 +15,7 @@
           请核对未结订单与待办，勾选客户后使用批量操作分配负责人。历史提成保留原归属。
         </div>
         <div class="head-actions">
-          <ElButton
-            v-if="isDmsDealerPage && !isPublicPool"
-            type="primary"
-            plain
-            @click="openCare"
+          <ElButton v-if="isDmsDealerPage && !isPublicPool" type="primary" plain @click="openCare"
             >客户经营</ElButton
           >
           <ElSegmented

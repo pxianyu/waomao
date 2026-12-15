@@ -61,6 +61,9 @@ export interface CareReport {
     risk: number
     minutes: number
     cost: string
+    handling: number[]
+    recovery: number[]
+    conversion: number[] | null
     coverage: number[]
     completion: number[]
     timely: number[]

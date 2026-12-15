@@ -272,6 +272,24 @@
       },
       { label: '维护费用', value: '¥' + m.cost, note: '投入 ' + m.minutes + ' 分钟' }
     ]
+    result.push(
+      {
+        label: '风险处理率',
+        value: rate(m.handling),
+        note: '本期最新登记风险中已跟进 ' + m.handling.join('/')
+      },
+      {
+        label: '人工确认恢复率',
+        value: rate(m.recovery),
+        note: '本期最新登记风险中已恢复 ' + m.recovery.join('/')
+      }
+    )
+    if (m.conversion)
+      result.push({
+        label: '询价转单率',
+        value: rate(m.conversion),
+        note: '本期询价已关联订单 ' + m.conversion.join('/')
+      })
     if (m.retention && m.repeat && m.activation)
       result.push(
         {
@@ -365,6 +383,12 @@
   async function save() {
     if (!active.value || !plan.value || saving.value) return
     const p = plan.value
+    if (
+      active.value.plan?.next_date &&
+      !p.next_date &&
+      !['完成', '取消'].includes(p.previous_action || '')
+    )
+      return ElMessage.warning('不再安排日期时，请先完成或取消上次提醒')
     if (
       (!optionalDate.value && !p.next_date) ||
       !p.result.trim() ||

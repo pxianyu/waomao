@@ -39,7 +39,7 @@ final class CustomerCareService
         }
         foreach ($required as $key) {
             if ($plan[$key] === '') {
-                throw new BusinessException('请完整填写现状、需求、方案、结果和下次事项', 422);
+                throw new BusinessException($quick ? '请填写跟进结果和下次安排' : '请完整填写现状、需求、方案、结果和下次安排', 422);
             }
         }
         if (!isset(self::TIERS[$plan['tier']]) || !in_array($plan['purpose'], self::REVIEWS, true)
@@ -151,6 +151,7 @@ final class CustomerCareService
         $owners = [];
         $queue = new \SplPriorityQueue();
         $limit = $page * 20;
+        $riskCases = $handled = $recovered = $inquiries = $converted = 0;
         $portfolioCount = $covered = $scheduled = $completed = $timely = 0;
         $due = $risk = $previous = $retained = $active = $repeat = $sleeping = $reactivated = $minutes = $total = 0;
         $cost = $current = $prior = '0';
@@ -208,6 +209,13 @@ final class CustomerCareService
             }
             $due += (int)(bool)$tasks;
             $risk += (int)(bool)$signals;
+            if (!empty($plan['risk']) && $follow >= $since) {
+                $riskCases++;
+                $handled += (int)in_array($plan['risk_state'] ?? '', ['处理中', '已恢复', '已关闭'], true);
+                $recovered += (int)(($plan['risk_state'] ?? '') === '已恢复');
+            }
+            $inquiries += (int)($row->inquiries ?? 0);
+            $converted += (int)($row->converted ?? 0);
             $covered += (int)($follow >= $since);
             $scheduled += (int)$row->scheduled;
             $completed += (int)$row->completed;
@@ -260,6 +268,8 @@ final class CustomerCareService
             'since' => $since, 'today' => $date(0), 'tiers' => self::TIERS, 'purposes' => self::REVIEWS,
             'owners' => (object)$owners, 'items' => array_reverse($items), 'total' => $total,
             'metrics' => compact('due', 'risk', 'minutes', 'cost') + [
+                'handling' => [$handled, $riskCases], 'recovery' => [$recovered, $riskCases],
+                'conversion' => $inquiries > 0 ? [$converted, $inquiries] : null,
                 'coverage' => [$covered, $portfolioCount], 'completion' => [$completed, $scheduled], 'timely' => [$timely, $scheduled],
             ] + ($sales ? [
                 'retention' => [$retained, $previous], 'repeat' => [$repeat, $active],

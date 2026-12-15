@@ -101,6 +101,8 @@ final class CustomerCareLawTest extends HttpTestCase
         [, $data] = $this->json('GET', $query . '&focus=risk', null, $token);
         self::assertSame(0, $data['code'], $data['msg']);
         $row = array_column($data['data']['items'], null, 'id')[$id];
+        self::assertSame([2, 4], $data['data']['metrics']['coverage']);
+        self::assertSame([0, 2], $data['data']['metrics']['handling']);
         self::assertSame('35', $row['plan']['share']);
         self::assertContains('交期变化', $row['signals']);
         self::assertSame('984.80', $row['ltv']);
@@ -119,7 +121,9 @@ final class CustomerCareLawTest extends HttpTestCase
         self::assertSame(0, $this->json('POST', $path, $pause, $token)[1]['code']);
         self::assertSame(0, $pending->count());
         self::assertSame(409, $this->json('POST', $path, $pause, $token)[1]['code']);
-        $paused = array_column($this->json('GET', $query, null, $token)[1]['data']['items'], null, 'id')[$id];
+        $pausedReport = $this->json('GET', $query, null, $token)[1]['data'];
+        self::assertSame([1, 2], $pausedReport['metrics']['recovery']);
+        $paused = array_column($pausedReport['items'], null, 'id')[$id];
         self::assertNotContains('交期变化', $paused['signals']);
         self::assertNotContains('', $paused['tasks']);
         self::assertSame('', $paused['plan']['next_date']);

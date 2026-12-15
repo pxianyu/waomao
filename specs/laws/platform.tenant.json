@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "TENANT-001",
+      "title": "商户开通与代管",
+      "status": "approved",
+      "severity": "critical",
+      "module": "platform.tenant",
+      "scope": "商户开通与代管",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "平台创建商户、更换套餐后可进入商户，代管令牌与平台令牌分离"
+      ],
+      "counterexamples": [
+        "tenant-lifecycle"
+      ],
+      "checks": [
+        "platform.tenant.tenant-lifecycle"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "TENANT-002",
+      "title": "商户登录状态",
+      "status": "approved",
+      "severity": "critical",
+      "module": "platform.tenant",
+      "scope": "商户登录状态",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "商户停用和重置密码后原登录条件失效"
+      ],
+      "counterexamples": [
+        "tenant-login"
+      ],
+      "checks": [
+        "platform.tenant.tenant-login"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

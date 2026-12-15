@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "id": "dealer.trade",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "TRADE-001",
+    "TRADE-002"
+  ],
+  "lawFile": "specs/laws/dealer.trade.json",
+  "routes": [
+    "POST /api/dealer/auth/login",
+    "POST /api/dealer-rebates/save"
+  ],
+  "paths": [
+    "backend/app/dealer/service/auth/DealerAccountService.php",
+    "backend/app/dealer/service/sales/DealerTradeDocumentService.php",
+    "backend/app/dealer/service/finance/DealerRebateService.php",
+    "backend/app/dealer/service/sales/DealerRfqService.php",
+    "web/art-design-pro/src/views/waimao/dealer/accounts/index.vue",
+    "web/art-design-pro/src/views/waimao/dealer/rebates/index.vue",
+    "web/art-design-pro/src/views/waimao/dealer/rfqs/index.vue",
+    "web/art-design-pro/e2e/harness/database.ts",
+    "web/h5/src/api/staff.ts",
+    "web/h5/src/pages/dealer/addresses.vue",
+    "web/h5/src/pages/dealer/after-sales.vue",
+    "web/h5/src/pages/dealer/billing.vue",
+    "web/h5/src/pages/dealer/cart.vue",
+    "web/h5/src/pages/dealer/contact.vue",
+    "web/h5/src/pages/dealer/digital-catalogs.vue",
+    "web/h5/src/pages/dealer/members.vue",
+    "web/h5/src/pages/dealer/notices.vue",
+    "web/h5/src/pages/dealer/ordering.vue",
+    "web/h5/src/pages/dealer/orders.vue",
+    "web/h5/src/pages/dealer/product.vue",
+    "web/h5/src/pages/dealer/purchase-lists.vue",
+    "web/h5/src/pages/dealer/quick-order.vue",
+    "web/h5/src/pages/dealer/quotes.vue",
+    "web/h5/src/pages/dealer/rfqs.vue",
+    "web/h5/src/pages/dealer/statistics.vue",
+    "web/h5/src/pages/dealer/trade-documents.vue",
+    "web/h5/src/pages/staff/access.vue",
+    "web/h5/src/pages/staff/after-sale.vue",
+    "web/h5/src/pages/staff/assisted.vue",
+    "web/h5/src/pages/staff/finance.vue",
+    "web/h5/src/pages/staff/index.vue",
+    "web/h5/src/pages/staff/prospects.vue",
+    "web/h5/src/pages/staff/supply.vue",
+    "web/h5/src/pages/staff/tasks.vue"
+  ],
+  "uiChecks": [
+    {
+      "id": "dealer.trade.browser",
+      "status": "active",
+      "test": "web/art-design-pro/e2e/harness/navigation.spec.ts",
+      "runner": "web/art-design-pro/playwright.harness.config.ts",
+      "viewports": [
+        "1440x900",
+        "Pixel 7"
+      ],
+      "cases": [
+        "desktop:navigation.spec.ts::dealer account and trading pages load authorized data",
+        "desktop:navigation.spec.ts::merchant staff opens business dashboard",
+        "desktop:navigation.spec.ts::dealer and merchant reconcile a partial delivery",
+        "mobile:navigation.spec.ts::dealer account and trading pages load authorized data",
+        "mobile:navigation.spec.ts::merchant staff opens business dashboard",
+        "mobile:navigation.spec.ts::dealer and merchant reconcile a partial delivery"
+      ],
+      "designReference": "DESIGN.md",
+      "visualBaseline": "approved"
+    }
+  ],
+  "checks": [
+    {
+      "id": "dealer.trade.login-format",
+      "case": "login-format",
+      "test": "Tests\\Http\\DealerAccountHttpTest::testLoginRejectsNonStringCredentials"
+    },
+    {
+      "id": "dealer.trade.channel-lifecycle",
+      "case": "channel-lifecycle",
+      "test": "Tests\\Http\\DealerAccountHttpTest::testDealerMemberCanOnlyReadGrantedChannelAndLosesSessionOnDisable"
+    }
+  ],
+  "pages": [
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/addresses",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/after-sales",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/billing",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/cart",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/contact",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/digital-catalogs",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/members",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/notices",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/ordering",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/orders",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/product",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/purchase-lists",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/quick-order",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/quotes",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/rfqs",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/statistics",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/dealer/trade-documents",
+      "roles": [
+        "dealer"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/access",
+      "roles": [
+        "staff"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/after-sale",
+      "roles": [
+        "staff"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/assisted",
+      "roles": [
+        "staff"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/finance",
+      "roles": [
+        "staff"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/index",
+      "roles": [
+        "staff"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/prospects",
+      "roles": [
+        "staff"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/supply",
+      "roles": [
+        "staff"
+      ]
+    },
+    {
+      "frontend": "h5",
+      "route": "/pages/staff/tasks",
+      "roles": [
+        "staff"
+      ]
+    }
+  ]
+}

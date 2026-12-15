@@ -44,7 +44,7 @@ try {
             $discovery = $evidence . '/tests.xml';
             $arguments = array_map(static fn (string $argument): string => $argument === '{discovery}' ? $discovery : $argument,
                 $project['testEnvironment']['lawDiscoveryArgv']);
-            $result = $runner->run([PHP_BINARY, ...$arguments], $backend, 30, $evidence . '/discovery.log');
+            $result = $runner->run([PHP_BINARY, ...$arguments, ...$project['testEnvironment']['lawTests']], $backend, 30, $evidence . '/discovery.log');
             if ($result['exitCode'] !== 0 || !is_file($discovery)) {
                 throw new RuntimeException('Law test discovery failed: ' . $evidence);
             }

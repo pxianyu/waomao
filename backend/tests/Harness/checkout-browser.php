@@ -10,8 +10,19 @@ $argv = [$command[0], 'http', getenv('HARNESS_RUN_ID')];
 require '/harness/probe.php';
 
 switch ($command[1]) {
+    case 'trade':
     case 'seed':
-        $fixture = DealerCheckoutLawTest::fixture();
+        $tenant = $command[1] === 'trade' ? (int)Db::table('waimao_tenants')->where('code', 'admin')->value('id') : null;
+        $fixture = DealerCheckoutLawTest::fixture($tenant);
+        if ($tenant !== null) {
+            $scope = ['tenant_id' => $tenant];
+            $warehouse = Db::table('warehouses')->where($scope + ['warehouse_no' => 'WH'])->value('id');
+            Db::table('stock_ledgers')->insert($scope + [
+                'product_id' => $fixture['product'], 'warehouse_id' => $warehouse, 'change_type' => 'IN',
+                'source_type' => 'TEST', 'source_id' => $fixture['product'], 'change_qty' => 3, 'occurred_at' => date('Y-m-d H:i:s'),
+            ]);
+            $fixture['warehouse'] = $warehouse;
+        }
         Db::table('products')->where(['tenant_id' => $fixture['tenant'], 'id' => $fixture['product']])
             ->update(['name_zh' => '验收订货样品']);
         $fixture['address'] = Db::table('dealer_addresses')->insertGetId([

@@ -17,7 +17,16 @@
     {"id": "pc", "root": "web/art-design-pro", "packageManager": "pnpm"},
     {"id": "h5", "root": "web/h5", "packageManager": "pnpm"}
   ],
-  "featureMaps": ["harness/feature-map/dealer.checkout.json"],
+  "featureMaps": [
+    "harness/feature-map/dealer.checkout.json",
+    "harness/feature-map/platform.tenant.json",
+    "harness/feature-map/merchant.access.json",
+    "harness/feature-map/dealer.trade.json",
+    "harness/feature-map/dealer.pricing.json",
+    "harness/feature-map/dealer.fulfillment.json",
+    "harness/feature-map/dealer.finance.json",
+    "harness/feature-map/dealer.compensation.json"
+  ],
   "testEnvironment": {
     "mode": "isolated-compose",
     "apiBaseURL": "http://127.0.0.1:18787",
@@ -26,7 +35,15 @@
     "engineArgv": ["pwsh", "-NoProfile", "-File", "harness/env/run.ps1", "-Action", "engine"],
     "probeArgv": ["pwsh", "-NoProfile", "-File", "harness/env/run.ps1", "-Action", "probe", "-RunId", "{runId}"],
     "lawsArgv": ["pwsh", "-NoProfile", "-File", "harness/env/run.ps1", "-Action", "laws", "-RunId", "{runId}"],
-    "lawDiscoveryArgv": ["vendor/bin/phpunit", "--no-configuration", "--bootstrap", "tests/bootstrap.php", "--list-tests-xml", "{discovery}", "tests/Harness", "tests/Integration/WarehouseStockConcurrencyTest.php"],
+    "lawDiscoveryArgv": ["vendor/bin/phpunit", "--no-configuration", "--bootstrap", "tests/bootstrap.php", "--list-tests-xml", "{discovery}"],
+    "lawTests": [
+      "tests/Http/DealerAccountHttpTest.php",
+      "tests/Http/PlatformTenantLifecycleHttpTest.php",
+      "tests/Http/RoleAuthorizationHttpTest.php",
+      "tests/Http/OperationLogHttpTest.php",
+      "tests/Harness",
+      "tests/Integration/WarehouseStockConcurrencyTest.php"
+    ],
     "requiredFiles": [
       "backend/vendor/bin/phpstan",
       "backend/vendor/bin/phpunit",

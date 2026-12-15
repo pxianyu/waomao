@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "dealer.fulfillment",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "FULFILLMENT-001",
+    "FULFILLMENT-002",
+    "FULFILLMENT-003",
+    "FULFILLMENT-004",
+    "FULFILLMENT-005"
+  ],
+  "lawFile": "specs/laws/dealer.fulfillment.json",
+  "routes": [
+    "POST /api/dealer-quotes/change",
+    "POST /api/sales-orders/assisted",
+    "POST /api/dealer-orders/ship",
+    "POST /api/stores/replenishments",
+    "POST /api/dealer-orders/cancel"
+  ],
+  "paths": [
+    "backend/app/dealer/service/sales/DealerQuotationService.php",
+    "backend/app/dealer/service/sales/DealerFulfillmentService.php",
+    "backend/app/dealer/service/sales/DealerOrderService.php",
+    "backend/app/merchant/service/sales/DealerReplenishmentService.php",
+    "web/art-design-pro/src/views/waimao/dealer/quotes/index.vue",
+    "web/art-design-pro/src/views/waimao/dealer/orders/index.vue",
+    "web/art-design-pro/src/views/waimao/dealer/stores/index.vue"
+  ],
+  "uiChecks": [],
+  "checks": [
+    {
+      "id": "dealer.fulfillment.quote-approval",
+      "case": "quote-approval",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testDiscountQuoteRequiresAnotherApprover"
+    },
+    {
+      "id": "dealer.fulfillment.shipment-retry",
+      "case": "shipment-retry",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testPartialShipmentCannotOverdrawAndRetryIsIdempotent"
+    },
+    {
+      "id": "dealer.fulfillment.assisted-approval",
+      "case": "assisted-approval",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testAssistedOrderCannotBeSelfApproved"
+    },
+    {
+      "id": "dealer.fulfillment.store-replenishment",
+      "case": "store-replenishment",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testIndependentReplenishmentKeepsSeparateBooks"
+    },
+    {
+      "id": "dealer.fulfillment.cancel-remainder",
+      "case": "cancel-remainder",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testPartialCancellationOnlyBillsShippedQuantity"
+    }
+  ]
+}

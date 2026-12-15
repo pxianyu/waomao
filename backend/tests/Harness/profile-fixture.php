@@ -15,12 +15,8 @@ require '/harness/probe.php';
 
 switch ($action) {
     case 'tenant':
-        PlatformAdmin::query()->create([
-            'username' => 'platform_admin', 'password' => password_hash('Platform@123456', PASSWORD_BCRYPT),
-            'nickname' => 'Harness platform', 'status' => 1, 'is_super' => 1,
-        ]);
         // The legacy CRM API tests require these two menu grants in their disposable catalog.
-        Db::table('vue_menus')->insert([
+        Db::table('vue_menus')->insertOrIgnore([
             ['id' => 900000, 'parent_id' => 0, 'application' => 'merchant', 'name' => 'HarnessCrm',
                 'path' => 'harness-crm', 'component' => '/index/index', 'title' => 'Harness CRM', 'permission' => ''],
             ['id' => 900001, 'parent_id' => 900000, 'application' => 'merchant', 'name' => 'HarnessCrmSales',
@@ -30,7 +26,15 @@ switch ($action) {
                 'path' => 'quotes', 'component' => '/waimao/quotation/orders', 'title' => 'Harness quotes',
                 'permission' => 'waimao.page.yw_baojiadan_list'],
         ]);
+        if (Db::table('waimao_tenants')->where('code', 'admin')->exists()) {
+            break;
+        }
+        PlatformAdmin::query()->create([
+            'username' => 'platform_admin', 'password' => password_hash('Platform@123456', PASSWORD_BCRYPT),
+            'nickname' => 'Harness platform', 'status' => 1, 'is_super' => 1,
+        ]);
         $packageId = Db::table('waimao_packages')->insertGetId(['name' => 'Harness tenant', 'code' => 'harness-tenant']);
+        Db::table('waimao_packages')->insert(['name' => 'Harness renewal', 'code' => 'harness-renewal', 'sort' => 200]);
         $packages = new PackageService();
         $catalog = $packages->permissionCatalog();
         $packages->savePermissions($packageId, $catalog['permissions'], array_column($catalog['actions'], 'authMark'));
@@ -43,6 +47,7 @@ switch ($action) {
         Db::table('users')->where('username', 'admin')->update(['password' => password_hash('111111', PASSWORD_BCRYPT)]);
         $admin = Db::table('users')->where('username', 'admin')->first(['id', 'tenant_id']);
         $tenantId = $admin->tenant_id;
+        Db::table('warehouses')->insert(['tenant_id' => $tenantId, 'warehouse_no' => 'WH', 'name' => '验收仓']);
         $categoryId = Db::table('product_categories')->insertGetId(['tenant_id' => $tenantId, 'name' => 'Harness category']);
         Db::table('units')->insert(['tenant_id' => $tenantId, 'unit_code' => 'PCS', 'unit_name' => '件']);
         Db::table('customers')->insert([

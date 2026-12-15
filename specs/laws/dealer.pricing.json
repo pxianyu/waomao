@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "PRICING-001",
+      "title": "客户专属价",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.pricing",
+      "scope": "客户专属价",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "同商品十件，指定客户应付850元，其他客户按标准价应付1000元"
+      ],
+      "counterexamples": [
+        "customer-price"
+      ],
+      "checks": [
+        "dealer.pricing.customer-price"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "PRICING-002",
+      "title": "起订量、倍数和限购",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.pricing",
+      "scope": "起订量、倍数和限购",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "2件和10件可订，1件、3件和12件分别提示起订量、倍数和上限"
+      ],
+      "counterexamples": [
+        "quantity-limits"
+      ],
+      "checks": [
+        "dealer.pricing.quantity-limits"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "PRICING-003",
+      "title": "整行阶梯价",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.pricing",
+      "scope": "整行阶梯价",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "9件900元、10件850元、11件935元，成交金额写入订单行"
+      ],
+      "counterexamples": [
+        "tier-threshold"
+      ],
+      "checks": [
+        "dealer.pricing.tier-threshold"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

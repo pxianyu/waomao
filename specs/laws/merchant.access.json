@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "ACCESS-001",
+      "title": "角色权限",
+      "status": "approved",
+      "severity": "critical",
+      "module": "merchant.access",
+      "scope": "角色权限",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "受限角色只可访问授权页面，未授权页面和操作返回拒绝"
+      ],
+      "counterexamples": [
+        "role-scope"
+      ],
+      "checks": [
+        "merchant.access.role-scope"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "ACCESS-002",
+      "title": "操作日志",
+      "status": "approved",
+      "severity": "critical",
+      "module": "merchant.access",
+      "scope": "操作日志",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "商户按关键词检索日志时仅返回本租户记录"
+      ],
+      "counterexamples": [
+        "log-scope"
+      ],
+      "checks": [
+        "merchant.access.log-scope"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

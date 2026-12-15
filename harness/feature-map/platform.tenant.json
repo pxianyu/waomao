@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "platform.tenant",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "TENANT-001",
+    "TENANT-002"
+  ],
+  "lawFile": "specs/laws/platform.tenant.json",
+  "routes": [
+    "POST /api/platform/tenants/save",
+    "POST /api/platform/tenants/package"
+  ],
+  "paths": [
+    "backend/app/platform/service/TenantService.php",
+    "backend/app/platform/service/PackageService.php",
+    "web/art-design-pro/src/views/platform/tenants/index.vue",
+    "web/art-design-pro/src/views/platform/packages/index.vue",
+    "web/art-design-pro/src/views/platform/selector/index.vue"
+  ],
+  "uiChecks": [
+    {
+      "id": "platform.tenant.browser",
+      "status": "active",
+      "test": "web/art-design-pro/e2e/full-system.spec.ts",
+      "runner": "web/art-design-pro/playwright.pc-harness.config.ts",
+      "viewports": [
+        "1440x900",
+        "390x844"
+      ],
+      "cases": [
+        "pc:full-system.spec.ts::@smoke every public static page renders",
+        "pc:full-system.spec.ts::@smoke platform login and readonly navigation",
+        "pc:full-system.spec.ts::@full platform, merchant full menu and mobile acceptance"
+      ],
+      "designReference": "DESIGN.md",
+      "visualBaseline": "approved"
+    }
+  ],
+  "checks": [
+    {
+      "id": "platform.tenant.tenant-lifecycle",
+      "case": "tenant-lifecycle",
+      "test": "Tests\\Http\\PlatformTenantLifecycleHttpTest::testPlatformTenantCreateEditPackageAndImpersonationLifecycle"
+    },
+    {
+      "id": "platform.tenant.tenant-login",
+      "case": "tenant-login",
+      "test": "Tests\\Http\\PlatformTenantLifecycleHttpTest::testTenantStatusAndPasswordResetChangeLoginBehavior"
+    }
+  ]
+}

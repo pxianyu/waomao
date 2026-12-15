@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "dealer.pricing",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "PRICING-001",
+    "PRICING-002",
+    "PRICING-003"
+  ],
+  "lawFile": "specs/laws/dealer.pricing.json",
+  "routes": [
+    "POST /api/products/save",
+    "POST /api/dealer-pricing/prices/save",
+    "POST /api/dealer/orders/preview"
+  ],
+  "paths": [
+    "backend/app/dealer/service/crm/DealerPricingService.php",
+    "web/art-design-pro/src/views/waimao/dealer/prices/index.vue"
+  ],
+  "uiChecks": [],
+  "checks": [
+    {
+      "id": "dealer.pricing.customer-price",
+      "case": "customer-price",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testCustomerPriceDoesNotLeakToOtherCustomers"
+    },
+    {
+      "id": "dealer.pricing.quantity-limits",
+      "case": "quantity-limits",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testOrderQuantityBoundsAndMultiples"
+    },
+    {
+      "id": "dealer.pricing.tier-threshold",
+      "case": "tier-threshold",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testCustomerTiersApplyToWholeLineAtThreshold"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "FINANCE-001",
+      "title": "授信额度",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.finance",
+      "scope": "授信额度",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "超额提交被拒绝，订单不落库"
+      ],
+      "counterexamples": [
+        "credit-limit"
+      ],
+      "checks": [
+        "dealer.finance.credit-limit"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "FINANCE-002",
+      "title": "凭证核销",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.finance",
+      "scope": "凭证核销",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "相同核销请求返回同一流水，实收仅增加60元"
+      ],
+      "counterexamples": [
+        "voucher-retry"
+      ],
+      "checks": [
+        "dealer.finance.voucher-retry"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

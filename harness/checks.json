@@ -20,6 +20,8 @@
     {"id": "laws.critical", "cwd": ".", "environmentAction": "laws", "junit": "laws.xml", "catalogLaws": true, "timeout": 120},
     {"id": "tenant.isolation", "cwd": ".", "environmentAction": "tenant", "junit": "tenant.xml", "timeout": 120, "cases": ["Tests\\Http\\TenantIsolationHttpTest::testCustomerReadUpdateDeleteAndActionAreIsolatedAcrossTenants", "Tests\\Http\\TenantIsolationHttpTest::testProductReadUpdateDeleteAndActionAreIsolatedAcrossTenants", "Tests\\Http\\TenantIsolationHttpTest::testSalesOrderReadUpdateDeleteAndActionAreIsolatedAcrossTenants"]},
     {"id": "dealer.checkout.browser", "cwd": ".", "environmentAction": "browser", "junit": "browser.xml", "timeout": 270},
+    {"id": "dealer.trade.browser", "cwd": ".", "environmentAction": "navigation", "junit": "navigation.xml", "timeout": 780},
+    {"id": "platform.tenant.browser", "cwd": ".", "environmentAction": "pc-browser", "junit": "pc-browser.xml", "timeout": 480},
     {"id": "environment.down", "cwd": ".", "environmentAction": "down", "timeout": 90},
     {"id": "concurrency.critical", "cwd": ".", "environmentAction": "concurrency", "junit": "concurrency.xml", "timeout": 120, "cases": ["Tests\\Integration\\WarehouseStockConcurrencyTest::testStockTransactionsLockOnlyAffectedProducts", "Tests\\Integration\\ReportExportTaskConcurrencyTest::testOnlyOneWorkerCanClaimPendingTask", "Tests\\Integration\\ReportExportTaskConcurrencyTest::testTaskLookupAndResetCannotCrossTenantBoundary"]},
     {"id": "migration.verify", "cwd": ".", "environmentAction": "migration", "timeout": 120},

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "dealer.compensation",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "COMPENSATION-001",
+    "COMPENSATION-002",
+    "COMPENSATION-003",
+    "COMPENSATION-004"
+  ],
+  "lawFile": "specs/laws/dealer.compensation.json",
+  "routes": [
+    "POST /api/dealer-compensation/rule",
+    "POST /api/dealer-compensation/payroll",
+    "POST /api/dealer-compensation/performance",
+    "POST /api/dealer/orders/returns"
+  ],
+  "paths": [
+    "backend/app/merchant/service/finance/DealerCompensationService.php",
+    "backend/app/dealer/service/sales/DealerReturnService.php",
+    "web/art-design-pro/src/views/waimao/dealer/compensation/index.vue"
+  ],
+  "uiChecks": [],
+  "checks": [
+    {
+      "id": "dealer.compensation.commission-priority",
+      "case": "commission-priority",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testProductRuleOverridesRateAndExclusionSkipsCommission"
+    },
+    {
+      "id": "dealer.compensation.refund-payroll",
+      "case": "refund-payroll",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testRefundReversesOneLineAndInvalidatesPayrollReview"
+    },
+    {
+      "id": "dealer.compensation.sales-collections",
+      "case": "sales-collections",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testPerformanceSeparatesSalesAndCollections"
+    },
+    {
+      "id": "dealer.compensation.store-commission",
+      "case": "store-commission",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testSharedStoreCommissionFollowsChannelSwitch"
+    }
+  ]
+}

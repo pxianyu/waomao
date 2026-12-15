@@ -1,0 +1,147 @@
+import { expect, test, type Page } from '@playwright/test'
+import { database } from './database'
+
+async function login(page: Page, username: string, password: string, staff: boolean) {
+  await page.goto('/#/pages/login/index' + (staff ? '?staff=1' : ''))
+  await page.getByLabel('登录名').fill(username)
+  await page.getByLabel('密码').fill(password)
+  await page.getByText('登录', { exact: true }).click()
+  await expect(page).toHaveURL(staff ? /#\/pages\/staff\/index/ : /#\/$/)
+}
+
+async function openPage(page: Page, route: string, api: string) {
+  await test.step(route, async () => {
+    const loaded = page.waitForResponse(
+      (response) => new URL(response.url()).pathname.endsWith('/api/' + api),
+      { timeout: 12_000 }
+    )
+    await page.goto('/#/pages/' + route)
+    const response = await loaded
+    expect(response.status()).toBe(200)
+    expect((await response.json()).code).toBe(0)
+    await expect(page.locator('.dealer-screen:visible').last()).toBeVisible()
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+      .toBeLessThanOrEqual(1)
+  })
+}
+
+test('dealer account and trading pages load authorized data', async ({ page }, info) => {
+  test.setTimeout(180_000)
+  const fixture = database('seed')
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await login(page, fixture.owner, fixture.password, false)
+  const pages = {
+    ordering: 'catalog',
+    product: 'catalog',
+    addresses: 'addresses',
+    members: 'members',
+    contact: 'contact',
+    quotes: 'quotes',
+    rfqs: 'rfqs',
+    statistics: 'purchase-statistics',
+    billing: 'reports',
+    orders: 'orders',
+    'after-sales': 'orders/returns',
+    'digital-catalogs': 'digital-catalogs',
+    'trade-documents': 'trade-documents',
+    notices: 'profile',
+    'quick-order': 'profile',
+    'purchase-lists': 'purchase-lists'
+  }
+  for (const [name, api] of Object.entries(pages)) {
+    const query = name === 'product' ? '&product_id=' + fixture.product : ''
+    await openPage(page, 'dealer/' + name + '?store_id=0' + query, 'dealer/' + api)
+    await page.screenshot({ path: info.outputPath(name + '.png') })
+  }
+  expect(errors).toEqual([])
+})
+
+test('merchant staff opens business dashboard', async ({ page }, info) => {
+  test.setTimeout(120_000)
+  const report = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith('/api/dealer-orders/report')
+  )
+  await login(page, process.env.E2E_MERCHANT_USERNAME!, process.env.E2E_MERCHANT_PASSWORD!, true)
+  expect((await (await report).json()).code).toBe(0)
+  await expect(page.getByText('业务工作台', { exact: true }).first()).toBeVisible()
+  await page.screenshot({ path: info.outputPath('staff.png') })
+  const pages = {
+    access: 'user/access',
+    assisted: 'dealer-orders/options',
+    prospects: 'customers/meta',
+    finance: 'dealer-finance/vouchers',
+    supply: 'stores',
+    tasks: 'workbench/tasks',
+    'after-sale': 'dealer-orders/returns'
+  }
+  for (const [name, api] of Object.entries(pages)) {
+    await openPage(page, 'staff/' + name, api)
+    await page.screenshot({ path: info.outputPath(name + '.png') })
+  }
+})
+
+async function submit(page: Page, label: string, path: string) {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/' + path),
+      { timeout: 15_000 }
+    ),
+    page.getByText(label, { exact: true }).last().click({ timeout: 12_000 })
+  ])
+  const payload = await response.json()
+  expect(payload.code, path + ' ' + payload.msg).toBe(0)
+  return payload.data
+}
+
+test('dealer and merchant reconcile a partial delivery', async ({ page, browser }, info) => {
+  test.setTimeout(150_000)
+  const fixture = database('trade')
+  const staff = await browser.newPage({
+    viewport: page.viewportSize(),
+    baseURL: info.project.use.baseURL
+  })
+  page.setDefaultTimeout(12_000)
+  staff.setDefaultTimeout(12_000)
+  try {
+    await login(page, fixture.owner, fixture.password, false)
+    await openPage(page, 'dealer/cart?store_id=0', 'dealer/cart')
+    await page.getByText('去结算', { exact: true }).click()
+    await page.getByLabel('常用收货地址').selectOption(String(fixture.address))
+    const order = await submit(page, '提交订货', 'dealer/orders/submit')
+    await login(staff, process.env.E2E_MERCHANT_USERNAME!, process.env.E2E_MERCHANT_PASSWORD!, true)
+    await openPage(staff, 'staff/index?order=' + order.sales_no, 'dealer-orders')
+    await staff.getByText('审核订单', { exact: true }).click()
+    await staff.locator('.staff-order select').selectOption(String(fixture.warehouse))
+    await submit(staff, '确认并预占库存', 'dealer-orders/confirm')
+    await staff.getByText('登记发货', { exact: true }).click()
+    await staff.getByLabel(/本次发货数量/).locator('input').fill('2')
+    await submit(staff, '登记本次发货', 'dealer-orders/ship')
+    await openPage(page, 'dealer/orders?store_id=0&id=' + order.id, 'dealer/orders/shipments')
+    await page.getByText('确认收货', { exact: true }).click()
+    await submit(page, '确定', 'dealer/orders/receive')
+    await openPage(page, 'dealer/billing?store_id=0', 'dealer/reports')
+    await page.getByText('付款记录', { exact: true }).click()
+    await page.getByLabel('付款金额', { exact: true }).fill('14.50')
+    await page.getByLabel('银行流水号').fill(fixture.owner)
+    await submit(page, '提交付款登记', 'dealer/finance/vouchers/register')
+    await openPage(staff, 'staff/finance', 'dealer-finance/vouchers')
+    const voucher = staff.locator('article').filter({ hasText: fixture.owner })
+    await voucher.getByText('确认到账').click()
+    await submit(staff, '保存核实结果', 'dealer-finance/vouchers/review')
+    await voucher.getByText('分配核销').click()
+    const bill = staff.locator('.finance-bill-choice')
+    await expect(bill).toHaveCount(1)
+    await expect(bill).toContainText('14.50')
+    await bill.click()
+    await submit(staff, '确认核销', 'dealer-finance/vouchers/allocate')
+    await expect(voucher).toContainText('已核销 ¥14.50')
+    await staff.screenshot({ path: info.outputPath('allocation.png') })
+  } catch (error) {
+    await staff.screenshot({ path: info.outputPath('staff-failure.png') })
+    throw error
+  } finally {
+    await staff.close()
+  }
+})

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "FULFILLMENT-001",
+      "title": "折扣报价审批",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.fulfillment",
+      "scope": "折扣报价审批",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "制单人发布被拒，报价保持待审"
+      ],
+      "counterexamples": [
+        "quote-approval"
+      ],
+      "checks": [
+        "dealer.fulfillment.quote-approval"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "FULFILLMENT-002",
+      "title": "分批发货",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.fulfillment",
+      "scope": "分批发货",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "重复提交返回同一批次，拒绝超发，签收后共出库5件、应收500元"
+      ],
+      "counterexamples": [
+        "shipment-retry"
+      ],
+      "checks": [
+        "dealer.fulfillment.shipment-retry"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "FULFILLMENT-003",
+      "title": "代客下单审批",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.fulfillment",
+      "scope": "代客下单审批",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "代客下单人无权自行确认订单"
+      ],
+      "counterexamples": [
+        "assisted-approval"
+      ],
+      "checks": [
+        "dealer.fulfillment.assisted-approval"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "FULFILLMENT-004",
+      "title": "独立门店补货",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.fulfillment",
+      "scope": "独立门店补货",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "供货与采购关联，出库和收货分账记录"
+      ],
+      "counterexamples": [
+        "store-replenishment"
+      ],
+      "checks": [
+        "dealer.fulfillment.store-replenishment"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "FULFILLMENT-005",
+      "title": "部分取消",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.fulfillment",
+      "scope": "部分取消",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "5件已发2件时取消剩余3件，已发部分签收后应收200元"
+      ],
+      "counterexamples": [
+        "cancel-remainder"
+      ],
+      "checks": [
+        "dealer.fulfillment.cancel-remainder"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

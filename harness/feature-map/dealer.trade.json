@@ -65,7 +65,9 @@
         "desktop:navigation.spec.ts::dealer and merchant reconcile a partial delivery",
         "mobile:navigation.spec.ts::dealer account and trading pages load authorized data",
         "mobile:navigation.spec.ts::merchant staff opens business dashboard",
-        "mobile:navigation.spec.ts::dealer and merchant reconcile a partial delivery"
+        "mobile:navigation.spec.ts::dealer and merchant reconcile a partial delivery",
+        "desktop:navigation.spec.ts::staff schedules next customer review",
+        "mobile:navigation.spec.ts::staff schedules next customer review"
       ],
       "designReference": "DESIGN.md",
       "visualBaseline": "approved"

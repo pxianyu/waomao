@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "CARE-001",
+      "title": "客户维护范围、采购指标和下次提醒",
+      "status": "approved",
+      "severity": "critical",
+      "module": "customer.care",
+      "scope": "客户经营指南第七、八节，厂家账套近30天与前30天的发货记录",
+      "preconditions": [
+        "四个客户，订单均拆成两个发货批次，两个客户上期采购，两个客户期初已超过两个采购周期未采购"
+      ],
+      "invariants": [
+        "留存、复购、沉睡激活均为1/2，两个期间各200元，增长率为零",
+        "客户份额及累计贡献利润需注明来源，预估生命周期价值为累计贡献利润减维护成本",
+        "仅授权客户可读写，未授权订单指标不返回，过期版本不得重复创建提醒",
+        "删除最新跟进后恢复上一条维护计划的提醒"
+      ],
+      "counterexamples": [
+        "care-review"
+      ],
+      "checks": [
+        "customer.care.review"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

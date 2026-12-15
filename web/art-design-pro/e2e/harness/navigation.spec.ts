@@ -116,7 +116,10 @@ test('dealer and merchant reconcile a partial delivery', async ({ page, browser 
     await staff.locator('.staff-order select').selectOption(String(fixture.warehouse))
     await submit(staff, '确认并预占库存', 'dealer-orders/confirm')
     await staff.getByText('登记发货', { exact: true }).click()
-    await staff.getByLabel(/本次发货数量/).locator('input').fill('2')
+    await staff
+      .getByLabel(/本次发货数量/)
+      .locator('input')
+      .fill('2')
     await submit(staff, '登记本次发货', 'dealer-orders/ship')
     await openPage(page, 'dealer/orders?store_id=0&id=' + order.id, 'dealer/orders/shipments')
     await page.getByText('确认收货', { exact: true }).click()
@@ -144,4 +147,31 @@ test('dealer and merchant reconcile a partial delivery', async ({ page, browser 
   } finally {
     await staff.close()
   }
+})
+
+test('staff schedules next customer review', async ({ page }, info) => {
+  await login(page, process.env.E2E_MERCHANT_USERNAME!, process.env.E2E_MERCHANT_PASSWORD!, true)
+  await openPage(page, 'staff/prospects', 'customers/meta')
+
+  const care = '/api/customers/care'
+  const report = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(care))
+  await page.getByText('客户经营', { exact: true }).click()
+  expect((await (await report).json()).code).toBe(0)
+  await page.getByText('维护客户', { exact: true }).first().click()
+  for (const label of ['经营现状', '需求或问题', '提供的方案', '跟进结果', '下次事项']) {
+    await page.getByLabel(label, { exact: true }).locator('input').fill('确认库存与下一次采购计划')
+  }
+  const next = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+  await page.getByLabel('下次维护日期').fill(next)
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith(care) && response.request().method() === 'POST'
+  )
+  await page.getByText('保存跟进并安排提醒', { exact: true }).click()
+  expect((await (await saved).json()).code).toBe(0)
+  await expect(page.getByText('保存跟进并安排提醒', { exact: true })).toBeHidden()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  ).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: info.outputPath('customer-care.png') })
 })

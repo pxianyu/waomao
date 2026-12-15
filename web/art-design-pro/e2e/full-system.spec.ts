@@ -331,3 +331,34 @@ test('@full platform, merchant full menu and mobile acceptance', async ({ page }
   expect(problems.pageErrors).toEqual([])
   expect(problems.serverErrors).toEqual([])
 })
+
+test('merchant schedules next customer review', async ({ page }, info) => {
+  await page.goto('/#/auth/login')
+  await page
+    .getByPlaceholder(/账号|用户名|username/i)
+    .fill(requiredEnvironment('E2E_MERCHANT_USERNAME'))
+  await page.locator('input[type="password"]').fill(requiredEnvironment('E2E_MERCHANT_PASSWORD'))
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page).toHaveURL(/#\/waimao\/dms-overview\/workbench/, { timeout: 30_000 })
+  await navigateHash(page, '/waimao/dms-customers/dealers', '经销商管理')
+
+  const care = '/api/customers/care'
+  const report = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(care))
+  await page.getByText('客户经营', { exact: true }).click()
+  expect((await (await report).json()).code).toBe(0)
+  await page.getByText('维护客户', { exact: true }).first().click()
+  for (const label of ['经营现状', '需求或问题', '提供的方案', '跟进结果', '下次事项']) {
+    await page.getByLabel(label, { exact: true }).last().fill('确认库存与下一次采购计划')
+  }
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith(care) && response.request().method() === 'POST'
+  )
+  await page.getByText('保存跟进并安排提醒', { exact: true }).click()
+  expect((await (await saved).json()).code).toBe(0)
+  await expect(page.getByText('保存跟进并安排提醒', { exact: true })).toBeHidden()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  ).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: info.outputPath('customer-care.png') })
+})

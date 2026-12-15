@@ -19,6 +19,7 @@
   ],
   "featureMaps": [
     "harness/feature-map/dealer.checkout.json",
+    "harness/feature-map/customer.care.json",
     "harness/feature-map/platform.tenant.json",
     "harness/feature-map/merchant.access.json",
     "harness/feature-map/dealer.trade.json",

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "customer.care",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "CARE-001"
+  ],
+  "lawFile": "specs/laws/customer.care.json",
+  "routes": [
+    "GET /api/customers/care",
+    "POST /api/customers/care"
+  ],
+  "paths": [
+    "backend/app/database/tables/CustomerFollowLogsDataBase.php",
+    "backend/app/merchant/repository/crm/CustomerCareRepository.php",
+    "backend/app/merchant/service/crm/CustomerCareService.php",
+    "backend/app/merchant/service/crm/CustomerFollowRecordService.php",
+    "backend/app/merchant/controller/api/CustomerController.php",
+    "web/art-design-pro/src/api/waimao/customer-care.ts",
+    "web/art-design-pro/src/views/waimao/customer/list/CustomerCare.vue",
+    "web/art-design-pro/src/views/waimao/customer/list/index.vue",
+    "web/h5/src/components/customer-care.vue",
+    "web/h5/src/pages/staff/prospects.vue"
+  ],
+  "checks": [
+    {
+      "id": "customer.care.review",
+      "case": "care-review",
+      "test": "Tests\\Harness\\CustomerCareLawTest::testCustomerCareSchedulesOneReminderAndPreventsStaleWrites"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "COMPENSATION-001",
+      "title": "商品提成",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.compensation",
+      "scope": "商品提成",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "固定每件4元优先于5%比例，重复规则被拒，关闭商品提成后无流水"
+      ],
+      "counterexamples": [
+        "commission-priority"
+      ],
+      "checks": [
+        "dealer.compensation.commission-priority"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "COMPENSATION-002",
+      "title": "退款冲减工资",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.compensation",
+      "scope": "退款冲减工资",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "退一件冲回5元，原复核不可锁定，重算后工资由5015元变为5010元"
+      ],
+      "counterexamples": [
+        "refund-payroll"
+      ],
+      "checks": [
+        "dealer.compensation.refund-payroll"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "COMPENSATION-003",
+      "title": "业绩与回款",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.compensation",
+      "scope": "业绩与回款",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "发货400元且尚未收款时销售额400元，回款为零，两项目标各自保留"
+      ],
+      "counterexamples": [
+        "sales-collections"
+      ],
+      "checks": [
+        "dealer.compensation.sales-collections"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "COMPENSATION-004",
+      "title": "共享门店佣金",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.compensation",
+      "scope": "共享门店佣金",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "订单金额300元，门店按6%计18元，关闭客户渠道佣金后不计提"
+      ],
+      "counterexamples": [
+        "store-commission"
+      ],
+      "checks": [
+        "dealer.compensation.store-commission"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

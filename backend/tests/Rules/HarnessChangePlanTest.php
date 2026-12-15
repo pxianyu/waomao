@@ -20,7 +20,7 @@ final class HarnessChangePlanTest extends TestCase
             'pc' => [['web/art-design-pro/src/new.vue'], ['web/art-design-pro'], ['pc.typecheck']],
             'checkout' => [['web/h5/src/pages/dealer/checkout.vue'], ['web/h5'], ['h5.prepare', 'h5.unit'], ['dealer.checkout']],
             'api and client' => [['backend/app/test.php', 'web/h5/src/api/dealer.ts'], ['backend', 'web/h5'], ['php.rules', 'h5.lint'], ['dealer.checkout']],
-            'unmapped H5' => [['web/h5/src/pages/staff/index.vue'], ['web/h5'], ['h5.unit']],
+            'staff H5' => [['web/h5/src/pages/staff/index.vue'], ['web/h5'], ['h5.unit'], ['dealer.trade']],
             'unmapped' => [['new-tool.php'], ['backend', 'web/art-design-pro', 'web/h5'], ['pc.lint', 'php.rules', 'h5.unit']],
         ];
     }

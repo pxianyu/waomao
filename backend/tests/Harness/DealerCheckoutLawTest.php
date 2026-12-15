@@ -86,11 +86,13 @@ final class DealerCheckoutLawTest extends HttpTestCase
     }
 
     /** 运行级容器负责回收数据，每个用例建独立商户和业务账户。 */
-    public static function fixture(): array
+    public static function fixture(?int $tenant = null): array
     {
         $marker = 'checkout-' . bin2hex(random_bytes(6));
-        $package = Db::table('waimao_packages')->insertGetId(['name' => $marker, 'code' => $marker]);
-        $tenant = Db::table('waimao_tenants')->insertGetId(['name' => $marker, 'code' => $marker, 'package_id' => $package]);
+        if ($tenant === null) {
+            $package = Db::table('waimao_packages')->insertGetId(['name' => $marker, 'code' => $marker]);
+            $tenant = Db::table('waimao_tenants')->insertGetId(['name' => $marker, 'code' => $marker, 'package_id' => $package]);
+        }
         $customer = Db::table('customers')->insertGetId([
             'tenant_id' => $tenant, 'customer_no' => $marker, 'name_zh' => $marker, 'dealer_status' => 'ACTIVE',
         ]);

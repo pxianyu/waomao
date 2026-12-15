@@ -8,7 +8,7 @@ if (!/^[a-z0-9][a-z0-9-]{5,31}$/.test(runId ?? '') || !/^(unix:\/\/\/|npipe:\/\/
 
 // Forward fixture API calls without publishing a port on the private DB/Redis network.
 createServer(async (request, response) => {
-  if (!/^\/(?:api\/|health$)/.test(request.url ?? '') || !['GET', 'POST'].includes(request.method)) {
+  if (!/^\/(?:api\/|health$|admin\/health$|admin\/system\/db_ops\/page$|app\/admin\/(?:database\/status)?$)/.test(request.url ?? '') || !['GET', 'POST'].includes(request.method)) {
     response.writeHead(404).end()
     return
   }
@@ -34,5 +34,6 @@ createServer(async (request, response) => {
     response.writeHead(status, { 'Content-Type': 'application/json' }).end(raw.subarray(newline + 1))
   })
   command.stdin.end(JSON.stringify({ method: request.method, path: request.url,
-    authorization: request.headers.authorization ?? '', body: Buffer.concat(chunks).toString() }))
+    authorization: request.headers.authorization ?? '', contentType: request.headers['content-type'] ?? 'application/json',
+    body: Buffer.concat(chunks).toString('base64') }))
 }).listen(19787, '127.0.0.1')

@@ -20,7 +20,7 @@ COPY backend/tests/bootstrap.php ./tests/
 COPY backend/tests/Support/HttpTestCase.php backend/tests/Support/TestCase.php backend/tests/Support/TestEnvironment.php ./tests/Support/
 COPY backend/tests/Harness ./tests/Harness
 COPY backend/tests/Harness/QueueProbeConsumer.php ./app/queue/redis/QueueProbeConsumer.php
-COPY backend/tests/Http/TenantIsolationHttpTest.php ./tests/Http/
+COPY backend/tests/Http ./tests/Http/
 COPY backend/tests/Integration/WarehouseStockConcurrencyTest.php backend/tests/Integration/ReportExportTaskConcurrencyTest.php ./tests/Integration/
 COPY harness/src /app/harness/src
 COPY harness/env/probe.php /harness/probe.php

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "laws": [
+    {
+      "id": "TRADE-001",
+      "title": "登录参数校验",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.trade",
+      "scope": "登录参数校验",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "账号和密码必须为字符串"
+      ],
+      "counterexamples": [
+        "login-format"
+      ],
+      "checks": [
+        "dealer.trade.login-format"
+      ],
+      "owner": "project-maintainer"
+    },
+    {
+      "id": "TRADE-002",
+      "title": "渠道授权与交易",
+      "status": "approved",
+      "severity": "critical",
+      "module": "dealer.trade",
+      "scope": "渠道授权与交易",
+      "preconditions": [
+        "隔离库已初始化商户、套餐、权限及验收仓"
+      ],
+      "invariants": [
+        "子账号仅能访问授权渠道，停用后会话失效。渠道订单、报价、返利、核销和售后按各自主体记录"
+      ],
+      "counterexamples": [
+        "channel-lifecycle"
+      ],
+      "checks": [
+        "dealer.trade.channel-lifecycle"
+      ],
+      "owner": "project-maintainer"
+    }
+  ]
+}

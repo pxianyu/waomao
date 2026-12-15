@@ -3,7 +3,7 @@
   "corrections": ["harness/corrections/COR-0001.json"],
   "profiles": {
     "fast": {"required": ["php.static", "php.rules", "php.rule-tests", "php.tests.fast", "pc.lint", "pc.typecheck", "h5.prepare", "h5.lint", "h5.typecheck", "h5.unit"]},
-    "pr": {"extends": "fast", "required": ["spec.validate", "correction.validate", "environment.up", "environment.doctor", "laws.critical", "tenant.isolation", "pc.build", "h5.build", "dealer.checkout.browser", "environment.down"]},
+    "pr": {"extends": "fast", "required": ["spec.validate", "correction.validate", "environment.up", "environment.doctor", "laws.critical", "tenant.isolation", "pc.build", "h5.build", "dealer.checkout.browser", "platform.tenant.browser", "dealer.trade.browser", "environment.down"]},
     "release": {"extends": "pr", "required": ["concurrency.critical", "migration.verify", "php.audit", "pc.audit", "h5.audit", "queue.consumer"]}
   },
   "protectedPaths": [

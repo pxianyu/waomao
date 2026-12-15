@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "dealer.finance",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "FINANCE-001",
+    "FINANCE-002"
+  ],
+  "lawFile": "specs/laws/dealer.finance.json",
+  "routes": [
+    "POST /api/dealer/orders/submit",
+    "POST /api/dealer-finance/vouchers/allocate"
+  ],
+  "paths": [
+    "backend/app/dealer/service/finance/DealerFinanceService.php",
+    "backend/app/dealer/service/finance/DealerCreditService.php",
+    "web/art-design-pro/src/views/waimao/dealer/credit/index.vue"
+  ],
+  "uiChecks": [],
+  "checks": [
+    {
+      "id": "dealer.finance.credit-limit",
+      "case": "credit-limit",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testCreditExcessBlocksSubmission"
+    },
+    {
+      "id": "dealer.finance.voucher-retry",
+      "case": "voucher-retry",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testVoucherAllocationIsIdempotent"
+    }
+  ]
+}

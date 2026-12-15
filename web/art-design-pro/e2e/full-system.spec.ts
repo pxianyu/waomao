@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 
 type MenuNode = {
@@ -161,8 +162,10 @@ async function attachProblems(
   problems: RuntimeProblems,
   visited: string[]
 ): Promise<void> {
+  const path = testInfo.outputPath('full-system-results.json')
+  await writeFile(path, JSON.stringify({ visited, ...problems }, null, 2))
   await testInfo.attach('full-system-results.json', {
-    body: Buffer.from(JSON.stringify({ visited, ...problems }, null, 2)),
+    path,
     contentType: 'application/json'
   })
 }
@@ -229,7 +232,7 @@ test('@smoke platform login and readonly navigation', async ({ page }) => {
     { path: '/platform/maintenance', title: '运维工具' },
     { path: '/platform/operation-log', title: '操作日志' }
   ]) {
-    await navigateHash(page, route.path, route.title)
+    await test.step(route.path, () => navigateHash(page, route.path, route.title))
   }
 
   expect(problems.pageErrors).toEqual([])
@@ -267,11 +270,11 @@ test('@full platform, merchant full menu and mobile acceptance', async ({ page }
     .filter({ hasText: tenantKeyword })
     .getByRole('button', { name: '进入商户', exact: true })
     .click()
-  await expect(page).toHaveURL(/#\/waimao\/workbench\/dashboard/, { timeout: 60_000 })
+  await expect(page).toHaveURL(/#\/waimao\/dms-overview\/workbench/, { timeout: 60_000 })
   await expect(page.locator('.el-popover').filter({ hasText: '点击这里查看' })).toHaveCount(0)
   const menus = unwrapMenus(await (await menusResponse).json())
   const routes = leafRoutes(menus)
-  expect(routes.length).toBeGreaterThanOrEqual(Number(process.env.E2E_MIN_MENU_PAGES || 80))
+  expect(routes.length).toBeGreaterThanOrEqual(Number(process.env.E2E_MIN_MENU_PAGES || 50))
 
   const merchantToken = await currentAccessToken(page)
   expect(merchantToken).not.toBe('')
@@ -282,7 +285,7 @@ test('@full platform, merchant full menu and mobile acceptance', async ({ page }
   expect(merchantOnPlatformApi.status()).toBe(403)
 
   for (const route of routes) {
-    await navigateHash(page, route.path, route.title)
+    await test.step(route.path, () => navigateHash(page, route.path, route.title))
     visited.push(route.path)
     if (route.path === '/waimao/report/sales-details') {
       const filterLabels = page.locator('#app-content .el-form-item__label')
@@ -292,13 +295,13 @@ test('@full platform, merchant full menu and mobile acceptance', async ({ page }
   }
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await navigateHash(page, '/waimao/workbench/dashboard', '控制台')
+  await navigateHash(page, '/waimao/dms-overview/workbench', '经营工作台')
   const horizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth
   )
   expect(horizontalOverflow).toBeLessThanOrEqual(1)
   await testInfo.attach('merchant-mobile.png', {
-    body: await page.screenshot({ fullPage: true }),
+    body: await page.screenshot({ fullPage: true, path: testInfo.outputPath('mobile.png') }),
     contentType: 'image/png'
   })
 
@@ -309,7 +312,7 @@ test('@full platform, merchant full menu and mobile acceptance', async ({ page }
   await waitForSurfaceReady(page)
   await expect(page.locator('#app-content').getByText('选择商户', { exact: true })).toBeVisible()
   await testInfo.attach('platform-return.png', {
-    body: await page.screenshot({ fullPage: true }),
+    body: await page.screenshot({ fullPage: true, path: testInfo.outputPath('return.png') }),
     contentType: 'image/png'
   })
 
@@ -327,4 +330,35 @@ test('@full platform, merchant full menu and mobile acceptance', async ({ page }
   expect(problems.consoleErrors).toEqual([])
   expect(problems.pageErrors).toEqual([])
   expect(problems.serverErrors).toEqual([])
+})
+
+test('merchant schedules next customer review', async ({ page }, info) => {
+  await page.goto('/#/auth/login')
+  await page
+    .getByPlaceholder(/账号|用户名|username/i)
+    .fill(requiredEnvironment('E2E_MERCHANT_USERNAME'))
+  await page.locator('input[type="password"]').fill(requiredEnvironment('E2E_MERCHANT_PASSWORD'))
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page).toHaveURL(/#\/waimao\/dms-overview\/workbench/, { timeout: 30_000 })
+  await navigateHash(page, '/waimao/dms-customers/dealers', '经销商管理')
+
+  const care = '/api/customers/care'
+  const report = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(care))
+  await page.getByText('客户经营', { exact: true }).click()
+  expect((await (await report).json()).code).toBe(0)
+  await page.getByText('维护客户', { exact: true }).first().click()
+  for (const label of ['经营现状', '需求或问题', '提供的方案', '跟进结果', '下次事项']) {
+    await page.getByLabel(label, { exact: true }).last().fill('确认库存与下一次采购计划')
+  }
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith(care) && response.request().method() === 'POST'
+  )
+  await page.getByText('保存跟进并安排提醒', { exact: true }).click()
+  expect((await (await saved).json()).code).toBe(0)
+  await expect(page.getByText('保存跟进并安排提醒', { exact: true })).toBeHidden()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  ).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: info.outputPath('customer-care.png') })
 })

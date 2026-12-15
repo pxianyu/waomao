@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "merchant.access",
+  "status": "active",
+  "risk": "critical",
+  "spec": "docs/dealer_order_webman_prd.md",
+  "laws": [
+    "ACCESS-001",
+    "ACCESS-002"
+  ],
+  "lawFile": "specs/laws/merchant.access.json",
+  "routes": [
+    "POST /api/auth/login"
+  ],
+  "paths": [
+    "backend/app/merchant/service/system/RoleService.php",
+    "backend/app/merchant/middleware/TokenAuthMiddleware.php"
+  ],
+  "uiChecks": [],
+  "checks": [
+    {
+      "id": "merchant.access.role-scope",
+      "case": "role-scope",
+      "test": "Tests\\Http\\RoleAuthorizationHttpTest::testRestrictedRoleCanReadGrantedPageButCannotUseOtherPageOrAction"
+    },
+    {
+      "id": "merchant.access.log-scope",
+      "case": "log-scope",
+      "test": "Tests\\Http\\OperationLogHttpTest::testMerchantOperationLogsStayWithinActorTenant"
+    }
+  ]
+}

@@ -448,7 +448,7 @@ final class DealerOrderController extends BaseController
                     return $source . (isset($item['price_tier_min_quantity']) ? ' · ' . $item['price_tier_min_quantity'] . ' 起' : '');
                 }, array_column($amounts['items'], null, 'id')),
                 'commission_estimate' => (new DealerCompensationService())->estimate(
-                    $customerId, $storeId, $accountingStoreId, (int)$buyer->owner_user_id, $amounts, $form->salesShares
+                    $customerId, $storeId, $accountingStoreId, (int)$buyer->getAttribute('owner_user_id'), $amounts, $form->salesShares
                 ),
                 'is_temporary_transfer' => $temporaryTransfer,
             ]);

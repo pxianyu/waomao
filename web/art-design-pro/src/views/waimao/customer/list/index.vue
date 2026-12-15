@@ -19,10 +19,7 @@
             v-if="isDmsDealerPage && !isPublicPool"
             type="primary"
             plain
-            @click="
-              careFocus = 'all'
-              careVisible = true
-            "
+            @click="openCare"
             >客户经营</ElButton
           >
           <ElSegmented
@@ -1455,6 +1452,10 @@
   const total = ref(0)
   const careVisible = ref(false)
   const careFocus = ref('all')
+  function openCare() {
+    careFocus.value = 'all'
+    careVisible.value = true
+  }
   watch(
     () => [route.name, route.query.care],
     () => {

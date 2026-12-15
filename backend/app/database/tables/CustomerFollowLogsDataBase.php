@@ -26,6 +26,7 @@ final class CustomerFollowLogsDataBase
             $table->unsignedBigInteger('customer_id');
             $table->string('follow_method_code', 80)->nullable();
             $table->text('content');
+            $table->json('care_plan')->nullable();
             $table->dateTime('remind_at')->nullable();
             $table->dateTime('follow_at');
             $table->unsignedBigInteger('created_by')->nullable();
@@ -38,5 +39,10 @@ final class CustomerFollowLogsDataBase
             $table->index('follow_at', 'idx_customer_follow_logs_follow_at');
             $table->index('tenant_id', 'idx_customer_follow_logs_tenant');
         });
+        if (!$schema->hasColumn(self::TABLE, 'care_plan')) {
+            $schema->schema()->table($schema->schemaTableName(self::TABLE), static function (Blueprint $table): void {
+                $table->json('care_plan')->nullable();
+            });
+        }
     }
 }

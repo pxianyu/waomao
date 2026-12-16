@@ -496,10 +496,16 @@ export function fetchBatchUpdateCustomerSource(ids: string, source_code: string)
   })
 }
 
-export function fetchBatchUpdateCustomerOwner(ids: string, owner_user_id: string, reason: string) {
+export function fetchBatchUpdateCustomerOwner(
+  ids: string,
+  owner_user_id: string,
+  reason: string,
+  previous_owner_id: number,
+  follow_orders: boolean
+) {
   return request.post<{ updated_count: number }>({
     url: '/api/customers/batch/owner',
-    params: { ids, owner_user_id, reason }
+    params: { ids, owner_user_id, reason, previous_owner_id, follow_orders }
   })
 }
 

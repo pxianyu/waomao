@@ -8,6 +8,7 @@ use app\dto\PaginationDTO;
 use app\exception\BusinessException;
 use app\service\ExcelService;
 use app\service\Money;
+use app\merchant\service\finance\DealerCompensationService;
 use Illuminate\Database\Eloquent\Builder;
 use app\dealer\middleware\DealerTokenAuthMiddleware;
 use app\merchant\model\Product;
@@ -395,7 +396,8 @@ final class DealerOrderController extends BaseController
         }
         $store = $storeId === 0 ? null : SalesStore::requireAccessible($storeId);
         $storeService = new SalesStoreService();
-        if (!$storeService->assistedDealerCustomers($storeId)->whereKey($customerId)->exists()) {
+        $buyer = $storeService->assistedDealerCustomers($storeId)->whereKey($customerId)->first();
+        if (!$buyer) {
             throw new BusinessException('经销商未启用或未获渠道授权', 403);
         }
         $tenantId = CurrentUserContext::tenantId();
@@ -430,6 +432,24 @@ final class DealerOrderController extends BaseController
             + [
                 'preview_key' => $service->previewKey($tenantId, $customerId, $channel, $amounts),
                 'credit' => $credit,
+                'price_reasons' => array_map(static function (array $item) use ($form): string {
+                    if ($form->quoteId) {
+                        return '报价单锁定价';
+                    }
+                    if (isset($item['order_lines'])) {
+                        return '各订货单位独立计价';
+                    }
+                    $source = match ($item['price_source'] ?? '') {
+                        'CUSTOMER' => '经销商专属价', 'LEVEL' => '等级价', 'STANDARD' => '标准价',
+                        'CUSTOMER_TIER' => '经销商专属阶梯价', 'LEVEL_TIER' => '等级阶梯价',
+                        'STANDARD_TIER' => '标准阶梯价', 'TYPE_TIER' => '类型阶梯价',
+                        default => '订单成交价',
+                    };
+                    return $source . (isset($item['price_tier_min_quantity']) ? ' · ' . $item['price_tier_min_quantity'] . ' 起' : '');
+                }, array_column($amounts['items'], null, 'id')),
+                'commission_estimate' => (new DealerCompensationService())->estimate(
+                    $customerId, $storeId, $accountingStoreId, (int)$buyer->getAttribute('owner_user_id'), $amounts, $form->salesShares
+                ),
                 'is_temporary_transfer' => $temporaryTransfer,
             ]);
     }
@@ -612,6 +632,9 @@ final class DealerOrderController extends BaseController
         if ($request->path() === '/api/dealer-orders/report' && $kind !== null) {
             $orders = (new DealerOrderService())->merchantOrders();
             $term = '%' . trim((string)$request->get('keyword')) . '%';
+            if ($kind === 'setup') {
+                return $this->success(['progress' => (object)(new DealerOrderService())->setupProgress()]);
+            }
             if ($kind === 'channel') {
                 return $this->success(['items' => (new DealerQuotationService())->merchantChannels('waimao.page.dealer_orders')]);
             }
@@ -815,13 +838,13 @@ final class DealerOrderController extends BaseController
         $balances = (clone $bills)->groupBy('r.accounting_store_id')->selectRaw(
             'r.accounting_store_id, sum(r.total_amount) as receivable, sum(r.received_amount) as received,
              sum(r.total_amount - r.received_amount) as outstanding,
-             sum(case when r.due_date < current_date then r.total_amount - r.received_amount else 0 end) as overdue,
-             sum(case when r.due_date >= current_date then r.total_amount - r.received_amount else 0 end) as not_due,
-             sum(case when datediff(current_date, r.due_date) between 1 and 30 then r.total_amount - r.received_amount else 0 end) as overdue_1_30,
-             sum(case when datediff(current_date, r.due_date) between 31 and 60 then r.total_amount - r.received_amount else 0 end) as overdue_31_60,
-             sum(case when datediff(current_date, r.due_date) between 61 and 90 then r.total_amount - r.received_amount else 0 end) as overdue_61_90,
-             sum(case when datediff(current_date, r.due_date) > 90 then r.total_amount - r.received_amount else 0 end) as overdue_over_90,
-             sum(case when r.due_date is null then r.total_amount - r.received_amount else 0 end) as no_due_date'
+             sum(case when r.due_date < ? then r.total_amount - r.received_amount else 0 end) as overdue,
+             sum(case when r.due_date >= ? then r.total_amount - r.received_amount else 0 end) as not_due,
+             sum(case when datediff(?, r.due_date) between 1 and 30 then r.total_amount - r.received_amount else 0 end) as overdue_1_30,
+             sum(case when datediff(?, r.due_date) between 31 and 60 then r.total_amount - r.received_amount else 0 end) as overdue_31_60,
+             sum(case when datediff(?, r.due_date) between 61 and 90 then r.total_amount - r.received_amount else 0 end) as overdue_61_90,
+             sum(case when datediff(?, r.due_date) > 90 then r.total_amount - r.received_amount else 0 end) as overdue_over_90,
+             sum(case when r.due_date is null then r.total_amount - r.received_amount else 0 end) as no_due_date', array_fill(0, 6, date('Y-m-d'))
         )->get();
         $page = PaginationDTO::fromArray($request->all());
         $billDetails = clone $bills;

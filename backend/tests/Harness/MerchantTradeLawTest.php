@@ -268,6 +268,10 @@ final class MerchantTradeLawTest extends HttpTestCase
         foreach ([1, 0] as $enabled) {
             Db::table('products')->where(['tenant_id' => $this->tenant, 'id' => $this->product])
                 ->update(['dealer_commission_enabled' => $enabled]);
+            $preview = $this->post('sales-orders/assisted', $this->basket(3) + [
+                'customer_id' => $this->customer, 'sales_shares' => [$employee => '100'],
+            ], $this->merchant);
+            self::assertSame($enabled ? '12.0000' : '0.0000', $preview['commission_estimate']['EMPLOYEE']);
             $order = $this->submit(3);
             $this->confirm($order);
             $this->ship($order, 3);
@@ -364,6 +368,9 @@ final class MerchantTradeLawTest extends HttpTestCase
         ]];
         $this->post('products/save', $product, $this->merchant);
         foreach ([9 => '900.0000', 10 => '850.0000', 11 => '935.0000'] as $quantity => $amount) {
+            $preview = $this->post('sales-orders/assisted', $this->basket($quantity) + ['customer_id' => $this->customer], $this->merchant);
+            self::assertSame($amount, $preview['subtotal']);
+            self::assertStringContainsString('经销商专属阶梯价', $preview['price_reasons'][$this->product]);
             $order = $this->submit($quantity);
             self::assertSame($amount, Db::table('sales_order_items')->where([
                 'tenant_id' => $this->tenant, 'sales_order_id' => $order,
@@ -385,6 +392,10 @@ final class MerchantTradeLawTest extends HttpTestCase
         ], $this->merchant);
         foreach ([1, 0] as $enabled) {
             $this->post('channel-customers/save', $channel + ['commission_enabled' => $enabled], $this->merchant);
+            $preview = $this->post('sales-orders/assisted', array_replace($this->basket(3), [
+                'customer_id' => $this->customer, 'store_id' => $store,
+            ]), $this->merchant);
+            self::assertSame($enabled ? '18.0000' : '0.0000', $preview['commission_estimate']['STORE']);
             $order = $this->submit(3, $store);
             $this->confirm($order);
             $this->ship($order, 3);

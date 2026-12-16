@@ -119,7 +119,9 @@ class WorkbenchRepository
             $query->where('assign_user_id', $assignUserId);
         }
         $statusFilter = trim((string)($filters['sfwc'] ?? ($filters['status'] ?? '')));
-        if ($statusFilter !== '') {
+        if ($statusFilter === 'open') {
+            $query->whereIn('status', [WorkTask::STATUS_TODO, WorkTask::STATUS_DOING]);
+        } elseif ($statusFilter !== '') {
             $query->where('status', WorkTask::mapLegacyFollowStatus($statusFilter));
         }
 

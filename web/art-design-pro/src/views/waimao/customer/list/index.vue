@@ -11,11 +11,7 @@
           <p>{{ total }} 条记录</p>
         </div>
         <div class="head-actions">
-          <ElButton
-            v-if="isDmsDealerPage && !isPublicPool"
-            type="primary"
-            plain
-            @click="careVisible = true"
+          <ElButton v-if="isDmsDealerPage && !isPublicPool" type="primary" plain @click="openCare"
             >客户经营</ElButton
           >
           <ElSegmented
@@ -173,6 +169,40 @@
         >
       </div>
 
+      <div v-if="inHandover" class="batch-toolbar">
+        <span
+          >交接员工 #{{ handover }} · 已选
+          {{ selectedRows.length }} 家。请另行核对未结订单与待办，历史提成保留原归属。</span
+        >
+        <div class="batch-actions">
+          <ElButton
+            v-if="hasAuth('assign')"
+            type="primary"
+            :disabled="!selectedRows.length"
+            @click="openBatchAction('owner')"
+            >分配负责人</ElButton
+          >
+          <span v-else>需客户分配权限</span>
+          <ElButton
+            v-if="router.hasRoute('DmsTasks')"
+            @click="router.push({ name: 'DmsTasks', query: { handover } })"
+            >交接待办</ElButton
+          >
+          <ElButton
+            v-if="router.hasRoute('DmsOrders')"
+            @click="
+              router.push({ name: 'DmsOrders', query: { employee_id: handover, queue: 'review' } })
+            "
+            >待审核订单</ElButton
+          >
+          <ElButton
+            v-if="router.hasRoute('DmsShipments')"
+            @click="router.push({ name: 'DmsShipments', query: { employee_id: handover } })"
+            >待发货订单</ElButton
+          >
+          <ElButton @click="router.replace({ name: 'DmsDealers' })">退出交接</ElButton>
+        </div>
+      </div>
       <div v-if="!isDmsDealerPage" class="batch-toolbar">
         <span>{{ selectedRows.length ? `已选 ${selectedRows.length} 项` : '未选择客户' }}</span>
         <div class="batch-actions">
@@ -235,7 +265,11 @@
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
       >
-        <ElTableColumn v-if="!isDmsDealerPage" type="selection" width="46" />
+        <ElTableColumn
+          v-if="!isDmsDealerPage || (inHandover && hasAuth('assign'))"
+          type="selection"
+          width="46"
+        />
         <ElTableColumn v-if="isDmsDealerPage" label="经销商 / 联系人" min-width="220">
           <template #default="{ row }">
             <ElButton link type="primary" @click="openOverview(row)">{{ row.name_zh }}</ElButton>
@@ -864,9 +898,10 @@
 
     <CustomerCare
       v-if="careVisible"
+      :initial-focus="careFocus"
       :methods="meta?.followMethodOptions || []"
       :editable="hasAuth('update')"
-      @close="careVisible = false"
+      @close="closeCare"
       @saved="loadRows"
     />
     <ElDrawer v-model="followVisible" :title="`${activeCustomerName} 跟进记录`" size="560px">
@@ -1159,6 +1194,11 @@
             />
           </ElSelect>
         </ElFormItem>
+        <ElCheckbox
+          v-if="batchAction === 'owner' && inHandover && canFollowOrders"
+          v-model="followOrders"
+          >为接手员工生成待审核或待发货直营订单的跟进任务（每家一条，保留原业绩归属）</ElCheckbox
+        >
         <ElFormItem v-if="batchAction === 'owner'" label="分配原因" required>
           <ElInput v-model="batchForm.content" type="textarea" :maxlength="255" show-word-limit />
         </ElFormItem>
@@ -1446,6 +1486,28 @@
   const importMessage = ref('')
   const total = ref(0)
   const careVisible = ref(false)
+  const careFocus = ref('all')
+  function closeCare() {
+    careVisible.value = false
+    if (!route.query.care) return
+    const query = { ...route.query }
+    delete query.care
+    void router.replace({ query })
+  }
+  function openCare() {
+    careFocus.value = 'all'
+    careVisible.value = true
+  }
+  watch(
+    () => [route.name, route.query.care],
+    () => {
+      if (route.name !== 'DmsDealers' || !['due', 'risk', 'new'].includes(String(route.query.care)))
+        return
+      careFocus.value = String(route.query.care)
+      careVisible.value = true
+    },
+    { immediate: true }
+  )
   const meta = ref<CustomerMeta | null>(null)
   const typeMeta = ref<Pick<
     CustomerMeta,
@@ -1472,6 +1534,17 @@
   const overviewVisible = ref(false)
   const dealerAssistVisible = ref(false)
   const orderingCustomer = ref<{ id: number; name: string; number: string }>()
+  const followOrders = ref(false)
+  const canFollowOrders = computed(
+    () =>
+      router.hasRoute('DmsOrders') &&
+      router.hasRoute('DmsTasks') &&
+      [
+        'waimao.page.dealer_orders.direct',
+        'waimao.page.dealer_orders.view',
+        'waimao.page.gongzuorenwu_list.create'
+      ].every((mark) => userStore.getUserInfo.permissions?.includes(mark))
+  )
   const canAssistDealer = computed(() =>
     userStore.getUserInfo.permissions?.some(
       (permission) => permission === '*' || permission === 'waimao.page.dealer_orders.create'
@@ -1830,6 +1903,27 @@
     }
   }
 
+  const handover = computed(() =>
+    isDmsDealerPage.value && /^[1-9]\d*$/.test(String(route.query.handover))
+      ? String(route.query.handover)
+      : ''
+  )
+  const inHandover = computed(
+    () => !!handover.value && String(filters.owner_user_id) === handover.value
+  )
+  function applyHandover() {
+    resetFilters()
+    resetAdvancedFiltersState()
+    selectedRows.value = []
+    filters.owner_user_id = advancedFilters.owner_user_id = handover.value
+    page.page = 1
+  }
+  watch(handover, (id, previous) => {
+    if (meta.value && isDmsDealerPage.value && (id || previous)) {
+      applyHandover()
+      void loadRows()
+    }
+  })
   const loadPage = async () => {
     applyRouteEntry()
     if (route.meta.dmsSection === 'customer-types') {
@@ -1837,6 +1931,7 @@
       return
     }
     await loadMeta()
+    if (handover.value) applyHandover()
     if (routeAuthMark.value === DUPLICATE_CHECK_AUTH_MARK) {
       resetRows()
       await nextTick()
@@ -2434,6 +2529,7 @@
   }
 
   const resetBatchForm = () => {
+    followOrders.value = false
     batchForm.value = ''
     batchForm.field = 'name_zh'
     batchForm.mode = 'replace'
@@ -2443,6 +2539,14 @@
   }
 
   const saveBatchAction = async () => {
+    if (
+      batchAction.value === 'owner' &&
+      inHandover.value &&
+      String(batchForm.value) === handover.value
+    ) {
+      ElMessage.warning('请选择其他负责人')
+      return
+    }
     if (!['content', 'follow'].includes(batchAction.value) && !batchForm.value) {
       ElMessage.warning('请选择要批量修改的值')
       return
@@ -2492,7 +2596,13 @@
       return fetchBatchUpdateCustomerSource(ids, batchForm.value)
     }
     if (batchAction.value === 'owner') {
-      return fetchBatchUpdateCustomerOwner(ids, batchForm.value, batchForm.content.trim())
+      return fetchBatchUpdateCustomerOwner(
+        ids,
+        batchForm.value,
+        batchForm.content.trim(),
+        inHandover.value ? Number(handover.value) : 0,
+        inHandover.value && followOrders.value
+      )
     }
     return fetchBatchUpdateCustomerContent(ids, batchForm.field, batchForm.mode, batchForm.content)
   }

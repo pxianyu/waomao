@@ -7,6 +7,43 @@
       </ElButton>
     </header>
 
+    <section v-if="setupSteps.length" class="workbench-panel">
+      <details @toggle="checkSetup">
+        <summary class="cursor-pointer">开店与首单指引</summary>
+        <p class="my-2 text-sm"
+          >按顺序检查已授权的配置。直营订货可跳过门店，已有订单沿用下单时的提成规则。</p
+        >
+        <p v-if="setupLoading">正在核对配置…</p>
+        <p v-else-if="setupFailed">暂时无法核对，请收起后重试。</p>
+        <p v-else-if="Object.keys(setup).length" class="mb-2 text-sm"
+          >已满足 {{ Object.values(setup).filter(Boolean).length }} /
+          {{ Object.keys(setup).length }}
+          项。按启用门店、非管理员员工、自定义角色、有标准价的启用商品、已开通经销商、薪资档案与有效规则、已确认订单检查。业务设置需手动复核。</p
+        >
+        <div class="flex flex-wrap gap-2">
+          <ElButton
+            v-for="(step, index) in setupSteps"
+            :key="step.route"
+            class="!ml-0"
+            @click="go(step.route)"
+            >{{ index + 1 }}. {{ step.label
+            }}{{
+              setup[step.route] === undefined ? '' : setup[step.route] ? ' · 已满足' : ' · 待检查'
+            }}</ElButton
+          >
+        </div>
+      </details>
+      <div v-if="router.hasRoute('DmsDealers')" class="mt-3 flex flex-wrap gap-2">
+        <ElButton
+          v-for="task in careTasks"
+          :key="task.focus"
+          class="!ml-0"
+          plain
+          @click="go('DmsDealers', { care: task.focus })"
+          >{{ task.label }}</ElButton
+        >
+      </div>
+    </section>
     <section class="workbench-panel">
       <div class="workbench-heading">
         <h2>交易概览</h2>
@@ -203,6 +240,42 @@
   }
   const router = useRouter()
   const { hasAuth } = useAuth()
+  const setup = ref<Record<string, boolean>>({})
+  const setupLoading = ref(false)
+  const setupFailed = ref(false)
+  async function checkSetup(event: Event) {
+    if (!(event.target as HTMLDetailsElement).open || setupLoading.value) return
+    setupLoading.value = true
+    setupFailed.value = false
+    try {
+      setup.value = (
+        await request.get<{ progress: Record<string, boolean> }>({
+          url: '/api/dealer-orders/report',
+          params: { options: 'setup' }
+        })
+      ).progress
+    } catch {
+      setup.value = {}
+      setupFailed.value = true
+    } finally {
+      setupLoading.value = false
+    }
+  }
+  const setupSteps = [
+    { route: 'DmsBusinessSettings', label: '业务设置' },
+    { route: 'DmsStores', label: '设置门店' },
+    { route: 'DmsRoles', label: '配置权限' },
+    { route: 'DmsStaff', label: '添加员工' },
+    { route: 'DmsProducts', label: '商品与价格' },
+    { route: 'DmsDealers', label: '添加经销商' },
+    { route: 'DmsCompensationProfiles', label: '薪资和提成' },
+    { route: 'DmsOrders', label: '试算与首单' }
+  ].filter((step) => router.hasRoute(step.route))
+  const careTasks = [
+    { focus: 'due', label: '待维护客户' },
+    { focus: 'risk', label: '风险待核实' },
+    { focus: 'new', label: '未建档客户' }
+  ]
   const showCreate = computed(() => router.hasRoute('DmsOrders') && hasAuth('create'))
   const yearMonthDay = new Intl.DateTimeFormat('sv-SE').format(new Date())
   const period = ref<'today' | 'month' | 'year' | 'all' | 'custom'>('month')

@@ -9,6 +9,8 @@ use app\exception\BusinessException;
 use app\merchant\service\auth\CurrentUserContext;
 use app\merchant\service\auth\TenantPackagePermissionService;
 use app\merchant\service\menu\VueMenuService;
+use app\merchant\service\menu\MerchantMenuService;
+use app\dealer\service\sales\DealerReturnService;
 use app\merchant\service\system\RoleService;
 use Webman\Http\Request;
 use Webman\Http\Response;
@@ -111,6 +113,10 @@ final class RoleController extends BaseController
         return $this->success([
             'roleId' => $roleId,
             'permissions' => $permissions,
+            'preview' => (new MerchantMenuService())->menuListForPermissions(
+                (new TenantPackagePermissionService())->applyPackageLimit($permissions, CurrentUserContext::tenantId()),
+                (new DealerReturnService())->merchantAccess()['afterSalesVisible']
+            ),
         ]);
     }
 

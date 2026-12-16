@@ -632,6 +632,9 @@ final class DealerOrderController extends BaseController
         if ($request->path() === '/api/dealer-orders/report' && $kind !== null) {
             $orders = (new DealerOrderService())->merchantOrders();
             $term = '%' . trim((string)$request->get('keyword')) . '%';
+            if ($kind === 'setup') {
+                return $this->success(['progress' => (object)(new DealerOrderService())->setupProgress()]);
+            }
             if ($kind === 'channel') {
                 return $this->success(['items' => (new DealerQuotationService())->merchantChannels('waimao.page.dealer_orders')]);
             }

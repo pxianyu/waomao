@@ -610,7 +610,9 @@ final class CustomerController extends BaseController
             (string)$request->input('ids', ''),
             (int)$request->input('owner_user_id', 0),
             trim((string)$request->input('reason', '')),
-            CurrentUserContext::userId()
+            CurrentUserContext::userId(),
+            (int)$request->input('previous_owner_id', 0),
+            $request->input('follow_orders') === true
         );
 
         return $this->success(['updated_count' => $count], '客户负责人已更新');

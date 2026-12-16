@@ -183,6 +183,23 @@
             >分配负责人</ElButton
           >
           <span v-else>需客户分配权限</span>
+          <ElButton
+            v-if="router.hasRoute('DmsTasks')"
+            @click="router.push({ name: 'DmsTasks', query: { handover } })"
+            >交接待办</ElButton
+          >
+          <ElButton
+            v-if="router.hasRoute('DmsOrders')"
+            @click="
+              router.push({ name: 'DmsOrders', query: { employee_id: handover, queue: 'review' } })
+            "
+            >待审核订单</ElButton
+          >
+          <ElButton
+            v-if="router.hasRoute('DmsShipments')"
+            @click="router.push({ name: 'DmsShipments', query: { employee_id: handover } })"
+            >待发货订单</ElButton
+          >
           <ElButton @click="router.replace({ name: 'DmsDealers' })">退出交接</ElButton>
         </div>
       </div>
@@ -1177,6 +1194,11 @@
             />
           </ElSelect>
         </ElFormItem>
+        <ElCheckbox
+          v-if="batchAction === 'owner' && inHandover && canFollowOrders"
+          v-model="followOrders"
+          >为接手员工生成待审核或待发货直营订单的跟进任务（每家一条，保留原业绩归属）</ElCheckbox
+        >
         <ElFormItem v-if="batchAction === 'owner'" label="分配原因" required>
           <ElInput v-model="batchForm.content" type="textarea" :maxlength="255" show-word-limit />
         </ElFormItem>
@@ -1512,6 +1534,17 @@
   const overviewVisible = ref(false)
   const dealerAssistVisible = ref(false)
   const orderingCustomer = ref<{ id: number; name: string; number: string }>()
+  const followOrders = ref(false)
+  const canFollowOrders = computed(
+    () =>
+      router.hasRoute('DmsOrders') &&
+      router.hasRoute('DmsTasks') &&
+      [
+        'waimao.page.dealer_orders.direct',
+        'waimao.page.dealer_orders.view',
+        'waimao.page.gongzuorenwu_list.create'
+      ].every((mark) => userStore.getUserInfo.permissions?.includes(mark))
+  )
   const canAssistDealer = computed(() =>
     userStore.getUserInfo.permissions?.some(
       (permission) => permission === '*' || permission === 'waimao.page.dealer_orders.create'
@@ -2496,6 +2529,7 @@
   }
 
   const resetBatchForm = () => {
+    followOrders.value = false
     batchForm.value = ''
     batchForm.field = 'name_zh'
     batchForm.mode = 'replace'
@@ -2562,7 +2596,13 @@
       return fetchBatchUpdateCustomerSource(ids, batchForm.value)
     }
     if (batchAction.value === 'owner') {
-      return fetchBatchUpdateCustomerOwner(ids, batchForm.value, batchForm.content.trim())
+      return fetchBatchUpdateCustomerOwner(
+        ids,
+        batchForm.value,
+        batchForm.content.trim(),
+        inHandover.value ? Number(handover.value) : 0,
+        inHandover.value && followOrders.value
+      )
     }
     return fetchBatchUpdateCustomerContent(ids, batchForm.field, batchForm.mode, batchForm.content)
   }

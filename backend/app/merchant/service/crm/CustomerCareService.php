@@ -24,7 +24,7 @@ final class CustomerCareService
         $id = (int)($input['customer_id'] ?? 0);
         $plan = [];
         foreach (['tier', 'purpose', 'situation', 'need', 'solution', 'result', 'next_action', 'risk', 'opportunity',
-            'preferences', 'sensitivity', 'decision_maker', 'buyer', 'competitors', 'source', 'next_date', 'method'] as $key) {
+            'preferences', 'sensitivity', 'decision_maker', 'buyer', 'competitors', 'source', 'attribution_source', 'next_date', 'method'] as $key) {
             $value = $input[$key] ?? '';
             if (!is_string($value) || mb_strlen($value) > 300) {
                 throw new BusinessException('客户维护字段限300字', 422);
@@ -67,19 +67,22 @@ final class CustomerCareService
         if (!in_array($plan['risk_state'], ['待核实', '处理中', '已恢复', '已关闭'], true)) {
             throw new BusinessException('请选择风险处理状态', 422);
         }
-        foreach (['cost', 'share', 'profit'] as $key) {
+        foreach (['cost', 'share', 'profit', 'attributed_profit'] as $key) {
             $value = $input[$key] ?? '';
             if ($value === '' && $key !== 'cost') {
                 continue;
             }
             if (is_bool($value) || !is_scalar($value) || !preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/D', (string)$value)
-                || ($key !== 'profit' && (float)$value < 0) || ($key === 'share' && (float)$value > 100)) {
+                || (!in_array($key, ['profit', 'attributed_profit'], true) && (float)$value < 0) || ($key === 'share' && (float)$value > 100)) {
                 throw new BusinessException('请检查维护成本、份额百分比和累计贡献利润', 422);
             }
             $plan[$key] = (string)$value;
         }
         if ((isset($plan['share']) || isset($plan['profit'])) && $plan['source'] === '') {
             throw new BusinessException('请注明采购份额或累计贡献利润的数据来源', 422);
+        }
+        if (isset($plan['attributed_profit']) && $plan['attribution_source'] === '') {
+            throw new BusinessException('请填写本次维护贡献利润的归因依据', 422);
         }
         $actor = CurrentUserContext::userId();
         Db::transaction(function () use ($id, $actor, $input, $plan, $onDemand): void {
@@ -154,7 +157,8 @@ final class CustomerCareService
         $riskCases = $handled = $recovered = $inquiries = $converted = 0;
         $portfolioCount = $covered = $scheduled = $completed = $timely = 0;
         $due = $risk = $previous = $retained = $active = $repeat = $sleeping = $reactivated = $minutes = $total = 0;
-        $cost = $current = $prior = '0';
+        $opening = $lost = $sources = 0;
+        $attributed = $cost = $current = $prior = '0';
         foreach ($rows as $row) {
             $portfolioCount++;
             $plan = json_decode($row->care_plan ?? '{}', true, flags: JSON_THROW_ON_ERROR);
@@ -220,6 +224,10 @@ final class CustomerCareService
             $scheduled += (int)$row->scheduled;
             $completed += (int)$row->completed;
             $timely += (int)$row->timely;
+            if ($row->attributed !== null) {
+                $sources++;
+                $attributed = bcadd($attributed, (string)$row->attributed, 2);
+            }
             $minutes += (int)$row->minutes;
             $cost = bcadd($cost, (string)($row->cost ?? 0), 2);
             if ($sales) {
@@ -230,6 +238,10 @@ final class CustomerCareService
                 $active += (int)($row->orders_now > 0);
                 $repeat += (int)($row->orders_now > 1);
                 $dormant = $row->before_period && $row->before_period < $date(1 - $days - 2 * $cycle);
+                if ($row->before_period && !$dormant) {
+                    $opening++;
+                    $lost += (int)($last < $date(1 - 2 * $cycle));
+                }
                 $sleeping += (int)$dormant;
                 $reactivated += (int)($dormant && $row->orders_now > 0);
             }
@@ -265,13 +277,17 @@ final class CustomerCareService
             $items[] = $queue->extract();
         }
         return [
+            'draft_scope' => hash('sha256', implode(':', [CurrentUserContext::tenantId(), CurrentUserContext::userId(), CurrentUserContext::token()?->getKey()])),
             'since' => $since, 'today' => $date(0), 'tiers' => self::TIERS, 'purposes' => self::REVIEWS,
             'owners' => (object)$owners, 'items' => array_reverse($items), 'total' => $total,
             'metrics' => compact('due', 'risk', 'minutes', 'cost') + [
                 'handling' => [$handled, $riskCases], 'recovery' => [$recovered, $riskCases],
                 'conversion' => $inquiries > 0 ? [$converted, $inquiries] : null,
+                'maintenance_return' => $sources && bccomp($cost, '0', 2) > 0
+                    ? ['profit' => $attributed, 'ratio' => bcdiv($attributed, $cost, 4)] : null,
                 'coverage' => [$covered, $portfolioCount], 'completion' => [$completed, $scheduled], 'timely' => [$timely, $scheduled],
             ] + ($sales ? [
+                'churn' => [$lost, $opening],
                 'retention' => [$retained, $previous], 'repeat' => [$repeat, $active],
                 'activation' => [$reactivated, $sleeping], 'growth' => $this->growth($current, $prior),
             ] : []),

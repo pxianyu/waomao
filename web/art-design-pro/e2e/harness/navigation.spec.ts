@@ -161,6 +161,14 @@ test('staff schedules next customer review', async ({ page }, info) => {
   await page.getByText('切换快速跟进', { exact: true }).click()
   await expect(page.getByLabel('经营现状', { exact: true })).toBeHidden()
   await page.getByText('切换详细跟进', { exact: true }).click()
+  await page.getByLabel('跟进结果', { exact: true }).locator('input').fill('待补充库存')
+  await page.getByText('存草稿', { exact: true }).click()
+  await page.getByText('取消', { exact: true }).last().click()
+  await expect(page.getByText('存草稿', { exact: true })).toBeHidden()
+  await page.getByText('维护客户', { exact: true }).first().click()
+  await expect(page.getByLabel('跟进结果', { exact: true }).locator('input')).toHaveValue(
+    '待补充库存'
+  )
   for (const label of ['经营现状', '需求或问题', '提供的方案', '跟进结果', '下次事项']) {
     await page.getByLabel(label, { exact: true }).locator('input').fill('确认库存与下一次采购计划')
   }

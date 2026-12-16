@@ -14,6 +14,8 @@ const fields = {
 }
 const numbers = { cycle: '采购周期（天）', lead: '提前联系（天）', interval: '维护间隔（天，0 为按需）', minutes: '本次耗时（分钟）', cost: '本次费用（元）' }
 interface Plan {
+  attributed_profit?: string
+  attribution_source?: string
   quick?: boolean
   previous_action?: string
   risk_state?: string
@@ -44,6 +46,7 @@ interface Row {
   tasks: string[]
 }
 interface Report {
+  draft_scope: string
   today: string
   items: Row[]
   total: number
@@ -86,6 +89,40 @@ function suggested(days: number) {
   date.setUTCDate(date.getUTCDate() + Number(days))
   return date.toISOString().slice(0, 10)
 }
+function draftKey() {
+  return `care:${report.value!.draft_scope}:${current.value!.id}:${current.value!.version}`
+}
+function draft(action: 'store' | 'restore' | 'clear') {
+  if (!current.value || !plan.value || !report.value || !props.editable)
+    return
+  const notifyDraft = (message: string) => uni.showToast({ title: message, icon: 'none' })
+  try {
+    const key = draftKey()
+    if (action === 'clear') {
+      sessionStorage.removeItem(key)
+      return
+    }
+    if (action === 'store') {
+      sessionStorage.setItem(key, JSON.stringify({ expires: Date.now() + 86400000, plan: plan.value }))
+      notifyDraft('草稿已保存在当前标签页，有效期一天')
+      return
+    }
+    const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (!saved)
+      return
+    if (saved.expires > Date.now() && saved.plan) {
+      plan.value = saved.plan
+      notifyDraft('已恢复未提交的草稿')
+    }
+    else {
+      sessionStorage.removeItem(key)
+    }
+  }
+  catch {
+    if (action !== 'clear')
+      notifyDraft('当前浏览器无法使用草稿')
+  }
+}
 function open(row: Row) {
   current.value = row
   error.value = ''
@@ -104,6 +141,8 @@ function open(row: Row) {
     solution: '',
     result: '',
     next_action: '',
+    attributed_profit: '',
+    attribution_source: '',
     quick: false,
     previous_action: '调整',
     risk_state: row.plan?.risk_state ?? '待核实',
@@ -111,6 +150,7 @@ function open(row: Row) {
     minutes: 0,
     cost: '0',
   }
+  draft('restore')
 }
 async function save() {
   if (!current.value || !plan.value || busy.value)
@@ -123,6 +163,7 @@ async function save() {
   error.value = ''
   try {
     await staffRequest(endpoint, { method: 'POST', data: { ...plan.value, customer_id: current.value.id, version: current.value.version } })
+    draft('clear')
     current.value = undefined
     uni.showToast({ title: '跟进已保存', icon: 'success' })
     emit('saved')
@@ -174,10 +215,15 @@ onMounted(() => load(1))
       <label class="dealer-field">下次维护日期
         <component :is="browserInput" :value="plan.next_date" type="date" :min="suggested(1)" aria-label="下次维护日期" class="dealer-input" @input="plan.next_date = ($event.target as HTMLInputElement).value" />
       </label>
+      <label v-if="!plan.quick" class="dealer-field">本次维护贡献利润（元，勿重复登记）<input v-model="plan.attributed_profit" class="dealer-input" inputmode="decimal"></label>
+      <label v-if="!plan.quick || plan.attributed_profit" class="dealer-field">归因依据（订单或凭证编号）<input v-model="plan.attribution_source" :maxlength="300" class="dealer-input"></label>
       <label v-for="(label, key) in numbers" :key="key" class="dealer-field">{{ label }}
         <input v-model="plan[key]" :inputmode="key === 'cost' ? 'decimal' : 'numeric'" :aria-label="label" class="dealer-input" @change="key === 'interval' && (plan.next_date = suggested(plan.interval))">
       </label>
       <div class="care-actions">
+        <button class="dealer-button" :disabled="busy" @click="draft('store')">
+          存草稿
+        </button>
         <button class="dealer-button" :disabled="busy" @click="current = undefined; error = ''">
           取消
         </button>

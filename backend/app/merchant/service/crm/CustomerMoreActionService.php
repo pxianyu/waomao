@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace app\merchant\service\crm;
 
 use app\exception\BusinessException;
+use app\dealer\service\sales\DealerOrderService;
+use app\merchant\service\auth\TokenService;
+use app\merchant\model\WorkTask;
 use app\model\BaseModel;
 use app\merchant\model\Customer;
 use app\merchant\model\User;
@@ -108,15 +111,15 @@ final class CustomerMoreActionService
         return $count;
     }
 
-    public function batchAssignOwner(string $idsRaw, int $ownerUserId, string $reason, int $userId): int
+    public function batchAssignOwner(string $idsRaw, int $ownerUserId, string $reason, int $userId, int $previousOwner, bool $followOrders): int
     {
         $ids = CustomerMoreActionIds::parseRequired($idsRaw, '请先点击选择客户 !');
         if ($ownerUserId <= 0 || $reason === '' || mb_strlen($reason) > 255) {
             throw new BusinessException('请选择负责人并填写 255 字以内的分配原因');
         }
         $allowedOwners = (new DataScopeService())->resolveAllowedUserIds($userId, 'waimao.page.custom_list');
-        return Db::transaction(static function () use ($ids, $ownerUserId, $reason, $userId, $allowedOwners): int {
-            $owner = User::queryNotDeleted()->whereKey($ownerUserId)->where('status', 1)->sharedLock()->first(['id']);
+        return Db::transaction(static function () use ($ids, $ownerUserId, $reason, $userId, $allowedOwners, $previousOwner, $followOrders): int {
+            $owner = User::queryNotDeleted()->whereKey($ownerUserId)->where('status', 1)->sharedLock()->first();
             if ($owner === null) {
                 throw new BusinessException('负责人须为本厂家启用的员工');
             }
@@ -129,6 +132,9 @@ final class CustomerMoreActionService
             $now = Customer::nowString();
             $changes = [];
             foreach ($customers as $customer) {
+                if ($previousOwner > 0 && (int)$customer->owner_user_id !== $previousOwner) {
+                    throw new BusinessException('负责人已变化，请刷新后重新交接', 409);
+                }
                 if ((int)$customer->owner_user_id === $ownerUserId && !(int)$customer->is_public_pool) {
                     continue;
                 }
@@ -148,9 +154,42 @@ final class CustomerMoreActionService
             Customer::queryNotDeleted()->whereIn('id', array_column($changes, 'customer_id'))->update([
                 'owner_user_id' => $ownerUserId, 'is_public_pool' => 0, 'updated_by' => $userId, 'updated_at' => $now,
             ]);
+            if ($followOrders) {
+                self::scheduleOrderFollowUp($owner, $previousOwner, array_column($changes, 'customer_id'), $now);
+            }
             Db::table('customer_owner_transfers')->insert($changes);
             return count($changes);
         });
+    }
+
+    private static function scheduleOrderFollowUp(User $owner, int $previousOwner, array $customers, string $now): void
+    {
+        $required = ['waimao.menu.DmsTasks', 'waimao.page.gongzuorenwu_list.create',
+            'waimao.menu.DmsOrders', 'waimao.page.dealer_orders.view', 'waimao.page.dealer_orders.direct'];
+        foreach ($required as $mark) {
+            if ($previousOwner <= 0 || !CurrentUserContext::canAny([$mark])) {
+                throw new BusinessException('请核对原负责人、直营订货及任务创建权限', 403);
+            }
+        }
+        $tenant = CurrentUserContext::tenantId();
+        $permissions = (new TokenService())->userPayload($owner, $tenant)['permissions'];
+        if (array_diff(['waimao.menu.DmsTasks', 'waimao.page.gongzuorenwu_list.view'], $permissions)) {
+            throw new BusinessException('接手员工没有工作任务查看权限', 422);
+        }
+        $orders = (new DealerOrderService())->merchantOrders()->where('dealer_store_id', 0)
+            ->where('sales_orders.owner_user_id', $previousOwner)->whereIn('sales_orders.customer_id', $customers)
+            ->whereIn('sales_status_code', ['DEALER_PENDING', 'DEALER_CONFIRMED'])
+            ->whereIn('shipping_status', ['NOT_SHIPPED', 'PARTIAL'])
+            ->groupBy('customer_id')->selectRaw('customer_id, COUNT(*) AS pending')->toBase()->get();
+        foreach ($orders as $row) {
+            $content = '客户 #' . $row->customer_id . ' 有 ' . $row->pending
+                . ' 笔直营订单待审核或发货，请与订单负责人核对进度。';
+            WorkTask::query()->create([
+                'tenant_id' => $tenant, 'owner_user_id' => CurrentUserContext::userId(), 'assign_user_id' => $owner->getKey(),
+                'title' => '客户交接跟进', 'content' => $content, 'status' => WorkTask::STATUS_TODO,
+                'created_at' => $now, 'updated_at' => $now, 'due_at' => $now,
+            ]);
+        }
     }
 
     public function moveToPublicPool(string $idsRaw, int $userId): int

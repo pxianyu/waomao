@@ -39,12 +39,14 @@ final class CustomerCareRepository
                 SUM(IF(care_plan->>'$.next_date' BETWEEN ? AND ?, 1, 0)) AS scheduled,
                 SUM(IF(care_plan->>'$.previous_due' BETWEEN ? AND ? AND care_plan->>'$.previous_action' = '完成', 1, 0)) AS completed,
                 SUM(IF(care_plan->>'$.previous_due' BETWEEN ? AND ? AND care_plan->>'$.previous_action' = '完成' AND DATE(follow_at) <= care_plan->>'$.previous_due', 1, 0)) AS timely,
+                SUM(IF(follow_at >= ? AND LENGTH(TRIM(care_plan->>'$.attribution_source')) > 0,
+                    CAST(care_plan->>'$.attributed_profit' AS DECIMAL(16,2)), NULL)) AS attributed,
                 SUM(IF(follow_at >= ?, care_plan->>'$.minutes', 0)) AS minutes,
                 SUM(IF(follow_at >= ?, CAST(care_plan->>'$.cost' AS DECIMAL(16,2)), 0)) AS cost,
-                SUM(CAST(care_plan->>'$.cost' AS DECIMAL(16,2))) AS lifetime_cost", [$since, date('Y-m-d'), $since, date('Y-m-d'), $since, date('Y-m-d'), $since, $since]);
+                SUM(CAST(care_plan->>'$.cost' AS DECIMAL(16,2))) AS lifetime_cost", [$since, date('Y-m-d'), $since, date('Y-m-d'), $since, date('Y-m-d'), $since, $since, $since]);
         $customers->select(['c.id', 'c.name_zh', 'c.customer_no', 'c.owner_user_id', 'c.last_follow_at',
             'u.nickname as owner', 'l.care_plan', 'l.follow_at', 'l.remind_at', 'stats.latest',
-            'stats.scheduled', 'stats.completed', 'stats.timely', 'stats.enrolled', 'stats.callback_at', 'stats.planned_at', 'stats.monthly_at', 'stats.quarterly_at',
+            'stats.attributed', 'stats.scheduled', 'stats.completed', 'stats.timely', 'stats.enrolled', 'stats.callback_at', 'stats.planned_at', 'stats.monthly_at', 'stats.quarterly_at',
             'stats.half_year_at', 'stats.cost', 'stats.minutes', 'stats.lifetime_cost'])
             ->leftJoin('users as u', static fn ($join) => $join->on('u.id', '=', 'c.owner_user_id')->on('u.tenant_id', '=', 'c.tenant_id'))
             ->leftJoinSub($logs, 'stats', 'stats.customer_id', '=', 'c.id')

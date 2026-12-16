@@ -58,7 +58,7 @@
         </ElFormItem>
         <ElFormItem label="是否完成">
           <ElSelect v-model="filters.sfwc" clearable placeholder="全部" style="width: 140px">
-            <ElOption label="是" value="done" />
+            <ElOption label="未完成（含进行中）" value="open" /><ElOption label="是" value="done" />
             <ElOption label="进行中" value="doing" />
             <ElOption label="否" value="todo" />
           </ElSelect>
@@ -168,7 +168,7 @@
         </ElFormItem>
         <ElFormItem v-if="form.id" label="是否完成" required>
           <ElSelect v-model="form.sfwc" style="width: 100%">
-            <ElOption label="是" value="done" />
+            <ElOption label="未完成（含进行中）" value="open" /><ElOption label="是" value="done" />
             <ElOption label="进行中" value="doing" />
             <ElOption label="否" value="todo" />
           </ElSelect>
@@ -225,6 +225,7 @@
 
   const { hasAuth } = useAuth()
 
+  const route = useRoute()
   const filters = reactive({ rwnr: '', assign_user_id: undefined as number | undefined, sfwc: '' })
   const page = reactive({ page: 1, limit: 10, sort_by: '', sort_order: 'desc' as 'asc' | 'desc' })
   const rows = ref<WorkbenchTask[]>([])
@@ -366,7 +367,23 @@
     }
   }
 
+  function applyHandover() {
+    const id = Number(route.query.handover)
+    filters.assign_user_id = Number.isSafeInteger(id) && id > 0 ? id : undefined
+    filters.sfwc = filters.assign_user_id ? 'open' : ''
+    filters.rwnr = ''
+  }
+  watch(
+    () => route.query.handover,
+    () => {
+      if (route.name === 'DmsTasks') {
+        applyHandover()
+        reload()
+      }
+    }
+  )
   onMounted(() => {
+    applyHandover()
     loadMeta()
     loadRows()
   })

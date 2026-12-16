@@ -394,6 +394,10 @@ declare namespace Api {
 
     /** 角色权限响应 */
     interface RolePermissionResponse {
+      preview?: Array<{
+        meta: { title: string }
+        children: Array<{ name: string; meta: { title: string } }>
+      }>
       roleId: number
       permissions: string[]
     }

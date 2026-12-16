@@ -178,12 +178,19 @@
         <ElFormItem label="本次耗时（分钟）"
           ><ElInputNumber v-model="plan.minutes" :min="0" :max="1440"
         /></ElFormItem>
+        <ElFormItem label="本次维护带来的贡献利润（元，勿重复登记）"
+          ><ElInput v-model="plan.attributed_profit" inputmode="decimal"
+        /></ElFormItem>
+        <ElFormItem label="归因依据（订单或凭证编号）" :required="!!plan.attributed_profit"
+          ><ElInput v-model="plan.attribution_source" maxlength="300"
+        /></ElFormItem>
         <ElFormItem label="本次费用（元）"
           ><ElInput v-model="plan.cost" inputmode="decimal"
         /></ElFormItem>
       </ElForm>
       <template #footer>
-        <ElButton @click="active = undefined">关闭</ElButton>
+        <ElButton v-if="editable" :disabled="saving" @click="draft('store')">存草稿</ElButton>
+        <ElButton :disabled="saving" @click="active = undefined">关闭</ElButton>
         <ElButton v-if="editable" type="primary" :loading="saving" @click="save">{{
           plan.next_date ? '保存跟进并安排提醒' : '保存跟进'
         }}</ElButton>
@@ -284,6 +291,19 @@
         note: '本期最新登记风险中已恢复 ' + m.recovery.join('/')
       }
     )
+    if (m.churn)
+      result.push({
+        label: '客户流失率',
+        value: rate(m.churn),
+        note: '期初活跃中期末连续两周期未发货 ' + m.churn.join('/')
+      })
+    result.push({
+      label: '维护投入产出比',
+      value: m.maintenance_return ? Number(m.maintenance_return.ratio).toFixed(2) + ' 倍' : '—',
+      note: m.maintenance_return
+        ? '本期有依据的贡献利润 ¥' + m.maintenance_return.profit + ' / 费用 ¥' + m.cost
+        : '需登记归因利润及维护费用'
+    })
     if (m.conversion)
       result.push({
         label: '询价转单率',
@@ -345,6 +365,36 @@
     plan.value!.interval = days
     plan.value!.next_date = days ? suggested(days) : ''
   }
+  function draftKey() {
+    return 'care:' + data.value!.draft_scope + ':' + active.value!.id + ':' + active.value!.version
+  }
+  function draft(action: 'store' | 'restore' | 'clear') {
+    if (!active.value || !plan.value || !data.value || !props.editable) return
+    const notifyDraft = (message: string) => ElMessage.info(message)
+    try {
+      const key = draftKey()
+      if (action === 'clear') {
+        sessionStorage.removeItem(key)
+        return
+      }
+      if (action === 'store') {
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({ expires: Date.now() + 86400000, plan: plan.value })
+        )
+        notifyDraft('草稿已保存在当前标签页，有效期一天')
+        return
+      }
+      const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
+      if (!saved) return
+      if (saved.expires > Date.now() && saved.plan) {
+        plan.value = saved.plan
+        notifyDraft('已恢复未提交的草稿')
+      } else sessionStorage.removeItem(key)
+    } catch {
+      if (action !== 'clear') notifyDraft('当前浏览器无法使用草稿')
+    }
+  }
   function open(row: CareCustomer) {
     active.value = row
     const old = row.plan
@@ -373,11 +423,14 @@
       next_action: '',
       cost: '0',
       minutes: 0,
+      attributed_profit: '',
+      attribution_source: '',
       quick: false,
       previous_action: '调整',
       risk_state: old?.risk_state ?? '待核实',
       next_date: suggested(old?.interval ?? 30)
     }
+    draft('restore')
     if (!props.editable && old) plan.value = { ...old }
   }
   async function save() {
@@ -404,6 +457,7 @@
         customer_id: active.value.id,
         version: active.value.version
       })
+      draft('clear')
       active.value = undefined
       ElMessage.success(p.next_date ? '跟进已记录，下次提醒已安排' : '跟进已记录')
       emit('saved')

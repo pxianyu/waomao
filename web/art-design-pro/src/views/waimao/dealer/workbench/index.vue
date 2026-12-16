@@ -8,10 +8,17 @@
     </header>
 
     <section v-if="setupSteps.length" class="workbench-panel">
-      <details>
+      <details @toggle="checkSetup">
         <summary class="cursor-pointer">开店与首单指引</summary>
         <p class="my-2 text-sm"
           >按顺序检查已授权的配置。直营订货可跳过门店，已有订单沿用下单时的提成规则。</p
+        >
+        <p v-if="setupLoading">正在核对配置…</p>
+        <p v-else-if="setupFailed">暂时无法核对，请收起后重试。</p>
+        <p v-else-if="Object.keys(setup).length" class="mb-2 text-sm"
+          >已满足 {{ Object.values(setup).filter(Boolean).length }} /
+          {{ Object.keys(setup).length }}
+          项。按启用门店、非管理员员工、自定义角色、有标准价的启用商品、已开通经销商、薪资档案与有效规则、已确认订单检查。业务设置需手动复核。</p
         >
         <div class="flex flex-wrap gap-2">
           <ElButton
@@ -19,7 +26,10 @@
             :key="step.route"
             class="!ml-0"
             @click="go(step.route)"
-            >{{ index + 1 }}. {{ step.label }}</ElButton
+            >{{ index + 1 }}. {{ step.label
+            }}{{
+              setup[step.route] === undefined ? '' : setup[step.route] ? ' · 已满足' : ' · 待检查'
+            }}</ElButton
           >
         </div>
       </details>
@@ -230,6 +240,27 @@
   }
   const router = useRouter()
   const { hasAuth } = useAuth()
+  const setup = ref<Record<string, boolean>>({})
+  const setupLoading = ref(false)
+  const setupFailed = ref(false)
+  async function checkSetup(event: Event) {
+    if (!(event.target as HTMLDetailsElement).open || setupLoading.value) return
+    setupLoading.value = true
+    setupFailed.value = false
+    try {
+      setup.value = (
+        await request.get<{ progress: Record<string, boolean> }>({
+          url: '/api/dealer-orders/report',
+          params: { options: 'setup' }
+        })
+      ).progress
+    } catch {
+      setup.value = {}
+      setupFailed.value = true
+    } finally {
+      setupLoading.value = false
+    }
+  }
   const setupSteps = [
     { route: 'DmsBusinessSettings', label: '业务设置' },
     { route: 'DmsStores', label: '设置门店' },

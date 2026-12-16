@@ -44,6 +44,8 @@ final class CustomerCareLawTest extends HttpTestCase
         [, $data] = $this->json('GET', $query, null, $token);
         self::assertSame(0, $data['code'], $data['msg']);
         $metrics = $data['data']['metrics'];
+        self::assertSame([0, 2], $metrics['churn']);
+        self::assertNull($metrics['maintenance_return']);
         self::assertSame([1, 2], $metrics['retention']);
         self::assertSame([1, 2], $metrics['repeat']);
         self::assertSame([1, 2], $metrics['activation']);
@@ -58,7 +60,7 @@ final class CustomerCareLawTest extends HttpTestCase
             'interval' => 7, 'purpose' => '首次交付', 'method' => '电话', 'situation' => '交付完成', 'need' => '补货',
             'solution' => '按周补货', 'result' => '同意', 'next_date' => date('Y-m-d', strtotime('+7 days')), 'next_action' => '确认库存',
             'minutes' => 30, 'cost' => '15.20', 'share' => '35', 'profit' => '1000', 'source' => '客户确认', 'risk' => '交期变化'];
-        foreach ([['share' => 101], ['source' => ''], ['lead' => 30], ['next_date' => '2026-02-31'], ['result' => '']] as $invalid) {
+        foreach ([['attributed_profit' => '40'], ['share' => 101], ['source' => ''], ['lead' => 30], ['next_date' => '2026-02-31'], ['result' => '']] as $invalid) {
             [, $error] = $this->json('POST', $path, $invalid + $plan, $token);
             self::assertSame(422, $error['code'], $error['msg']);
         }
@@ -76,6 +78,10 @@ final class CustomerCareLawTest extends HttpTestCase
             'roleId' => $roleId, 'permissions' => ['waimao.page.custom_list.view', 'waimao.page.custom_list.update'],
         ], $token);
         self::assertSame(0, $grants['code'], $grants['msg']);
+        [, $rolePreview] = $this->json('GET', '/api/system/roles/permissions?roleId=' . $roleId, null, $token);
+        $pages = array_merge(...array_column($rolePreview['data']['preview'], 'children'));
+        self::assertContains('DmsDealers', array_column($pages, 'name'));
+        self::assertNotContains('DmsOrders', array_column($pages, 'name'));
         $credentials = ['username' => 'care_' . bin2hex(random_bytes(6)), 'password' => 'Test@' . bin2hex(random_bytes(6))];
         [, $staff] = $this->json('POST', '/api/system/users/save', $credentials + [
             'name' => '维护测试', 'juese_id' => $roleId, 'enabled' => true,
@@ -94,6 +100,8 @@ final class CustomerCareLawTest extends HttpTestCase
         self::assertSame(403, $forbidden['code']);
         [, $permitted] = $this->json('POST', $path, ['customer_id' => $ids[3]] + $plan, $self);
         self::assertSame(0, $permitted['code'], $permitted['msg']);
+        $plan['attributed_profit'] = '60.80';
+        $plan['attribution_source'] = '复购单核算记录';
         [, $saved] = $this->json('POST', $path, $plan, $token);
         self::assertSame(0, $saved['code'], $saved['msg']);
         [, $stale] = $this->json('POST', $path, $plan, $token);
@@ -101,6 +109,7 @@ final class CustomerCareLawTest extends HttpTestCase
         [, $data] = $this->json('GET', $query . '&focus=risk', null, $token);
         self::assertSame(0, $data['code'], $data['msg']);
         $row = array_column($data['data']['items'], null, 'id')[$id];
+        self::assertSame(['profit' => '60.80', 'ratio' => '2.0000'], $data['data']['metrics']['maintenance_return']);
         self::assertSame([2, 4], $data['data']['metrics']['coverage']);
         self::assertSame([0, 2], $data['data']['metrics']['handling']);
         self::assertSame('35', $row['plan']['share']);
@@ -129,5 +138,35 @@ final class CustomerCareLawTest extends HttpTestCase
         self::assertSame('', $paused['plan']['next_date']);
         self::assertSame(0, $this->json('POST', '/api/customers/follow-records/delete', ['ids' => [$paused['version']]], $token)[1]['code']);
         self::assertSame(['确认库存'], $pending->pluck('content')->all());
+
+        $orderScope = ['tenant_id' => $tenant, 'customer_id' => $ids[3]];
+        $pendingOrder = Db::table('sales_orders')->insertGetId($orderScope + [
+            'owner_user_id' => $agent, 'sales_no' => bin2hex(random_bytes(16)), 'order_date' => date('Y-m-d'),
+            'dealer_store_id' => 0, 'currency_code' => 'CNY', 'sales_status_code' => 'DEALER_PENDING',
+        ]);
+        $transfer = ['ids' => (string)$ids[3], 'owner_user_id' => $owner, 'previous_owner_id' => $agent,
+            'follow_orders' => true, 'reason' => '人员交接'];
+        $route = '/api/customers/batch/owner';
+        self::assertSame(403, $this->json('POST', $route, $transfer, $self)[1]['code']);
+        [, $moved] = $this->json('POST', $route, $transfer, $token);
+        self::assertSame(0, $moved['code'], $moved['msg']);
+        self::assertSame(409, $this->json('POST', $route, $transfer, $token)[1]['code']);
+        self::assertSame($agent, Db::table('sales_orders')->where($orderScope)->where('id', $pendingOrder)->value('owner_user_id'));
+        $tasks = Db::table('work_tasks')->where(['tenant_id' => $tenant, 'assign_user_id' => $owner])
+            ->where('content', 'like', '客户 #' . $ids[3] . ' %');
+        self::assertSame(1, $tasks->count());
+        self::assertSame('TODO', $tasks->value('status'));
+        [, $unfinished] = $this->json('GET', '/api/workbench/tasks?sfwc=open&assign_user_id=' . $owner
+            . '&rwnr=' . urlencode('客户 #' . $ids[3] . ' '), null, $token);
+        self::assertSame(0, $unfinished['code']);
+        self::assertNotEmpty($unfinished['data']['records']);
+
+        $boundary = Db::table('dealer_shipments')->where('tenant_id', $tenant)->whereIn('order_id',
+            Db::table('sales_orders')->where(['tenant_id' => $tenant, 'customer_id' => $ids[1]])->select('id'));
+        foreach ([59 => 0, 60 => 1] as $age => $expected) {
+            $boundary->update(['created_at' => date('Y-m-d', strtotime("-$age days"))]);
+            $period = $this->json('GET', $query, null, $token)[1]['data']['metrics'];
+            self::assertSame([$expected, 2], $period['churn']);
+        }
     }
 }

@@ -176,11 +176,11 @@ final class CustomerMoreActionService
         if (array_diff(['waimao.menu.DmsTasks', 'waimao.page.gongzuorenwu_list.view'], $permissions)) {
             throw new BusinessException('接手员工没有工作任务查看权限', 422);
         }
-        $orders = (new DealerOrderService())->merchantOrders()->where('dealer_store_id', 0)
+        $orders = (new DealerOrderService())->merchantOrders()->toBase()->where('dealer_store_id', 0)
             ->where('sales_orders.owner_user_id', $previousOwner)->whereIn('sales_orders.customer_id', $customers)
             ->whereIn('sales_status_code', ['DEALER_PENDING', 'DEALER_CONFIRMED'])
             ->whereIn('shipping_status', ['NOT_SHIPPED', 'PARTIAL'])
-            ->groupBy('customer_id')->selectRaw('customer_id, COUNT(*) AS pending')->toBase()->get();
+            ->groupBy('customer_id')->selectRaw('customer_id, COUNT(*) AS pending')->get();
         foreach ($orders as $row) {
             $content = '客户 #' . $row->customer_id . ' 有 ' . $row->pending
                 . ' 笔直营订单待审核或发货，请与订单负责人核对进度。';

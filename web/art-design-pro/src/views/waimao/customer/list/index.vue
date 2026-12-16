@@ -10,10 +10,6 @@
           <h1>{{ pageTitle }}</h1>
           <p>{{ total }} 条记录</p>
         </div>
-        <div v-if="handover && filters.owner_user_id === handover" class="text-sm">
-          交接员工 #{{ handover }} ·
-          请核对未结订单与待办，勾选客户后使用批量操作分配负责人。历史提成保留原归属。
-        </div>
         <div class="head-actions">
           <ElButton v-if="isDmsDealerPage && !isPublicPool" type="primary" plain @click="openCare"
             >客户经营</ElButton
@@ -173,6 +169,23 @@
         >
       </div>
 
+      <div v-if="inHandover" class="batch-toolbar">
+        <span
+          >交接员工 #{{ handover }} · 已选
+          {{ selectedRows.length }} 家。请另行核对未结订单与待办，历史提成保留原归属。</span
+        >
+        <div class="batch-actions">
+          <ElButton
+            v-if="hasAuth('assign')"
+            type="primary"
+            :disabled="!selectedRows.length"
+            @click="openBatchAction('owner')"
+            >分配负责人</ElButton
+          >
+          <span v-else>需客户分配权限</span>
+          <ElButton @click="router.replace({ name: 'DmsDealers' })">退出交接</ElButton>
+        </div>
+      </div>
       <div v-if="!isDmsDealerPage" class="batch-toolbar">
         <span>{{ selectedRows.length ? `已选 ${selectedRows.length} 项` : '未选择客户' }}</span>
         <div class="batch-actions">
@@ -235,7 +248,11 @@
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
       >
-        <ElTableColumn v-if="!isDmsDealerPage" type="selection" width="46" />
+        <ElTableColumn
+          v-if="!isDmsDealerPage || (inHandover && hasAuth('assign'))"
+          type="selection"
+          width="46"
+        />
         <ElTableColumn v-if="isDmsDealerPage" label="经销商 / 联系人" min-width="220">
           <template #default="{ row }">
             <ElButton link type="primary" @click="openOverview(row)">{{ row.name_zh }}</ElButton>
@@ -867,7 +884,7 @@
       :initial-focus="careFocus"
       :methods="meta?.followMethodOptions || []"
       :editable="hasAuth('update')"
-      @close="careVisible = false"
+      @close="closeCare"
       @saved="loadRows"
     />
     <ElDrawer v-model="followVisible" :title="`${activeCustomerName} 跟进记录`" size="560px">
@@ -1448,6 +1465,13 @@
   const total = ref(0)
   const careVisible = ref(false)
   const careFocus = ref('all')
+  function closeCare() {
+    careVisible.value = false
+    if (!route.query.care) return
+    const query = { ...route.query }
+    delete query.care
+    void router.replace({ query })
+  }
   function openCare() {
     careFocus.value = 'all'
     careVisible.value = true
@@ -1459,9 +1483,6 @@
         return
       careFocus.value = String(route.query.care)
       careVisible.value = true
-      const query = { ...route.query }
-      delete query.care
-      void router.replace({ query })
     },
     { immediate: true }
   )
@@ -1853,6 +1874,9 @@
     isDmsDealerPage.value && /^[1-9]\d*$/.test(String(route.query.handover))
       ? String(route.query.handover)
       : ''
+  )
+  const inHandover = computed(
+    () => !!handover.value && String(filters.owner_user_id) === handover.value
   )
   function applyHandover() {
     resetFilters()
@@ -2481,6 +2505,14 @@
   }
 
   const saveBatchAction = async () => {
+    if (
+      batchAction.value === 'owner' &&
+      inHandover.value &&
+      String(batchForm.value) === handover.value
+    ) {
+      ElMessage.warning('请选择其他负责人')
+      return
+    }
     if (!['content', 'follow'].includes(batchAction.value) && !batchForm.value) {
       ElMessage.warning('请选择要批量修改的值')
       return

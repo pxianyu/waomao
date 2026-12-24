@@ -11,10 +11,22 @@
   "lawFile": "specs/laws/dealer.trade.json",
   "routes": [
     "POST /api/dealer/auth/login",
-    "POST /api/dealer-rebates/save"
+    "POST /api/dealer-rebates/save",
+    "POST /api/dealer-rebates/settle",
+    "GET /api/dealer-rebates/calculate",
+    "POST /api/dealer/orders/submit",
+    "GET /api/dealer/catalog",
+    "GET /api/dealer/purchase-lists",
+    "POST /api/dealer/purchase-lists",
+    "POST /api/dealer/cart"
   ],
   "paths": [
     "backend/app/dealer/service/auth/DealerAccountService.php",
+    "backend/app/dealer/controller/api/DealerAccountController.php",
+    "backend/app/dealer/controller/api/DealerRebateController.php",
+    "backend/app/dealer/controller/api/DealerPurchaseListController.php",
+    "backend/app/dealer/service/sales/DealerCartImportService.php",
+    "backend/app/dealer/service/sales/DealerOrderService.php",
     "backend/app/dealer/service/sales/DealerTradeDocumentService.php",
     "backend/app/dealer/service/finance/DealerRebateService.php",
     "backend/app/dealer/service/sales/DealerRfqService.php",
@@ -83,6 +95,21 @@
       "id": "dealer.trade.channel-lifecycle",
       "case": "channel-lifecycle",
       "test": "Tests\\Http\\DealerAccountHttpTest::testDealerMemberCanOnlyReadGrantedChannelAndLosesSessionOnDisable"
+    },
+    {
+      "id": "dealer.trade.transfer-reorder",
+      "case": "transfer-reorder",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testDealerReordersTemporaryTransferAtCurrentDirectPrice"
+    },
+    {
+      "id": "dealer.trade.purchase-units",
+      "case": "purchase-units",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testPurchaseListKeepsUnitsAndRechecksCart"
+    },
+    {
+      "id": "dealer.trade.rebate-confirmation",
+      "case": "rebate-confirmation",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testRebateRequiresConfirmedAmountBeforeRecordingPayoutOrCredit"
     }
   ],
   "pages": [

@@ -75,7 +75,7 @@ final class DealerOrderController extends BaseController
             $previous = $saved === null ? [] : json_decode($saved, true, flags: JSON_THROW_ON_ERROR);
             $changed = array_filter($items, static fn (int $quantity, int|string $id): bool => $quantity !== ($previous[$id] ?? null), ARRAY_FILTER_USE_BOTH);
             if ($changed !== []) {
-                $review = (new DealerCartImportService())->quote($account, $channel, $changed, []);
+                $review = (new DealerCartImportService())->quote($account, $channel, $changed, array_diff_key($items, $changed));
                 if ($review['errors'] !== []) {
                     throw new BusinessException(reset($review['errors']), 409);
                 }

@@ -227,7 +227,9 @@ final class DealerCartImportService
         $merged = $cart;
         $items = $errors = [];
         $pricing = new DealerPricingService();
-        $lines = (new DealerOrderService())->orderLines($counts);
+        $orders = new DealerOrderService();
+        $lines = $orders->orderLines($counts);
+        $required = $sourceKeys = [];
         $products = $counts === [] ? collect() : $pricing->pricedProducts($account->tenant_id, $account->customer_id, $channel)
             ->whereIn('p.id', array_column($lines, 'product_id'))->get()->keyBy('id');
         foreach ($lines as $line) {
@@ -259,16 +261,35 @@ final class DealerCartImportService
                     'merged_quantity' => $quantity, 'unit_price' => $priced['price'], 'amount' => Money::mul($priced['price'], $quantity),
                 ] + array_intersect_key($line, ['unit_code' => true]) + $product->only(['dealer_min_quantity', 'dealer_order_multiple', 'dealer_max_quantity']);
                 $merged[$key] = $quantity;
+                $required[$id] = $quantity * $factor;
+                $sourceKeys[$id] = $key;
             } catch (BusinessException $exception) {
                 $errors[$key] = $exception->getMessage();
+            }
+        }
+        if (!$planning) {
+            $groups = [];
+            foreach ($orders->orderLines($merged) as $line) {
+                $groups[$line['product_id']][] = $line;
+            }
+            foreach ($sourceKeys as $id => $key) {
+                if (count($groups[$id]) === 1) {
+                    continue;
+                }
+                try {
+                    $required[$id] = $orders->priceLines($products, $groups[$id])['quantities'][$id];
+                } catch (BusinessException $exception) {
+                    $errors[$key] = $exception->getMessage();
+                    unset($required[$id]);
+                }
             }
         }
         if (count($merged) > 100) {
             $errors[0] = '每次最多处理 100 种商品';
         }
-        $key = (new DealerOrderService())->previewKey($account->tenant_id, $account->customer_id, $channel,
+        $key = $orders->previewKey($account->tenant_id, $account->customer_id, $channel,
             [$account->id, $cart, $items]);
-        return ['items' => $items, 'errors' => $errors, 'cart' => $merged, 'preview_key' => $key];
+        return ['items' => $items, 'errors' => $errors, 'cart' => $merged, 'required' => $required, 'preview_key' => $key];
     }
 
     /** 现有购物车存储以账号和渠道为唯一键。 */

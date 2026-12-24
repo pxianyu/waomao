@@ -45,14 +45,9 @@ final class DealerPurchaseListController extends BaseController
                     $parts = explode(':', (string)$key, 2);
                     $errors[] = ['product_id' => (int)$parts[0], 'unit_code' => $parts[1] ?? null, 'message' => $reason];
                 }
-                $required = [];
-                foreach ($review['items'] as $item) {
-                    $productId = $item['product_id'];
-                    $required[$productId] = ($required[$productId] ?? 0) + $item['merged_quantity'] * $item['unit_factor'];
-                }
                 $shortages = (new DealerFulfillmentService())->stockShortages(
                     $account->tenant_id, $channel['mode'] === SalesStore::INDEPENDENT ? $storeId : 0,
-                    $required
+                    $review['required']
                 );
                 return $this->success(['items' => $review['items'], 'errors' => $errors, 'shortages' => $shortages,
                     'preview_key' => $errors === [] ? $review['preview_key'] : null]);

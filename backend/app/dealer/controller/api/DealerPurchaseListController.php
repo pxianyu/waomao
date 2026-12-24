@@ -41,17 +41,13 @@ final class DealerPurchaseListController extends BaseController
                 $import = new DealerCartImportService();
                 $review = $import->quote($account, $channel, $counts, $import->cart($account, $storeId, false));
                 $errors = [];
-                foreach ($review['errors'] as $productId => $reason) {
-                    $errors[] = ['product_id' => (int)$productId, 'message' => $reason];
-                }
-                $required = [];
-                foreach ($review['items'] as $item) {
-                    $productId = $item['product_id'];
-                    $required[$productId] = ($required[$productId] ?? 0) + $item['merged_quantity'] * $item['unit_factor'];
+                foreach ($review['errors'] as $key => $reason) {
+                    $parts = explode(':', (string)$key, 2);
+                    $errors[] = ['product_id' => (int)$parts[0], 'unit_code' => $parts[1] ?? null, 'message' => $reason];
                 }
                 $shortages = (new DealerFulfillmentService())->stockShortages(
                     $account->tenant_id, $channel['mode'] === SalesStore::INDEPENDENT ? $storeId : 0,
-                    $required
+                    $review['required']
                 );
                 return $this->success(['items' => $review['items'], 'errors' => $errors, 'shortages' => $shortages,
                     'preview_key' => $errors === [] ? $review['preview_key'] : null]);

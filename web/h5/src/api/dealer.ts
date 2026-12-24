@@ -154,6 +154,10 @@ export interface DealerCart {
   subtotal: string
 }
 
+export function dealerPaidQuantity(item: DealerOrderPreview['items'][number]) {
+  return item.order_quantity ?? item.quantity - (item.gift_quantity ?? 0)
+}
+
 export interface DealerAddress { id: number, recipient: string, phone: string, address: string }
 
 export function fetchDealerAddresses(store_id: number, checkout = false) {
@@ -511,10 +515,10 @@ export function registerDealerVoucher(store_id: number, data: { amount: string, 
 
 export interface DealerBrand { id: number, name: string }
 
-export function fetchDealerCatalog(store_id: number, keyword: string, page: number, category_id: number, product_id?: number, brand_id?: number) {
+export function fetchDealerCatalog(store_id: number, keyword: string, page: number, category_id: number, product_id?: number, brand_id?: number, includeUnits = false) {
   return http.get<{ records: DealerProduct[], total: number, current: number, size: number, categories: Array<{ id: number, name: string }>, brands: DealerBrand[] }>(
     '/api/dealer/catalog',
-    { store_id, keyword, page, category_id, product_id, brand_id },
+    { store_id, keyword, page, category_id, product_id, brand_id, include_order_units: includeUnits ? 1 : undefined },
   )
 }
 

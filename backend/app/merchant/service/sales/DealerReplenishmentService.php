@@ -10,6 +10,7 @@ use app\exception\BusinessException;
 use app\service\Money;
 use app\merchant\model\Customer;
 use app\merchant\model\Product;
+use app\merchant\model\Receivable;
 use app\merchant\model\SalesOrder;
 use app\merchant\model\SalesStore;
 use app\merchant\model\StockLedger;
@@ -145,17 +146,16 @@ final class DealerReplenishmentService
                 $lines[] = array_replace($items[$productId], ['quantity' => $quantity, 'amount' => $lineAmount]);
             }
             $bill = ['tenant_id' => $tenantId, 'source_type' => 'STORE_REPLENISHMENT'];
-            $receivable = Db::table('receivables')->where($bill + ['source_id' => $receipt->shipment_id, 'accounting_store_id' => 0])->whereNull('deleted_at');
+            $income = Receivable::lockReplenishment((int)$receipt->shipment_id);
             $payable = Db::table('payables')->where($bill + ['source_id' => $receiptId, 'accounting_store_id' => $order->store_id]);
-            $income = $receivable->lockForUpdate()->first(['id', 'received_amount', 'total_amount']);
             $expense = $payable->lockForUpdate()->first(['id', 'paid_amount', 'total_amount']);
-            if (!$income || !$expense) {
+            if (!$expense) {
                 throw new BusinessException('原供货应收或门店应付不存在', 409);
             }
             $now = SalesOrder::nowString();
-            $incomeTotal = Money::sub($income->total_amount, $amount);
+            $incomeTotal = Money::sub($income->getAttribute('total_amount'), $amount);
             $expenseTotal = Money::sub($expense->total_amount, $amount);
-            $received = (string)$income->received_amount;
+            $received = (string)$income->getAttribute('received_amount');
             $paid = (string)$expense->paid_amount;
             $required = Money::sub($received, $incomeTotal);
             $expenseExcess = Money::sub($paid, $expenseTotal);
@@ -169,15 +169,13 @@ final class DealerReplenishmentService
                 if (Money::cmp($refund['amount'], $required) !== 0 || Money::gt($required, $received) || Money::gt($required, $paid)) {
                     throw new BusinessException('退款须为 ¥' . $required . ' 且两边均有足额原收付款记录', 409);
                 }
-                if ((clone $events)->where('action', 'RETURN')->where('refund->reference', $refund['reference'])->exists()) {
+                if ((clone $events)->where('refund->reference', $refund['reference'])->exists()) {
                     throw new BusinessException('退款流水号已在本补货单使用', 409);
                 }
                 $payment = ['tenant_id' => $tenantId, 'amount' => Money::sub('0', $required), 'payment_date' => $refund['date'],
                     'remark' => $refund['reference'], 'created_by' => CurrentUserContext::userId(), 'created_at' => $now];
-                Db::table('receivable_payments')->insert($payment + ['receivable_id' => $income->id, 'receipt_type_code' => 'RETURN']);
                 Db::table('payable_payments')->insert($payment + ['payable_id' => $expense->id, 'payment_type_code' => 'RETURN',
                     'is_paid' => 1, 'updated_by' => CurrentUserContext::userId(), 'updated_at' => $now]);
-                $received = Money::sub($received, $required);
                 $paid = Money::sub($paid, $required);
             } elseif ($refund !== null) {
                 throw new BusinessException('本次退回只冲减未清余额，无需登记退款', 409);
@@ -193,8 +191,7 @@ final class DealerReplenishmentService
                 Db::table('dealer_store_stock_ledgers')->insert($ledger + ['store_id' => $order->store_id, 'change_qty' => -$quantity]);
                 Db::table('stock_ledgers')->insert($ledger + ['warehouse_id' => $order->warehouse_id, 'change_qty' => $quantity, 'change_type' => 'IN']);
             }
-            $receivable->update(['total_amount' => $incomeTotal, 'received_amount' => $received, 'updated_at' => $now, 'status' =>
-                Money::cmp($incomeTotal, $received) === 0 ? 'RECEIVED' : (Money::gt($received, '0') ? 'PARTIAL' : 'UNRECEIVED')]);
+            $income->creditReplenishment($amount, $refund, CurrentUserContext::userId(), short: false);
             $payable->update(['total_amount' => $expenseTotal, 'paid_amount' => $paid, 'updated_at' => $now, 'status' =>
                 Money::cmp($expenseTotal, $paid) === 0 ? 'PAID' : (new FinancePayableSyncService())->payableStatus($paid, $expenseTotal)]);
             return $eventId;
@@ -364,10 +361,10 @@ final class DealerReplenishmentService
     }
 
     /** 按发货、收货或差异动作更新库存、补货进度和往来账。 */
-    public function move(int $id, string $action, array $quantities, string $key, int $shipmentId, string $reason = ''): int
+    public function move(int $id, string $action, array $quantities, string $key, int $shipmentId, string $reason = '', ?array $refund = null): int
     {
         StockLedger::readCommittedForNextTransaction();
-        return Db::transaction(static function () use ($id, $action, $quantities, $key, $shipmentId, $reason): int {
+        return Db::transaction(static function () use ($id, $action, $quantities, $key, $shipmentId, $reason, $refund): int {
             $tenantId = CurrentUserContext::tenantId();
             $query = Db::table('dealer_store_replenishments')->where(['tenant_id' => $tenantId, 'id' => $id])
                 ->whereIn('store_id', SalesStore::accessible()->select('sales_stores.id'));
@@ -378,7 +375,10 @@ final class DealerReplenishmentService
             $events = Db::table('dealer_store_replenishment_events')->where(['tenant_id' => $tenantId, 'replenishment_id' => $id]);
             $previous = (clone $events)->where('request_id', $key)->first();
             if ($previous) {
+                $oldRefund = json_decode($previous->refund ?? 'null', true, flags: JSON_THROW_ON_ERROR);
                 if ($previous->action !== $action || (int)$previous->shipment_id !== $shipmentId || $previous->reason !== $reason
+                    || ($oldRefund === null) !== ($refund === null)
+                    || ($refund !== null && array_diff_assoc($refund, $oldRefund ?? []) !== [])
                     || array_column(json_decode($previous->items, true, flags: JSON_THROW_ON_ERROR), 'quantity', 'id') !== $quantities) {
                     throw new BusinessException('同一请求编号对应不同补货操作', 409);
                 }
@@ -389,6 +389,9 @@ final class DealerReplenishmentService
             }
             $ship = $action === 'SHIP';
             $short = $action === 'SHORT';
+            if ($refund !== null && (!$short || (clone $events)->where('refund->reference', $refund['reference'])->exists())) {
+                throw new BusinessException('请核对操作类型和退款流水号，流水号不可重复使用', 409);
+            }
             if ($ship) {
                 StockLedger::lockWarehouseProducts($tenantId, $order->warehouse_id, array_keys($quantities));
             } elseif (!SalesStore::accessible()->whereKey($order->store_id)->where('mode', SalesStore::INDEPENDENT)->lockForUpdate()->first(['id'])) {
@@ -425,6 +428,7 @@ final class DealerReplenishmentService
             $eventId = (int)Db::table('dealer_store_replenishment_events')->insertGetId([
                 'tenant_id' => $tenantId, 'replenishment_id' => $id, 'request_id' => $key, 'action' => $action,
                 'shipment_id' => $ship ? null : $shipmentId, 'operator_id' => CurrentUserContext::userId(),
+                'refund' => $refund === null ? null : json_encode($refund, JSON_THROW_ON_ERROR),
                 'amount' => $amount, 'reason' => $reason, 'items' => json_encode($lines, JSON_THROW_ON_ERROR), 'created_at' => $now,
             ]);
             $documentId = $ship ? $order->sales_order_id : $order->purchase_order_id;
@@ -460,16 +464,8 @@ final class DealerReplenishmentService
                 $document->update(['shipping_status' => $inventory->exists() ? 'PARTIAL' : 'SHIPPED', 'updated_at' => $now]);
             } else {
                 if ($short) {
-                    $receivable = Db::table('receivables')->where(['tenant_id' => $tenantId, 'accounting_store_id' => 0,
-                        'source_type' => 'STORE_REPLENISHMENT', 'source_id' => $shipmentId])->whereNull('deleted_at');
-                    $original = $receivable->lockForUpdate()->first(['total_amount', 'received_amount']);
-                    if (!$original || Money::cmp(Money::sub($original->total_amount, $amount), $original->received_amount) < 0) {
-                        throw new BusinessException('该笔厂家应收已核销，请先处理原账款', 409);
-                    }
-                    $total = Money::sub($original->total_amount, $amount);
-                    $receivable->update(['total_amount' => $total, 'updated_at' => $now, 'status' =>
-                        Money::cmp($total, $original->received_amount) === 0 ? 'RECEIVED'
-                            : (Money::gt($original->received_amount, '0') ? 'PARTIAL' : 'UNRECEIVED')]);
+                    $original = Receivable::lockReplenishment($shipmentId);
+                    $original->creditReplenishment($amount, $refund, CurrentUserContext::userId(), short: true);
                 } else {
                     Db::table('payables')->insert($bill + [
                         'accounting_store_id' => $order->store_id, 'payable_no' => 'IPP' . $eventId,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DealerSearchInput from '@/components/dealer-search-input.vue'
 import type { DealerOrder, DealerProfile, DealerReturn, DealerShipment } from '@/api/dealer'
-import { applyDealerReturn, cancelDealerOrder, dealerTaxLabel, fetchDealerOrders, fetchDealerReturnAttachment, fetchDealerReturns, fetchDealerShipments, formatDealerMoney, receiveDealerShipment, dealerReturnKinds as returnKinds, dealerReturnStatuses as returnStatuses, reviseDealerOrder } from '@/api/dealer'
+import { applyDealerReturn, cancelDealerOrder, dealerPaidQuantity, dealerTaxLabel, fetchDealerOrders, fetchDealerReturnAttachment, fetchDealerReturns, fetchDealerShipments, formatDealerMoney, receiveDealerShipment, dealerReturnKinds as returnKinds, dealerReturnStatuses as returnStatuses, reviseDealerOrder } from '@/api/dealer'
 import DealerEvidencePicker from '@/components/dealer-evidence-picker.vue'
 import DealerNavigation from '@/components/dealer-navigation.vue'
 import type { HttpError } from '@/http/types'
@@ -435,9 +435,12 @@ onShow(() => {
               <view v-for="part in line.order_lines" :key="part.unit_code" class="dealer-micro dealer-figure">
                 {{ part.order_quantity }} {{ part.unit_code }} × ¥{{ formatDealerMoney(part.order_price) }}
               </view>
-              <view v-if="!line.order_lines" class="dealer-micro dealer-figure">
-                {{ line.order_quantity ?? line.quantity }} {{ line.order_unit ?? line.unit_code }} × ¥{{ formatDealerMoney(line.order_price ?? line.price) }}
+              <view v-if="!line.order_lines && dealerPaidQuantity(line)" class="dealer-micro dealer-figure">
+                {{ dealerPaidQuantity(line) }} {{ line.order_unit ?? line.unit_code }} × ¥{{ formatDealerMoney(line.order_price ?? line.price) }}
                 <text v-if="line.order_unit"> · 每{{ line.order_unit }} {{ line.unit_factor }} {{ line.unit_code }}</text>
+              </view>
+              <view v-if="line.gift_quantity" class="dealer-micro">
+                赠送 {{ line.gift_quantity }} {{ line.unit_code }} · 共 {{ line.quantity }} {{ line.unit_code }}
               </view>
               <view v-if="line.shipped_quantity || line.cancelled_quantity" class="dealer-micro dealer-figure">
                 已发 {{ line.shipped_quantity ?? 0 }}，已取消 {{ line.cancelled_quantity ?? 0 }}，待发 {{ line.quantity - (line.shipped_quantity ?? 0) - (line.cancelled_quantity ?? 0) }} {{ line.unit_code }}

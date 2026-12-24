@@ -417,9 +417,13 @@ final class DealerOrderService
                     ])->value('customer_po_no');
                 }
             }
-            if ($reorderId > 0 && !($employeeId === null ? $this->dealerOrders($account) : $this->merchantOrders())
-                ->where(['dealer_store_id' => $storeId, 'customer_id' => $customerId])->whereKey($reorderId)->exists()) {
-                throw new BusinessException('原订单不属于当前业务账户或无权复购', 403);
+            if ($reorderId > 0) {
+                $originals = $employeeId === null
+                    ? $this->dealerOrders($account, $storeId)
+                    : $this->merchantOrders()->where(['dealer_store_id' => $storeId, 'customer_id' => $customerId]);
+                if (!$originals->whereKey($reorderId)->exists()) {
+                    throw new BusinessException('原订单不属于当前业务账户或无权复购', 403);
+                }
             }
             $amounts = $this->preview($tenantId, $customerId, $channel, $quantities, $quoteId, $exchange !== null);
             if (!hash_equals($this->previewKey($tenantId, $customerId, $channel, $amounts), $order->previewKey)) {

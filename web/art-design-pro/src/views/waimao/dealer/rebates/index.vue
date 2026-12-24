@@ -194,9 +194,13 @@
         <ElTableColumn label="核销净额" width="125" align="right">
           <template #default="{ row }">¥{{ row.net_amount }}</template>
         </ElTableColumn>
-        <ElTableColumn label="预计返利" width="115" align="right">
+        <ElTableColumn label="返利金额" width="125" align="right">
           <template #default="{ row }"
-            ><strong>¥{{ row.rebate_amount }}</strong></template
+            ><strong
+              >{{ row.settled_amount === null ? '预计' : '实结' }} ¥{{
+                row.settled_amount ?? row.rebate_amount
+              }}</strong
+            ></template
           >
         </ElTableColumn>
         <ElTableColumn label="结算状态" width="135">
@@ -304,6 +308,7 @@
   import { saveAs } from 'file-saver'
   import { useAuth } from '@/hooks/core/useAuth'
   import request from '@/utils/http'
+  import { HttpError } from '@/utils/http/error'
 
   defineOptions({ name: 'WaimaoDealerRebates' })
 
@@ -494,11 +499,15 @@
     measuring.value = true
     calculating.value = true
     try {
-      const result = await request.get<{ records: RebateResult[] }>({
+      const result = await request.get<{ records: RebateResult[]; policy: RebatePolicy }>({
         url: '/api/dealer-rebates/calculate',
         params: { id: row.id }
       })
-      if (active.value?.id === row.id) results.value = result.records
+      if (active.value?.id !== row.id) return
+      active.value = result.policy
+      results.value = result.records
+      const listed = rows.value.find((item) => item.id === row.id)
+      if (listed) Object.assign(listed, result.policy)
     } finally {
       calculating.value = false
     }
@@ -554,6 +563,7 @@
 
   async function submitSettle() {
     if (!active.value || !settleTarget.value || submittingSettle.value) return
+    const policy = active.value
     submittingSettle.value = true
     try {
       const res = await request.post<{
@@ -564,9 +574,10 @@
       }>({
         url: '/api/dealer-rebates/settle',
         data: {
-          policy_id: active.value.id,
+          policy_id: policy.id,
           customer_id: settleTarget.value.customer_id,
           accounting_store_id: settleTarget.value.accounting_store_id,
+          expected_rebate_amount: settleTarget.value.rebate_amount,
           mode: settleForm.mode,
           payout_reference: settleForm.payout_reference.trim(),
           remark: settleForm.remark.trim()
@@ -580,10 +591,14 @@
       } else {
         ElMessage.success(`已登记返利兑付 ¥${res.settled_amount}`)
       }
-      await measure(active.value)
+    } catch (failure) {
+      if (!(failure instanceof HttpError)) throw failure
+      if (![404, 409].includes(failure.code)) return
+      settling.value = false
     } finally {
       submittingSettle.value = false
     }
+    if (measuring.value && active.value?.id === policy.id) await measure(policy)
   }
 
   onMounted(load)

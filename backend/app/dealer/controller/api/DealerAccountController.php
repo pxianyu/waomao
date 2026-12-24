@@ -210,7 +210,8 @@ final class DealerAccountController extends BaseController
         return $this->success((new DealerPricingService())->catalog(
             $account->tenant_id, $account->customer_id, $channels[$storeId], $page,
             trim((string)$request->get('keyword', '')), (int)$request->get('product_id', 0),
-            (int)$request->get('category_id', 0), (int)$request->get('brand_id', 0)
+            (int)$request->get('category_id', 0), (int)$request->get('brand_id', 0),
+            includeOrderUnits: $request->get('include_order_units') === '1'
         ));
     }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CartLine, DealerAddress, DealerOrderPreview, DealerProfile } from '@/api/dealer'
-import { dealerCartKey, dealerTaxLabel, fetchDealerAddresses, fetchDealerCart, fetchDealerOrders, formatDealerMoney, previewDealerOrder, submitDealerOrder } from '@/api/dealer'
+import { dealerCartKey, dealerPaidQuantity, dealerTaxLabel, fetchDealerAddresses, fetchDealerCart, fetchDealerOrders, formatDealerMoney, previewDealerOrder, submitDealerOrder } from '@/api/dealer'
 import DealerAddressField from '@/components/dealer-address-field.vue'
 import type { HttpError } from '@/http/types'
 import { useUserStore } from '@/store/user'
@@ -153,7 +153,7 @@ onLoad(async (options) => {
           }))
         : [{
             product_id: item.id,
-            quantity: item.order_quantity ?? item.quantity - (item.gift_quantity ?? 0),
+            quantity: dealerPaidQuantity(item),
             unit_code: item.order_unit,
           }])
         .filter(item => item.quantity > 0)
@@ -307,7 +307,8 @@ onLoad(async (options) => {
                     <text v-if="part.unit_factor > 1"> · 每单位 {{ part.unit_factor }} {{ line.unit_code }}</text>
                   </view>
                 </template>
-                <text v-else class="dealer-micro dealer-figure">{{ line.order_quantity ?? line.quantity }} {{ line.order_unit ?? line.unit_code }} × ¥{{ formatDealerMoney(line.order_price ?? line.price) }}</text>
+                <text v-else-if="dealerPaidQuantity(line)" class="dealer-micro dealer-figure">{{ dealerPaidQuantity(line) }} {{ line.order_unit ?? line.unit_code }} × ¥{{ formatDealerMoney(line.order_price ?? line.price) }}</text>
+                <text v-else class="dealer-micro">赠品 {{ line.quantity }} {{ line.unit_code }}</text>
               </view>
               <text class="checkout-amount dealer-figure">¥{{ formatDealerMoney(line.amount) }}</text>
             </view>

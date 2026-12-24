@@ -254,9 +254,12 @@
           >
             <ElInput v-model.trim="shortReason" type="textarea" maxlength="255" />
           </ElFormItem>
-          <template v-if="action === 'return' && detail?.receivables">
+          <template v-if="(action === 'return' || action === 'short') && detail?.receivables">
             <ElFormItem label="已确认退款">
               <ElCheckbox v-model="refundEnabled">登记厂家已退、门店已收到的款项</ElCheckbox>
+              <div v-if="action === 'short'" class="text-xs"
+                >仅登记短收后厂家多收的差额，门店应付按实际收货计算。</div
+              >
             </ElFormItem>
             <template v-if="refundEnabled">
               <ElFormItem label="退款金额" required
@@ -729,7 +732,7 @@
           : {
               shipment_id: shipmentId.value,
               reason: shortReason.value,
-              refund: kind === 'return' && refundEnabled.value ? refund : undefined,
+              refund: refundEnabled.value ? refund : undefined,
               request_id: requestId,
               items: lines.value
                 .filter((line) => line.quantity > 0)

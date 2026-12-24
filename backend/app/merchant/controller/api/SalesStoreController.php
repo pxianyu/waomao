@@ -202,11 +202,14 @@ final class SalesStoreController extends BaseController
             throw new BusinessException('请填写经双方确认的差异或退回原因');
         }
         $refund = null;
-        if ($action === 'return' && is_array($request->post('refund'))) {
+        if (in_array($action, ['short', 'return'], true) && $request->post('refund') !== null) {
             if (!CurrentUserContext::canAny([SalesStore::PAGE . '.replenish_settle'])) {
                 throw new BusinessException('无权登记补货退款', 403);
             }
             $input = $request->post('refund');
+            if (!is_array($input)) {
+                throw new BusinessException('请填写有效的退款信息');
+            }
             $amount = (string)($input['amount'] ?? '');
             $reference = trim((string)($input['reference'] ?? ''));
             $date = (string)($input['date'] ?? '');
@@ -222,7 +225,7 @@ final class SalesStoreController extends BaseController
             'request' => $service->request((int)$request->post('store_id'), $quantities, $key),
             'ship' => $service->move($id, 'SHIP', $quantities, $key, 0),
             'receive' => $service->move($id, 'RECEIVE', $quantities, $key, (int)$request->post('shipment_id')),
-            'short' => $service->move($id, 'SHORT', $quantities, $key, (int)$request->post('shipment_id'), $reason),
+            'short' => $service->move($id, 'SHORT', $quantities, $key, (int)$request->post('shipment_id'), $reason, $refund),
             'return' => $service->returnStock($id, (int)$request->post('shipment_id'), $quantities, $reason, $key, $refund),
             default => throw new BusinessException('补货操作无效'),
         }], '补货操作已登记');

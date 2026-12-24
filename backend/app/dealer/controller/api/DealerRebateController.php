@@ -51,12 +51,14 @@ final class DealerRebateController extends BaseController
     public function calculate(Request $request): Response
     {
         $form = BaseValidate::make($request->get(), ['id' => 'required|integer|min:1'])->goCheck();
-        $rows = (new DealerRebateService())->calculation((int)$form['id']);
+        $service = new DealerRebateService();
+        $policy = $service->policy((int)$form['id'], lock: false);
+        $rows = $service->calculation($policy, null, null);
         if ($request->path() === '/api/dealer-rebates/export') {
             $statusMap = ['SETTLED' => '已结算', 'PENDING' => '待结算', 'INELIGIBLE' => '未达门槛'];
             return ExcelService::download(
                 '经销商返利测算.xlsx',
-                ['经销商', '经营账套', '核销净额', '预计返利', '结算状态', '已冲减应收', '结算流水号'],
+                ['经销商', '经营账套', '核销净额', '预计返利', '结算状态', '已冲减应收', '结算流水号', '实际结算金额'],
                 array_map(static fn (array $row): array => [
                     $row['customer'],
                     $row['book'],
@@ -65,10 +67,11 @@ final class DealerRebateController extends BaseController
                     $statusMap[$row['settlement_status']] ?? $row['settlement_status'],
                     $row['allocated_amount'] ?? '0.00',
                     $row['payout_reference'] ?? '',
+                    $row['settled_amount'] ?? '',
                 ], $rows)
             );
         }
-        return $this->success(['records' => $rows]);
+        return $this->success(['records' => $rows, 'policy' => $policy]);
     }
 
     /** 确认执行返利冲减应收或线下兑付结算。 */
@@ -78,15 +81,20 @@ final class DealerRebateController extends BaseController
             'policy_id' => 'required|integer|min:1',
             'customer_id' => 'required|integer|min:1',
             'accounting_store_id' => 'required|integer|min:0',
+            'expected_rebate_amount' => 'required|string|regex:/^\d{1,16}(?:\.\d{1,2})?$/D',
             'mode' => 'required|in:CREDIT_OFFSET,CASH_PAYOUT',
             'payout_reference' => 'nullable|string|max:120',
             'remark' => 'nullable|string|max:500',
-        ], ['*' => '请选择有效的返利政策、经销商、账套与结算方式'])->goCheck();
+        ], [
+            'expected_rebate_amount.*' => '请刷新测算并确认返利金额',
+            '*' => '请选择有效的返利政策、经销商、账套与结算方式',
+        ])->goCheck();
 
         $result = (new DealerRebateService())->settle(
             (int)$form['policy_id'],
             (int)$form['customer_id'],
             (int)$form['accounting_store_id'],
+            $form['expected_rebate_amount'],
             (string)$form['mode'],
             (string)($form['payout_reference'] ?? ''),
             (string)($form['remark'] ?? '')

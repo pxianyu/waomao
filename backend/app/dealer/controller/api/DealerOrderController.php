@@ -815,13 +815,13 @@ final class DealerOrderController extends BaseController
         $balances = (clone $bills)->groupBy('r.accounting_store_id')->selectRaw(
             'r.accounting_store_id, sum(r.total_amount) as receivable, sum(r.received_amount) as received,
              sum(r.total_amount - r.received_amount) as outstanding,
-             sum(case when r.due_date < current_date then r.total_amount - r.received_amount else 0 end) as overdue,
-             sum(case when r.due_date >= current_date then r.total_amount - r.received_amount else 0 end) as not_due,
-             sum(case when datediff(current_date, r.due_date) between 1 and 30 then r.total_amount - r.received_amount else 0 end) as overdue_1_30,
-             sum(case when datediff(current_date, r.due_date) between 31 and 60 then r.total_amount - r.received_amount else 0 end) as overdue_31_60,
-             sum(case when datediff(current_date, r.due_date) between 61 and 90 then r.total_amount - r.received_amount else 0 end) as overdue_61_90,
-             sum(case when datediff(current_date, r.due_date) > 90 then r.total_amount - r.received_amount else 0 end) as overdue_over_90,
-             sum(case when r.due_date is null then r.total_amount - r.received_amount else 0 end) as no_due_date'
+             sum(case when r.due_date < ? then r.total_amount - r.received_amount else 0 end) as overdue,
+             sum(case when r.due_date >= ? then r.total_amount - r.received_amount else 0 end) as not_due,
+             sum(case when datediff(?, r.due_date) between 1 and 30 then r.total_amount - r.received_amount else 0 end) as overdue_1_30,
+             sum(case when datediff(?, r.due_date) between 31 and 60 then r.total_amount - r.received_amount else 0 end) as overdue_31_60,
+             sum(case when datediff(?, r.due_date) between 61 and 90 then r.total_amount - r.received_amount else 0 end) as overdue_61_90,
+             sum(case when datediff(?, r.due_date) > 90 then r.total_amount - r.received_amount else 0 end) as overdue_over_90,
+             sum(case when r.due_date is null then r.total_amount - r.received_amount else 0 end) as no_due_date', array_fill(0, 6, date('Y-m-d'))
         )->get();
         $page = PaginationDTO::fromArray($request->all());
         $billDetails = clone $bills;

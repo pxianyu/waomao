@@ -67,13 +67,22 @@ final class DealerRebateService
         return $id;
     }
 
-    /** 汇总已完成订单的当前实收余额。核销冲正和已完成退款已反映在应收实收金额中。 */
-    public function calculation(int $id): array
+    public function policy(int $id, bool $lock): stdClass
     {
-        $policy = $this->policies()->where('id', $id)->first();
+        $query = $this->policies()->where('id', $id);
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+        $policy = $query->first(['id', 'name', 'level_id', 'start_date', 'end_date', 'minimum_amount', 'rate']);
         if ($policy === null) {
             throw new BusinessException('返利政策不存在', 404);
         }
+        return $policy;
+    }
+
+    /** 汇总已完成订单的当前实收余额。核销冲正和已完成退款已反映在应收实收金额中。 */
+    public function calculation(stdClass $policy, ?int $customerId, ?int $accountingStoreId): array
+    {
         $tenantId = CurrentUserContext::tenantId();
         $orders = (new DealerOrderService())->merchantOrders()
             ->where('sales_status_code', 'DEALER_COMPLETED')
@@ -96,6 +105,9 @@ final class DealerRebateService
             ->leftJoin('sales_stores as book', static function (JoinClause $join): void {
                 $join->on('book.id', '=', 'r.accounting_store_id')->on('book.tenant_id', '=', 'r.tenant_id');
             });
+        if ($customerId !== null) {
+            $query->where(['r.customer_id' => $customerId, 'r.accounting_store_id' => $accountingStoreId]);
+        }
         if ($policy->level_id !== null) {
             $level = $this->levels()->where('l.id', $policy->level_id)->first();
             if ($level === null) {
@@ -117,8 +129,8 @@ final class DealerRebateService
             ->select(['r.customer_id', 'r.accounting_store_id', 'customer.name_zh as customer', 'book.name as book'])
             ->selectRaw('SUM(r.received_amount) AS net_amount')->get();
         $rate = bcdiv((string)$policy->rate, '100', 6);
-        $settlements = Db::table(DealerRebateSettlementsDataBase::TABLE)
-            ->where(['tenant_id' => $tenantId, 'policy_id' => $id])
+        $settlements = $customerId !== null ? collect() : Db::table(DealerRebateSettlementsDataBase::TABLE)
+            ->where(['tenant_id' => $tenantId, 'policy_id' => $policy->id])
             ->get()
             ->keyBy(static fn (stdClass $row): string => $row->customer_id . ':' . $row->accounting_store_id);
 
@@ -147,7 +159,7 @@ final class DealerRebateService
     }
 
     /** 确认返利冲减应收或线下兑付，并按政策+经销商+账套唯一键防重复结算。 */
-    public function settle(int $policyId, int $customerId, int $accountingStoreId, string $mode, string $payoutReference, string $remark): array
+    public function settle(int $policyId, int $customerId, int $accountingStoreId, string $expectedAmount, string $mode, string $payoutReference, string $remark): array
     {
         if (!in_array($mode, [self::MODE_CREDIT_OFFSET, self::MODE_CASH_PAYOUT], true)) {
             throw new BusinessException('请选择有效的返利结算方式');
@@ -158,12 +170,9 @@ final class DealerRebateService
             throw new BusinessException('线下兑付请填写打款流水号或凭证号');
         }
 
-        return Db::transaction(function () use ($policyId, $customerId, $accountingStoreId, $mode, $payoutReference, $remark): array {
+        return Db::transaction(function () use ($policyId, $customerId, $accountingStoreId, $expectedAmount, $mode, $payoutReference, $remark): array {
             $tenantId = CurrentUserContext::tenantId();
-            $policy = $this->policies()->where('id', $policyId)->lockForUpdate()->first();
-            if ($policy === null) {
-                throw new BusinessException('返利政策不存在', 404);
-            }
+            $policy = $this->policy($policyId, lock: true);
             $existing = Db::table(DealerRebateSettlementsDataBase::TABLE)->where([
                 'tenant_id' => $tenantId,
                 'policy_id' => $policyId,
@@ -174,17 +183,14 @@ final class DealerRebateService
                 throw new BusinessException('该经销商在此政策及账套下已完成返利结算，请勿重复操作', 409);
             }
 
-            $matched = null;
-            foreach ($this->calculation($policyId) as $row) {
-                if ((int)$row['customer_id'] === $customerId && (int)$row['accounting_store_id'] === $accountingStoreId) {
-                    $matched = $row;
-                    break;
-                }
-            }
+            $matched = $this->calculation($policy, $customerId, $accountingStoreId)[0] ?? null;
             if ($matched === null) {
                 throw new BusinessException('未找到可结算的经销商返利记录或不在权限范围内', 404);
             }
             $rebateAmount = Money::format($matched['rebate_amount']);
+            if (Money::cmp($rebateAmount, $expectedAmount) !== 0) {
+                throw new BusinessException('返利金额已变化，请重新核对测算结果后再结算', 409);
+            }
             if (!Money::gt($rebateAmount, '0')) {
                 throw new BusinessException('该经销商未达到返利门槛，无法结算', 422);
             }

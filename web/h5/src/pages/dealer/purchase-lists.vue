@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CartLine, DealerCartImport, DealerProduct } from '@/api/dealer'
-import { addDealerCartImport, dealerCartKey, fetchDealerCartDetails, fetchDealerCatalog, formatDealerMoney, previewDealerCartImport } from '@/api/dealer'
+import { addDealerCartImport, dealerCartKey, dealerMinimumOrder, fetchDealerCartDetails, fetchDealerCatalog, formatDealerMoney, previewDealerCartImport } from '@/api/dealer'
 import DealerNavigation from '@/components/dealer-navigation.vue'
 import DealerSearchInput from '@/components/dealer-search-input.vue'
 import { http } from '@/http/http'
@@ -21,7 +21,7 @@ interface Form extends Omit<Summary, 'item_count'> {
   items: Array<CartLine & { product: Pick<DealerProduct, 'name_zh' | 'sku_no' | 'product_no' | 'unit_code'> | null }>
 }
 interface Review extends Omit<DealerCartImport, 'errors'> {
-  errors: Array<{ product_id: number, message: string }>
+  errors: Array<{ product_id: number, unit_code?: string, message: string }>
   shortages: number[]
 }
 
@@ -36,11 +36,20 @@ const page = ref(1)
 const total = ref(0)
 const form = ref<Form>()
 const review = ref<Review>()
+const reviewId = ref(0)
 const deleting = ref<Summary>()
 const selecting = ref(false)
 const itemKeyword = ref('')
 const bulk = ref('')
 const products = ref<DealerProduct[]>([])
+const selectedKeys = computed(() => new Set(form.value?.items.map(dealerCartKey)))
+const choices = computed(() => products.value.map(product => ({
+  product,
+  units: [{ unit_code: product.unit_code, factor: 1 }, ...(product.order_units ?? [])].map(({ unit_code, factor }) => {
+    const line = { product_id: product.id, unit_code: unit_code === product.unit_code ? undefined : unit_code }
+    return { ...line, key: dealerCartKey(line), factor, label: unit_code }
+  }),
+})))
 const productPage = ref(1)
 const productTotal = ref(0)
 const productTerm = ref('')
@@ -107,6 +116,8 @@ async function edit(id = 0, mode: 'edit' | 'copy' | 'cart' = 'edit') {
     if (mode === 'cart')
       draft.items = (await fetchDealerCartDetails(store_id)).items
     form.value = draft
+    review.value = undefined
+    bulk.value = ''
   }
   catch (failure) {
     error.value = (failure as Error).message
@@ -124,7 +135,7 @@ async function findProducts(next = 1) {
   error.value = ''
   try {
     const term = next === 1 ? itemKeyword.value.trim() : productTerm.value
-    const result = await fetchDealerCatalog(channel.value.id, term, next, 0)
+    const result = await fetchDealerCatalog(channel.value.id, term, next, 0, undefined, undefined, true)
     products.value = next === 1 ? result.records : [...products.value, ...result.records]
     productTotal.value = result.total
     productPage.value = next
@@ -138,9 +149,10 @@ async function findProducts(next = 1) {
   }
 }
 
-function pick(product: DealerProduct) {
-  if (form.value && !form.value.items.some(item => item.product_id === product.id))
-    form.value.items.push({ product_id: product.id, quantity: product.dealer_min_quantity ?? 1, product })
+function pick(product: DealerProduct, unit: typeof choices.value[number]['units'][number]) {
+  if (!form.value || selectedKeys.value.has(unit.key))
+    return
+  form.value.items.push({ product_id: product.id, unit_code: unit.unit_code, quantity: dealerMinimumOrder(product, unit.factor), product })
 }
 
 /** 批量录入先校验编码和单位，再写入清单草稿。 */
@@ -217,6 +229,7 @@ async function reorder(id?: number) {
     const store_id = channel.value.id
     if (id !== undefined) {
       review.value = await http.get<Review>(endpoint, { store_id, id, preview: 1 })
+      reviewId.value = id
     }
     else if (review.value?.preview_key) {
       const { preview_key, items } = review.value
@@ -287,14 +300,19 @@ onShow(open)
         <h2 class="dealer-heading">
           核对清单加购
         </h2>
-        <view v-for="item in review.errors" :key="item.product_id" class="dealer-error dealer-rule-row">
-          {{ item.message }}
+        <view v-for="item in review.errors" :key="dealerCartKey(item)" class="dealer-error dealer-rule-row">
+          <strong v-if="item.product_id">商品 {{ item.product_id }} · {{ item.unit_code || '基本单位' }}：</strong>{{ item.message }}
         </view>
         <view v-for="item in review.items" :key="dealerCartKey(item)" class="dealer-rule-row">
           <view class="dealer-summary-line">
             <strong>{{ item.name }}</strong><strong>¥{{ formatDealerMoney(item.unit_price) }} / {{ item.unit }}</strong>
           </view>
           <text class="dealer-micro">原有 {{ item.cart_quantity }} + 本次 {{ item.quantity }} = {{ item.merged_quantity }} {{ item.unit }}</text>
+          <view class="dealer-micro">
+            <template v-if="item.unit_code">
+              1 {{ item.unit }} = {{ item.unit_factor }} {{ item.base_unit }} ·
+            </template>合并小计 ¥{{ formatDealerMoney(item.amount) }}
+          </view>
           <view v-if="review.shortages.includes(item.product_id)" class="dealer-micro dealer-error">
             当前库存不足，交货数量以订单确认结果为准。
           </view>
@@ -303,7 +321,13 @@ onShow(open)
           <button class="dealer-button" :disabled="busy" @click="review = undefined; error = ''">
             返回清单
           </button>
-          <button class="dealer-button dealer-button--primary" :disabled="busy || !review.preview_key" @click="reorder()">
+          <button v-if="review.errors.length" class="dealer-button dealer-button--primary" :disabled="busy" @click="edit(reviewId)">
+            修改清单
+          </button>
+          <button v-else-if="error" class="dealer-button dealer-button--primary" :disabled="busy" @click="reorder(reviewId)">
+            重新核对
+          </button>
+          <button v-else class="dealer-button dealer-button--primary" :disabled="busy || !review.preview_key" @click="reorder()">
             确认加入订货车
           </button>
         </view>
@@ -323,15 +347,18 @@ onShow(open)
             搜索商品
           </button>
         </view>
-        <view v-for="product in products" :key="product.id" class="dealer-summary-line dealer-rule-row">
-          <view>
-            <strong>{{ product.name_zh }}</strong><view class="dealer-micro">
-              {{ product.sku_no || product.product_no }} · {{ product.unit_code }}
-            </view>
+        <view v-for="{ product, units } in choices" :key="product.id" class="dealer-rule-row">
+          <strong>{{ product.name_zh }}</strong>
+          <view class="dealer-micro">
+            {{ product.sku_no || product.product_no }}
           </view>
-          <button class="dealer-button" :disabled="form.items.some(item => item.product_id === product.id)" @click="pick(product)">
-            {{ form.items.some(item => item.product_id === product.id) ? '已选择' : '选入清单' }}
-          </button>
+          <view class="purchase-list-actions dealer-rule-row">
+            <button v-for="unit in units" :key="unit.key" class="dealer-button" :disabled="busy || selectedKeys.has(unit.key)" @click="pick(product, unit)">
+              {{ selectedKeys.has(unit.key) ? '已选择' : '选入' }} {{ unit.label }}<template v-if="unit.unit_code">
+                （{{ unit.factor }} {{ product.unit_code }}）
+              </template>
+            </button>
+          </view>
         </view>
         <button v-if="products.length < productTotal" class="dealer-button" :disabled="busy" @click="findProducts(productPage + 1)">
           加载更多商品

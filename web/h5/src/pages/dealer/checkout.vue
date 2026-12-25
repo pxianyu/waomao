@@ -39,24 +39,32 @@ const prices = computed(() => {
 })
 const addresses = ref<DealerAddress[]>([])
 const selectedAddressId = ref(0)
+const addressLoading = ref(false)
+const addressNotice = ref('')
 const initializing = ref(true)
 const saving = ref(false)
 const orderId = ref(0)
 const orderNo = ref('')
 const approved = ref(false)
 const error = ref('')
+const cartChanged = ref(false)
 const form = reactive({ recipient: '', phone: '', address: '', remark: '', requested_date: '', customer_po_no: '', delivery: 'DELIVERY' as 'DELIVERY' | 'PICKUP' })
 const channel = computed(() => (useUserStore().userInfo as DealerProfile).channels?.find(item => item.id === storeId.value))
 const input = computed(() => ({ store_id: storeId.value, quote_id: quoteId.value, reorder_id: reorderId.value, items: items.value }))
-const ready = computed(() => form.recipient.trim() && /^\+?[0-9() -]{5,24}$/.test(form.phone.trim()) && (form.delivery === 'PICKUP' || form.address.trim()))
+const ready = computed(() => form.recipient.trim() && /^\+?[0-9() -]{5,24}$/.test(form.phone.trim()) && (form.delivery === 'PICKUP' || (!addressLoading.value && form.address.trim())))
 let previousAttempt = ''
 let requestId = ''
 
 function goBack() {
-  uni.navigateBack()
+  if (getCurrentPages().length > 1)
+    uni.navigateBack()
+  else
+    uni.redirectTo({ url: `/pages/dealer/cart?store_id=${storeId.value}` })
 }
 
 function selectAddress(id: number) {
+  selectedAddressId.value = id
+  addressNotice.value = ''
   const entry = addresses.value.find(item => item.id === id)
   if (!entry)
     return
@@ -64,18 +72,40 @@ function selectAddress(id: number) {
   Object.assign(form, { recipient, phone, address })
 }
 
-onShow(async () => {
-  if (storeId.value >= 0) {
-    try {
-      addresses.value = (await fetchDealerAddresses(storeId.value, true)).items
-      if (!addresses.value.some(item => item.id === selectedAddressId.value))
-        selectedAddressId.value = 0
+async function refreshAddresses() {
+  if (storeId.value < 0 || orderNo.value)
+    return
+  addressLoading.value = true
+  try {
+    addresses.value = (await fetchDealerAddresses(storeId.value, true)).items
+    if (!selectedAddressId.value || form.delivery === 'PICKUP')
+      return
+    const selected = addresses.value.find(item => item.id === selectedAddressId.value)
+    if (!selected) {
+      selectedAddressId.value = 0
+      Object.assign(form, { recipient: '', phone: '', address: '' })
+      addressNotice.value = '原收货地址已删除，请重新选择或手动填写。'
+      return
     }
-    catch {
-      uni.showToast({ title: '常用地址读取失败，可手动填写', icon: 'none' })
+    if (selected.recipient !== form.recipient || selected.phone !== form.phone || selected.address !== form.address) {
+      selectAddress(selected.id)
+      addressNotice.value = '收货地址已更新，请核对新的收货信息。'
     }
   }
-})
+  catch {
+    addresses.value = []
+    if (selectedAddressId.value && form.delivery === 'DELIVERY') {
+      selectedAddressId.value = 0
+      Object.assign(form, { recipient: '', phone: '', address: '' })
+    }
+    addressNotice.value = '常用地址读取失败，可手动填写。'
+  }
+  finally {
+    addressLoading.value = false
+  }
+}
+
+onShow(refreshAddresses)
 
 async function review() {
   if (saving.value)
@@ -107,7 +137,14 @@ async function review() {
 async function submit() {
   if (!preview.value || !ready.value || preview.value.credit?.can_submit === false || saving.value)
     return
-  const data = { ...input.value, ...form, address: form.delivery === 'DELIVERY' ? form.address : '', preview_key: preview.value.preview_key }
+  const data = {
+    ...input.value,
+    ...form,
+    from_cart: !quoteId.value && !reorderId.value,
+    address_id: form.delivery === 'DELIVERY' && selectedAddressId.value ? selectedAddressId.value : undefined,
+    address: form.delivery === 'DELIVERY' ? form.address : '',
+    preview_key: preview.value.preview_key,
+  }
   const payload = JSON.stringify(data)
   if (payload !== previousAttempt) {
     requestId = `${String(Date.now())}-${Math.random().toString(36).slice(2)}`
@@ -124,10 +161,18 @@ async function submit() {
   catch (failure) {
     const conflict = failure as HttpError
     if (conflict.code === 409) {
+      if (data.address_id)
+        await refreshAddresses()
       stalePreview.value = preview.value
       preview.value = undefined
+      if (data.from_cart) {
+        const cart = await fetchDealerCart(storeId.value).catch(() => null)
+        const current = new Map(cart?.items.map(line => [dealerCartKey(line), line.quantity]))
+        cartChanged.value = items.value.some(line => current.get(dealerCartKey(line)) !== line.quantity)
+      }
     }
     error.value = conflict.message
+    uni.pageScrollTo({ scrollTop: 0, duration: 0 })
   }
   finally {
     saving.value = false
@@ -336,6 +381,9 @@ onLoad(async (options) => {
                 自提
               </button>
             </view>
+            <view v-if="form.delivery === 'DELIVERY' && addressNotice" :class="selectedAddressId ? 'dealer-micro' : 'dealer-error'" role="status">
+              {{ addressNotice }}
+            </view>
             <!-- #ifdef H5 -->
             <label v-if="form.delivery === 'DELIVERY' && addresses.length" class="dealer-field">
               常用收货地址
@@ -455,13 +503,16 @@ onLoad(async (options) => {
     <view v-if="!orderNo && (items.length || quoteId)" class="dealer-dock">
       <view class="dealer-action-row">
         <view>
-          <text class="dealer-micro">{{ preview ? '订单合计' : '待重新试算' }}</text>
+          <text class="dealer-micro">{{ preview ? '订单合计' : cartChanged ? '请核对订货车' : '待重新试算' }}</text>
           <view v-if="preview" class="checkout-grand dealer-figure">
             ¥{{ formatDealerMoney(preview.total) }}
           </view>
         </view>
         <button v-if="preview" class="dealer-button dealer-button--primary" :loading="saving" :disabled="saving || !ready || preview.credit?.can_submit === false" @click="submit">
           提交订货
+        </button>
+        <button v-else-if="cartChanged" class="dealer-button dealer-button--primary" @click="goBack">
+          返回订货车
         </button>
         <button v-else class="dealer-button dealer-button--primary" :loading="saving" :disabled="saving" @click="review">
           重新试算

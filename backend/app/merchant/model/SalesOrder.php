@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use app\merchant\repository\support\DataScopeFilter;
 use app\merchant\support\TenantScope;
+use support\Db;
 
 /** 保存销售单及订货业务冻结的渠道、金额与审核记录。 */
 class SalesOrder extends BaseModel
@@ -28,6 +29,42 @@ class SalesOrder extends BaseModel
 
     protected $table = 'sales_orders';
     protected $casts = ['dealer_order_snapshot' => 'array'];
+
+    public function syncDealerReceipt(): void
+    {
+        $batches = Db::table('dealer_shipments')->where(['tenant_id' => $this->getAttribute('tenant_id'), 'order_id' => $this->getKey()])
+            ->whereNull('replacement_return_id')->pluck('received_at');
+        $received = $batches->filter()->count();
+        if ($received === 0) {
+            return;
+        }
+        $closed = $this->getAttribute('shipping_status') === 'SHIPPED' || $this->getAttribute('sales_status_code') === 'DEALER_PARTIAL_CANCELLED';
+        if ($closed && $received === $batches->count()) {
+            $this->setAttribute('sales_status_code', 'DEALER_COMPLETED');
+            $this->setAttribute('receipt_status', 'RECEIVED');
+        } elseif ($this->getAttribute('sales_status_code') !== 'DEALER_COMPLETED') {
+            $this->setAttribute('receipt_status', 'PARTIAL');
+        }
+    }
+
+    public static function dealerPaymentStatus(self $order): string
+    {
+        $bills = Db::table('receivables as r')->join('dealer_shipments as s', static function ($join): void {
+            $join->on('r.tenant_id', '=', 's.tenant_id')->on('r.source_id', '=', 's.id');
+        })->where(['r.tenant_id' => $order->getAttribute('tenant_id'), 'r.customer_id' => $order->getAttribute('customer_id'),
+            's.order_id' => $order->getKey(), 'r.source_type' => 'DEALER_SHIPMENT'])
+            ->whereNull('r.deleted_at')->whereNull('s.replacement_return_id')->lockForUpdate()
+            ->get(['r.total_amount', 'r.received_amount']);
+        $paid = $billed = '0.0000';
+        foreach ($bills as $bill) {
+            $paid = Money::add($paid, $bill->received_amount);
+            $billed = Money::add($billed, $bill->total_amount);
+        }
+        $closed = $order->getAttribute('shipping_status') === 'SHIPPED'
+            || in_array($order->getAttribute('sales_status_code'), ['DEALER_PARTIAL_CANCELLED', 'DEALER_COMPLETED'], true);
+        return $closed && Money::cmp($paid, $billed) === 0
+            ? 'PAID' : (Money::gt($paid, '0') ? 'PARTIAL' : 'UNPAID');
+    }
 
     /** 拒绝待审核订货单并记录理由，禁止代客下单人自审。 */
     public function rejectDealerOrder(int $actor, string $reason): void

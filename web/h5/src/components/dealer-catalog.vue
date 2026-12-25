@@ -2,6 +2,7 @@
 import type { CartLine, DealerOrder, DealerProduct, DealerProfile, DealerPurchaseStatistics, DealerReport } from '@/api/dealer'
 import { dealerMinimumOrder, dealerQuantityAllowed, dealerQuantityPrice, dealerQuantityRange, fetchDealerCart, fetchDealerCatalog, fetchDealerOrders, fetchDealerPurchaseStatistics, fetchDealerReport, formatDealerMoney, saveDealerCart } from '@/api/dealer'
 import DealerNavigation from '@/components/dealer-navigation.vue'
+import type { HttpError } from '@/http/types'
 import { useTokenStore } from '@/store/token'
 import { useUserStore } from '@/store/user'
 import { getEnvBaseUrl } from '@/utils'
@@ -43,11 +44,14 @@ const cartError = ref('')
 const unavailableImages = ref<number[]>([])
 const accountError = ref(false)
 const quantityByProduct = computed(() => new Map(cart.value.filter(item => !item.unit_code).map(item => [item.product_id, item.quantity])))
-const auxiliaryCartCountByProduct = computed(() => {
-  const counts = new Map<number, number>()
+const cartPackages = computed(() => {
+  const counts = new Map<number, string[]>()
   for (const item of cart.value) {
-    if (item.unit_code)
-      counts.set(item.product_id, (counts.get(item.product_id) ?? 0) + item.quantity)
+    if (!item.unit_code)
+      continue
+    const units = counts.get(item.product_id) ?? []
+    units.push(`${String(item.quantity)} ${item.unit_code}`)
+    counts.set(item.product_id, units)
   }
   return counts
 })
@@ -63,6 +67,11 @@ async function changeQuantity(product: DealerProduct, change?: number) {
   const currentQuantity = quantityByProduct.value.get(product.id) ?? 0
   const minimum = dealerMinimumOrder(product)
   const multiple = product.dealer_order_multiple ?? 1
+  if (change === undefined && quantityDrafts[product.id]?.trim() === '') {
+    delete quantityDrafts[product.id]
+    uni.showToast({ title: '请输入订货数量，填 0 可移除', icon: 'none' })
+    return
+  }
   const nextQuantity = change === undefined
     ? Number(quantityDrafts[product.id] ?? (currentQuantity || minimum))
     : change > 0 ? Math.max(minimum, currentQuantity + multiple) : Math.max(0, currentQuantity - multiple)
@@ -79,14 +88,18 @@ async function changeQuantity(product: DealerProduct, change?: number) {
   cartNotice.value = ''
   cartError.value = ''
   try {
-    await saveDealerCart(id, items)
+    await saveDealerCart(id, items, cart.value)
     cart.value = items
     delete quantityDrafts[product.id]
     cartNotice.value = quantity ? `${product.name_zh}，已加购 ${quantity} ${product.unit_code}` : `已从订货车移除 ${product.name_zh}`
     uni.showToast({ title: quantity ? `已加入订货车（${quantity} ${product.unit_code}）` : '已从订货车移除', icon: 'none' })
   }
-  catch {
-    cartError.value = '修改订货数量失败，请重试'
+  catch (failure) {
+    if ((failure as HttpError).code === 409) {
+      delete quantityDrafts[product.id]
+      await refreshChannel()
+    }
+    cartError.value = (failure as HttpError).message || '修改订货数量失败，请重试'
     uni.showToast({ title: cartError.value, icon: 'none' })
   }
   finally {
@@ -108,7 +121,7 @@ async function loadCatalog(next = 1) {
   unavailable.value = false
   loading.value = true
   try {
-    const result = await fetchDealerCatalog(id, searchTerm.value, next, categoryId.value, undefined, brandId.value)
+    const result = await fetchDealerCatalog(id, searchTerm.value, next, categoryId.value, undefined, brandId.value, true)
     products.value = next === 1 ? result.records : [...products.value, ...result.records]
     if (!props.ordering && next === 1 && !searchTerm.value && categoryId.value === 0 && brandId.value === 0) {
       featuredProducts.value = [...result.records.filter(product => product.image_url), ...result.records.filter(product => !product.image_url)].slice(0, 4)
@@ -418,15 +431,15 @@ watch(() => props.showCount, openHome, { immediate: true })
                     </view>
                     <view v-if="product.quantity_tiers?.length" class="catalog-tiers dealer-figure">
                       <text v-for="tier in product.quantity_tiers" :key="tier.min_quantity" class="catalog-tier-chip">
-                        {{ dealerQuantityRange(tier) }} {{ product.unit_code }} ¥{{ formatDealerMoney(tier.price) }}
+                        {{ dealerQuantityRange(tier, product.unit_code) }} ¥{{ formatDealerMoney(tier.price) }}
                       </text>
                     </view>
                     <view v-if="product.order_units?.length" class="catalog-tiers">
                       <navigator class="catalog-unit-chip" :url="`/pages/dealer/product?store_id=${channel?.id}&product_id=${product.id}`">
                         多单位可选（{{ product.order_units.map(item => item.unit_code).join('/') }}）
                       </navigator>
-                      <text v-if="auxiliaryCartCountByProduct.has(product.id)" class="dealer-pill dealer-pill--accent">
-                        辅单位已购 {{ auxiliaryCartCountByProduct.get(product.id) }}
+                      <text v-for="pack in cartPackages.get(product.id)" :key="pack" class="dealer-pill dealer-pill--accent">
+                        已选 {{ pack }}
                       </text>
                     </view>
                     <view v-if="product.suggested_retail_price || (product.dealer_min_quantity ?? 1) > 1 || (product.dealer_order_multiple ?? 1) > 1 || product.dealer_max_quantity" class="catalog-rules dealer-micro dealer-figure">

@@ -7,9 +7,10 @@ definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '财务
 
 type Tab = 'payments' | 'receivables'
 type Voucher = DealerVoucher & { accounting_store_id: number, customer_name?: string, customer?: string }
-type Bill = Pick<DealerReport['bills'][number], 'id' | 'receivable_no' | 'due_date' | 'total_amount' | 'received_amount'> & { customer_name?: string }
+type Bill = Pick<DealerReport['bills'][number], 'id' | 'receivable_no' | 'due_date' | 'total_amount' | 'received_amount'> & { suggested_amount: string }
+interface Entry { id: number, receivable_no: string, created_at: string, amount: string, reverses_id: number | null, reversed_by: number | null, has_refund: boolean }
 interface Review { voucher: Voucher, action: 'confirm' | 'reject', reason: string }
-interface Allocation { voucher: Voucher, bills: Bill[], billId: number, amount: string, requestId: string }
+interface Allocation { voucher: Voucher, bills: Bill[], entries: Entry[], billId: number, amount: string, requestId: string }
 
 const voucherEndpoint = '/api/dealer-finance/vouchers'
 const tab = ref<Tab>('payments')
@@ -42,6 +43,7 @@ const actionError = ref('')
 const notice = ref('')
 const review = ref<Review>()
 const allocation = ref<Allocation>()
+const billSearch = ref('')
 
 function goBack() {
   if (getCurrentPages().length > 1)
@@ -54,11 +56,7 @@ function selectBill(bill: Bill) {
   if (!allocation.value)
     return
   allocation.value.billId = bill.id
-  const remaining = Math.max(0, Number(bill.total_amount) - Number(bill.received_amount))
-  const available = Math.max(0, Number(allocation.value.voucher.unallocated ?? 0))
-  const suggested = Math.min(remaining, available)
-  if (suggested > 0)
-    allocation.value.amount = suggested.toFixed(2).replace(/\.00$/, '')
+  allocation.value.amount = bill.suggested_amount
 }
 
 /** 读取当前账套允许查看的凭证及未结应收。 */
@@ -163,13 +161,17 @@ async function saveReview() {
 }
 
 /** 由服务端按凭证客户和账套返回可核销单据。 */
-async function openAllocation(voucher: Voucher) {
+async function openAllocation(voucher: Voucher, keyword = '') {
+  if (saving.value)
+    return
   saving.value = true
   error.value = ''
   actionError.value = ''
   try {
-    const { items } = await staffRequest<{ items: Bill[] }>('/api/dealer-finance/receivables', { query: { voucher_id: voucher.id } })
-    allocation.value = { voucher, bills: items, billId: 0, amount: '', requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}` }
+    const { items, allocations, unallocated } = await staffRequest<{ items: Bill[], allocations: Entry[], unallocated: string }>('/api/dealer-finance/receivables', { query: { voucher_id: voucher.id, keyword } })
+    billSearch.value = keyword
+    allocation.value = { voucher: { ...voucher, unallocated }, bills: items, entries: allocations, billId: 0, amount: '', requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}` }
+    uni.pageScrollTo({ scrollTop: 0, duration: 0 })
   }
   catch (failure) {
     error.value = (failure as Error).message
@@ -180,19 +182,26 @@ async function openAllocation(voucher: Voucher) {
 }
 
 /** 同一个核销表单重试时沿用请求号。 */
-async function saveAllocation() {
+async function saveAllocation(entry?: Entry) {
   if (!allocation.value || saving.value)
     return
   const { voucher, billId, amount, requestId } = allocation.value
   saving.value = true
   actionError.value = ''
   try {
+    if (entry) {
+      const result = await uni.showModal({ title: '确认冲正', content: `将应收单 ${entry.receivable_no} 的核销记录 #${entry.id}（¥${formatDealerMoney(entry.amount)}）冲正，金额退回凭证 ${voucher.reference} 的可核销余额。`, confirmText: '确认冲正' })
+      if (!result.confirm)
+        return
+    }
     await staffRequest(`${voucherEndpoint}/allocate`, {
       method: 'POST',
-      data: { id: voucher.id, receivable_id: billId, amount: amount.trim(), request_id: requestId },
+      data: entry
+        ? { id: voucher.id, reverses_id: entry.id, request_id: `${requestId}-${entry.id}` }
+        : { id: voucher.id, receivable_id: billId, amount: amount.trim(), request_id: requestId },
     })
     allocation.value = undefined
-    notice.value = '核销已记账。'
+    notice.value = entry ? '已冲正，款项已退回本凭证可核销余额。' : '核销已记账。'
     await load()
   }
   catch (failure) {
@@ -265,15 +274,44 @@ onShow(open)
 
         <section v-else-if="allocation" class="dealer-paper dealer-block" aria-label="分配收款">
           <h2 class="dealer-heading">
-            分配至未结应收
+            收款核销
           </h2>
           <view class="dealer-micro dealer-rule-row">
-            可核销 ¥{{ formatDealerMoney(allocation.voucher.unallocated ?? '0') }}
+            流水 {{ allocation.voucher.reference }} · 可核销 ¥{{ formatDealerMoney(allocation.voucher.unallocated ?? '0') }}
           </view>
-          <view v-if="!allocation.bills.length" class="dealer-empty">
-            该经销商在此账套下暂无未结应收。
+          <view v-for="entry in allocation.entries" :key="entry.id" class="dealer-rule-row">
+            <view class="dealer-summary-line">
+              <strong>{{ entry.receivable_no }}</strong><text class="dealer-figure">¥{{ formatDealerMoney(entry.amount) }}</text>
+            </view>
+            <view class="dealer-micro">
+              #{{ entry.id }} · {{ entry.created_at }}
+            </view>
+            <text v-if="entry.reverses_id" class="dealer-micro">冲正 #{{ entry.reverses_id }}</text>
+            <text v-else-if="entry.reversed_by" class="dealer-micro">已冲正 #{{ entry.reversed_by }}</text>
+            <text v-else-if="entry.has_refund" class="dealer-micro">已涉及退款，请通过售后核对。</text>
+            <button v-else class="dealer-button dealer-button--danger" :disabled="saving" @click="saveAllocation(entry)">
+              冲正
+            </button>
+          </view>
+          <view v-if="Number(allocation.voucher.unallocated) <= 0" class="dealer-micro dealer-rule-row">
+            本凭证已全部核销。
           </view>
           <template v-else>
+            <view class="finance-tools dealer-rule-row">
+              <input v-model.trim="billSearch" class="dealer-input" aria-label="应收单号" placeholder="输入应收单号" confirm-type="search" :disabled="saving" @confirm="openAllocation(allocation.voucher, billSearch)">
+              <button class="dealer-button" :disabled="saving" @click="openAllocation(allocation.voucher, billSearch)">
+                查询
+              </button>
+              <button v-if="billSearch" class="dealer-button" :disabled="saving" @click="openAllocation(allocation.voucher)">
+                清空
+              </button>
+            </view>
+            <view v-if="!allocation.bills.length" class="dealer-empty">
+              该账套下暂无匹配的未结应收。
+            </view>
+            <view v-else-if="allocation.bills.length === 100" class="dealer-micro">
+              按到期日显示前 100 笔，可输入单号查询。
+            </view>
             <button v-for="bill in allocation.bills" :key="bill.id" class="dealer-account-row finance-bill-choice" :aria-pressed="allocation.billId === bill.id" :disabled="saving" @click="selectBill(bill)">
               <text>
                 {{ bill.receivable_no }}
@@ -281,7 +319,7 @@ onShow(open)
               </text>
               <text v-if="allocation.billId === bill.id" class="dealer-icon i-carbon-checkmark" aria-hidden="true" />
             </button>
-            <label class="dealer-field">
+            <label v-if="allocation.bills.length" class="dealer-field">
               核销金额
               <input v-model="allocation.amount" aria-label="核销金额" type="digit" :disabled="saving">
             </label>
@@ -293,7 +331,7 @@ onShow(open)
             <button class="dealer-button" :disabled="saving" @click="allocation = undefined">
               返回
             </button>
-            <button class="dealer-button dealer-button--primary" :disabled="saving || !allocation.billId || !/^\d{1,14}(?:\.\d{1,4})?$/.test(allocation.amount.trim()) || Number(allocation.amount) <= 0" @click="saveAllocation">
+            <button v-if="Number(allocation.voucher.unallocated) > 0 && allocation.bills.length" class="dealer-button dealer-button--primary" :disabled="saving || !allocation.billId || !/^\d{1,14}(?:\.\d{1,4})?$/.test(allocation.amount.trim()) || Number(allocation.amount) <= 0" @click="saveAllocation()">
               确认核销
             </button>
           </view>
@@ -344,8 +382,8 @@ onShow(open)
                     确认到账
                   </button>
                 </template>
-                <button v-else-if="Number(voucher.unallocated) > 0" class="dealer-button dealer-button--primary" :disabled="saving" @click="openAllocation(voucher)">
-                  分配核销
+                <button v-else-if="voucher.status === 'CONFIRMED'" class="dealer-button dealer-button--primary" :disabled="saving" @click="openAllocation(voucher)">
+                  {{ Number(voucher.unallocated) > 0 ? '分配核销' : '核销记录' }}
                 </button>
               </view>
             </article>

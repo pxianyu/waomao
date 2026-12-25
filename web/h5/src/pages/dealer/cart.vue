@@ -2,6 +2,7 @@
 import type { DealerCart, DealerProfile } from '@/api/dealer'
 import { dealerCartKey, dealerMinimumOrder, dealerOrderStep, dealerQuantityAllowed, fetchDealerCartDetails, formatDealerMoney, saveDealerCart } from '@/api/dealer'
 import DealerNavigation from '@/components/dealer-navigation.vue'
+import type { HttpError } from '@/http/types'
 import { useTokenStore } from '@/store/token'
 import { useUserStore } from '@/store/user'
 import { getEnvBaseUrl } from '@/utils'
@@ -18,6 +19,7 @@ const channel = computed(() => {
 const cart = ref<DealerCart>()
 const available = computed(() => cart.value?.items.filter(line => line.product && dealerQuantityAllowed(line.product, line.quantity * (line.unit_factor ?? 1))) ?? [])
 const checkedIds = ref<string[] | null>(null)
+let selectionOwner = ''
 const checked = computed(() => available.value.filter(line => !checkedIds.value || checkedIds.value.includes(dealerCartKey(line))))
 const exceeded = computed(() => {
   const totals = new Map<number, number>()
@@ -88,14 +90,16 @@ async function update(line: DealerCart['items'][number], quantity: number) {
       unit_code: item.unit_code,
       quantity: dealerCartKey(item) === dealerCartKey(line) ? quantity : item.quantity,
     })).filter(item => item.quantity > 0)
-    await saveDealerCart(channel.value.id, items)
+    await saveDealerCart(channel.value.id, items, cart.value.items)
     await load()
     if (quantity === 0)
       uni.showToast({ title: '已移除商品', icon: 'none' })
   }
-  catch {
-    error.value = '订货车修改失败，请重试。'
-    uni.showToast({ title: error.value, icon: 'none' })
+  catch (failure) {
+    if ((failure as HttpError).code === 409)
+      await load()
+    error.value = (failure as HttpError).message || '订货车修改失败，请重试。'
+    uni.pageScrollTo({ scrollTop: 0, duration: 0 })
   }
   finally {
     saving.value = false
@@ -108,6 +112,8 @@ function editQuantity(line: DealerCart['items'][number], event: FocusEvent) {
   input.value = String(line.quantity)
   if (quantity > 0)
     void update(line, quantity)
+  else
+    error.value = '请输入正整数，移除商品请使用删除按钮。'
 }
 
 onLoad((options) => {
@@ -123,8 +129,14 @@ onShow(async () => {
   loading.value = true
   try {
     await user.fetchUserInfo()
-    checkedIds.value = null
+    const owner = [profile.value.userId, channel.value?.id].join(':')
+    if (owner !== selectionOwner) {
+      checkedIds.value = null
+      selectionOwner = owner
+    }
     await load()
+    if (cart.value && checkedIds.value)
+      checkedIds.value = checked.value.map(dealerCartKey)
   }
   catch {
     error.value = '订货车读取失败，请重新打开页面。'

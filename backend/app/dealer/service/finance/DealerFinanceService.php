@@ -9,6 +9,7 @@ use app\service\Money;
 use Illuminate\Database\Query\Builder;
 use app\merchant\model\Customer;
 use app\merchant\model\Receivable;
+use app\merchant\model\SalesOrder;
 use app\merchant\model\SalesStore;
 use app\merchant\model\SettlementAccount;
 use app\merchant\service\auth\CurrentUserContext;
@@ -155,6 +156,48 @@ final class DealerFinanceService
             });
     }
 
+    public function allocationDetails(int $voucherId, string $keyword): array
+    {
+        $voucher = $this->merchantVouchers()->where(['v.id' => $voucherId, 'v.status' => 'CONFIRMED'])
+            ->first(['v.customer_id', 'v.accounting_store_id', 'v.amount', 'v.allocated']);
+        if (!$voucher) {
+            throw new BusinessException('付款凭证不存在或无权核销', 403);
+        }
+        $tenantId = CurrentUserContext::tenantId();
+        $shipments = Db::table('dealer_shipments')->where('tenant_id', $tenantId)
+            ->whereIn('order_id', (new DealerOrderService())->merchantOrders()->select('id'))->select('id');
+        $bills = Db::table('receivables as r')->where([
+            'r.tenant_id' => $tenantId, 'r.customer_id' => $voucher->customer_id,
+            'r.accounting_store_id' => $voucher->accounting_store_id, 'r.source_type' => 'DEALER_SHIPMENT',
+        ])->whereNull('r.deleted_at')->whereIn('r.source_id', $shipments);
+        $entries = (clone $bills)->join('dealer_payment_allocations as a', static function ($join): void {
+            $join->on('a.tenant_id', '=', 'r.tenant_id')->on('a.receivable_id', '=', 'r.id');
+        })->where('a.voucher_id', $voucherId)->orderByDesc('a.id')
+            ->get(['a.id', 'a.reverses_id', 'a.amount', 'a.created_at', 'r.receivable_no', 'r.source_id']);
+        $reversed = $entries->whereNotNull('reverses_id')->pluck('id', 'reverses_id');
+        $refunds = Db::table('dealer_returns')->where(['tenant_id' => $tenantId, 'customer_id' => $voucher->customer_id,
+            'accounting_store_id' => $voucher->accounting_store_id])->whereNotNull('received_at')->where('refund_amount', '>', 0)
+            ->selectRaw('COALESCE(billing_shipment_id, shipment_id) AS batch')
+            ->whereIn(Db::raw('COALESCE(billing_shipment_id, shipment_id)'), $entries->pluck('source_id')->unique())
+            ->pluck('batch')->flip();
+        foreach ($entries as $entry) {
+            $entry->reversed_by = $reversed->get($entry->id);
+            $entry->has_refund = $refunds->has($entry->source_id);
+            unset($entry->source_id);
+        }
+        if ($keyword !== '') {
+            $bills->where('r.receivable_no', 'like', '%' . $keyword . '%');
+        }
+        $available = Money::sub($voucher->amount, $voucher->allocated);
+        $items = $bills->whereColumn('r.received_amount', '<', 'r.total_amount')->orderBy('r.due_date')->orderBy('r.id')
+            ->limit(100)->get(['r.id', 'r.receivable_no', 'r.due_date', 'r.total_amount', 'r.received_amount']);
+        foreach ($items as $bill) {
+            $balance = Money::sub($bill->total_amount, $bill->received_amount);
+            $bill->suggested_amount = Money::gt($balance, $available) ? $available : $balance;
+        }
+        return ['items' => $items->all(), 'allocations' => $entries->all(), 'unallocated' => $available];
+    }
+
     /** 按状态核实或拒绝凭证。 */
     public function review(int $id, string $action, string $reason): void
     {
@@ -180,7 +223,7 @@ final class DealerFinanceService
     /** 将已核实金额分配给应收，以及回滚既有核销。 */
     public function allocate(int $voucherId, int $receivableId, string $amount, string $requestId, int $reverseId): int
     {
-        if (!preg_match('/^[a-zA-Z0-9_-]{16,80}$/D', $requestId)
+        if ($reverseId < 0 || !preg_match('/^[a-zA-Z0-9_-]{16,80}$/D', $requestId)
             || ($reverseId === 0 && (!preg_match('/^\d{1,14}(?:\.\d{1,4})?$/D', $amount) || !Money::gt($amount, '0')))) {
             throw new BusinessException('核销金额或请求编号无效');
         }
@@ -209,10 +252,10 @@ final class DealerFinanceService
                 $amount = Money::sub('0', $entry->amount);
                 $receivableId = (int)$entry->receivable_id;
             }
-            $billsForOrder = Db::table('receivables as r')->join('dealer_shipments as s', static function ($join): void {
+            $orderId = Db::table('receivables as r')->join('dealer_shipments as s', static function ($join): void {
                 $join->on('r.tenant_id', '=', 's.tenant_id')->on('r.source_id', '=', 's.id');
-            })->where(['r.tenant_id' => $tenantId, 'r.source_type' => 'DEALER_SHIPMENT'])->whereNull('r.deleted_at');
-            $orderId = (clone $billsForOrder)->where('r.id', $receivableId)->value('s.order_id');
+            })->where(['r.tenant_id' => $tenantId, 'r.source_type' => 'DEALER_SHIPMENT', 'r.id' => $receivableId])
+                ->whereNull('r.deleted_at')->value('s.order_id');
             $order = (new DealerOrderService())->merchantOrders()->whereKey($orderId)->lockForUpdate()->first();
             if (!$order) {
                 throw new BusinessException('应收不存在或不在业务范围内', 403);
@@ -228,9 +271,11 @@ final class DealerFinanceService
             $received = Money::add($bill->received_amount, $amount);
             $allocated = Money::add($voucher->allocated, $amount);
             if ($reverseId > 0) {
-                $refunds = Db::table('dealer_returns')->where(['tenant_id' => $tenantId, 'shipment_id' => $bill->source_id])
-                    ->whereNotNull('received_at')->sum('refund_amount');
-                if (Money::gt((string)$refunds, '0')) {
+                $refunded = Db::table('dealer_returns')->where(['tenant_id' => $tenantId, 'order_id' => $orderId,
+                    'accounting_store_id' => $voucher->accounting_store_id])->whereNotNull('received_at')
+                    ->whereRaw('COALESCE(billing_shipment_id, shipment_id) = ?', [$bill->source_id])
+                    ->where('refund_amount', '>', 0)->lockForUpdate()->first(['id']);
+                if ($refunded) {
                     throw new BusinessException('该账单已涉及退款，请通过售后调整核对收款', 409);
                 }
             }
@@ -249,16 +294,7 @@ final class DealerFinanceService
                 'operator_id' => CurrentUserContext::userId(), 'amount' => Money::format($amount),
                 'request_id' => $entryKey, 'reverses_id' => $reverseId ?: null, 'created_at' => Receivable::nowString(),
             ]);
-            $billed = '0.0000';
-            $paid = '0.0000';
-            foreach ($billsForOrder->where('s.order_id', $orderId)->lockForUpdate()->get(['r.total_amount', 'r.received_amount']) as $row) {
-                $billed = Money::add($billed, $row->total_amount);
-                $paid = Money::add($paid, $row->received_amount);
-            }
-            $fulfilled = $order->shipping_status === 'SHIPPED'
-                || in_array($order->sales_status_code, ['DEALER_PARTIAL_CANCELLED', 'DEALER_COMPLETED'], true);
-            $order->payment_status = !Money::gt($paid, '0') ? 'UNPAID'
-                : ($fulfilled && Money::cmp($paid, $billed) === 0 ? 'PAID' : 'PARTIAL');
+            $order->payment_status = SalesOrder::dealerPaymentStatus($order);
             $order->save();
             return $entryId;
         });

@@ -80,10 +80,12 @@ export function dealerQuantityPrice(product: DealerOrderUnit, quantity: number) 
   return tier?.price ?? product.price
 }
 
-export function dealerQuantityRange(tier: NonNullable<DealerProduct['quantity_tiers']>[number]) {
+export function dealerQuantityRange(tier: NonNullable<DealerProduct['quantity_tiers']>[number], unit?: string) {
+  const suffix = unit ? ` ${unit}` : ''
   if (tier.max_quantity === null)
-    return `${tier.min_quantity} 起`
-  return tier.max_quantity === tier.min_quantity ? String(tier.min_quantity) : `${tier.min_quantity}–${tier.max_quantity}`
+    return `${tier.min_quantity}${suffix}起`
+  const range = tier.max_quantity === tier.min_quantity ? String(tier.min_quantity) : `${tier.min_quantity}–${tier.max_quantity}`
+  return range + suffix
 }
 
 export function formatDealerMoney(amount: string) {
@@ -264,8 +266,9 @@ export function fetchDealerCartDetails(store_id: number) {
   return http.get<DealerCart>('/api/dealer/cart', { store_id, details: '1' })
 }
 
-export function saveDealerCart(store_id: number, items: CartLine[]) {
-  return http.post('/api/dealer/cart', { store_id, items })
+export function saveDealerCart(store_id: number, items: CartLine[], previous: CartLine[]) {
+  const expected_items = previous.map(({ product_id, unit_code, quantity }) => ({ product_id, unit_code, quantity }))
+  return http.post('/api/dealer/cart', { store_id, items, expected_items }, undefined, undefined, { hideErrorToast: true })
 }
 
 export interface DealerCartImport {
@@ -304,6 +307,8 @@ export function previewDealerOrder(input: DealerOrderInput) {
 }
 
 export function submitDealerOrder(input: DealerOrderInput & {
+  from_cart: boolean
+  address_id?: number
   preview_key: string
   request_id: string
   delivery: 'DELIVERY' | 'PICKUP'

@@ -427,13 +427,13 @@
         </ElTableColumn>
       </ElTable>
       <p v-if="Number(voucher?.unallocated) <= 0">本凭证已全部核销。</p>
-      <ElForm v-else label-width="95px" :disabled="saving">
+      <ElForm v-else label-width="95px" :disabled="saving" @submit.prevent>
         <ElFormItem label="应收单号">
           <ElInput
             v-model="billSearch"
             clearable
             placeholder="输入单号查询，按到期日显示前 100 笔"
-            @keyup.enter="openAllocation(voucher!, billSearch)"
+            @keydown.enter.prevent="openAllocation(voucher!, billSearch)"
             @clear="openAllocation(voucher!, '')"
           >
             <template #append>

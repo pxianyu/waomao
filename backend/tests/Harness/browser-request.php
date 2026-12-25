@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Tests\Harness\LocalHttpClient;
+
+require dirname(__DIR__, 2) . '/vendor/autoload.php';
+
 function forwardBrowserRequest(string $inputLine): array
 {
     $request = json_decode($inputLine, true, flags: JSON_THROW_ON_ERROR);
@@ -10,17 +14,14 @@ function forwardBrowserRequest(string $inputLine): array
         || preg_match('/[\r\n]/', $request['authorization'] . $request['path'])) {
         throw new RuntimeException('Invalid browser test request.');
     }
-    $body = file_get_contents('http://127.0.0.1:18787' . $request['path'], context: stream_context_create([
-        'http' => [
-            'method' => $request['method'], 'content' => base64_decode($request['body'], true), 'ignore_errors' => true,
-            'follow_location' => 0, 'timeout' => 8,
-            'header' => ['Accept: application/json', 'Content-Type: ' . $request['contentType'], 'Authorization: ' . $request['authorization']],
-        ],
-    ]));
-    if ($body === false || !preg_match('/^HTTP\/\S+ ([0-9]{3})/', $http_response_header[0], $status)) {
-        throw new RuntimeException('Isolated Webman did not respond.');
+    $body = base64_decode($request['body'], true);
+    if ($body === false) {
+        throw new RuntimeException('Invalid browser request body.');
     }
-    return [(int)$status[1], $body];
+    return LocalHttpClient::request('http://127.0.0.1:18787' . $request['path'], 8, [
+        'method' => $request['method'], 'data' => $body,
+        'headers' => ['Accept' => 'application/json', 'Content-Type' => $request['contentType'], 'Authorization' => $request['authorization']],
+    ]);
 }
 
 if (($argv[1] ?? '') !== '--stream') {

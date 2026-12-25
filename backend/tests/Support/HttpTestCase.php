@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use RuntimeException;
+use Tests\Harness\LocalHttpClient;
 
 abstract class HttpTestCase extends TestCase
 {
@@ -13,11 +13,6 @@ abstract class HttpTestCase extends TestCase
         parent::setUp();
         if (getenv('RUN_HTTP_TESTS') !== '1') {
             self::markTestSkipped('Set RUN_HTTP_TESTS=1 for local HTTP checks.');
-        }
-
-        $host = parse_url($this->baseUrl(), PHP_URL_HOST);
-        if (!in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
-            throw new RuntimeException('HTTP tests only accept a local backend URL.');
         }
     }
 
@@ -34,32 +29,15 @@ abstract class HttpTestCase extends TestCase
         int $timeout = 10
     ): array
     {
-        $headerLines = ['Accept: application/json'];
-        foreach ($headers as $name => $value) {
-            $headerLines[] = $name . ': ' . $value;
-        }
-
-        $body = '';
+        $headers += ['Accept' => 'application/json'];
         if ($json !== null) {
-            $body = json_encode($json, JSON_THROW_ON_ERROR);
-            $headerLines[] = 'Content-Type: application/json';
-            $headerLines[] = 'Content-Length: ' . strlen($body);
+            $headers['Content-Type'] = 'application/json';
         }
-
-        $context = stream_context_create([
-            'http' => [
-                'method' => strtoupper($method),
-                'header' => implode("\r\n", $headerLines),
-                'content' => $body,
-                'ignore_errors' => true,
-                'timeout' => $timeout,
-            ],
+        $baseUrl = rtrim((string)(getenv('TEST_BACKEND_URL') ?: 'http://127.0.0.1:18787'), '/');
+        return LocalHttpClient::request($baseUrl . $path, $timeout, [
+            'method' => strtoupper($method), 'headers' => $headers,
+            'data' => $json === null ? '' : json_encode($json, JSON_THROW_ON_ERROR),
         ]);
-        $body = file_get_contents($this->baseUrl() . $path, false, $context);
-        $headers = $http_response_header ?? [];
-        preg_match('/\s(\d{3})\s/', (string)($headers[0] ?? ''), $match);
-
-        return [(int)($match[1] ?? 0), $body === false ? '' : $body];
     }
 
     protected function json(string $method, string $path, ?array $body = null, string $token = ''): array
@@ -68,10 +46,5 @@ abstract class HttpTestCase extends TestCase
         [$status, $response] = $this->request($method, $path, $headers, $body);
 
         return [$status, json_decode($response, true, 512, JSON_THROW_ON_ERROR)];
-    }
-
-    private function baseUrl(): string
-    {
-        return rtrim((string)(getenv('TEST_BACKEND_URL') ?: 'http://127.0.0.1:18787'), '/');
     }
 }

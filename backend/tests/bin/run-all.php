@@ -111,26 +111,13 @@ function runCommand(array $command, string $cwd): int
 
 function healthIsReady(string $url): bool
 {
-    $context = stream_context_create([
-        'http' => [
-            'method' => 'GET',
-            'timeout' => 1,
-            'ignore_errors' => true,
-        ],
-    ]);
-    $body = @file_get_contents($url . '/health', false, $context);
-    if ($body === false || !isset($http_response_header)) {
+    try {
+        [$status, $body] = Tests\Harness\LocalHttpClient::request($url . '/health', 1);
+    } catch (Throwable) {
         return false;
     }
-
-    foreach ($http_response_header as $header) {
-        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches) && (int)$matches[1] !== 200) {
-            return false;
-        }
-    }
-
     $payload = json_decode($body, true);
-    return is_array($payload)
+    return $status === 200 && is_array($payload)
         && ((int)($payload['code'] ?? -1) === 0 || strtolower((string)($payload['status'] ?? '')) === 'ok');
 }
 

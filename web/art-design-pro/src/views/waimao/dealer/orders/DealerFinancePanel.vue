@@ -443,7 +443,7 @@
         </ElFormItem>
         <p v-if="!bills.length">该账套下暂无匹配的未结应收。</p>
         <ElFormItem v-else label="应收单据">
-          <ElSelect v-model="billId" filterable @change="selectBill">
+          <ElSelect v-model="billId" placeholder="请选择应收单据" filterable @change="selectBill">
             <ElOption
               v-for="bill in bills"
               :key="bill.id"
@@ -654,7 +654,7 @@
   const bills = ref<OpenBill[]>([])
   const entries = ref<AllocationEntry[]>([])
   const voucher = ref<Voucher>()
-  const billId = ref(0)
+  const billId = ref<number>()
   const billSearch = ref('')
   const amount = ref('')
   const allocationKey = ref('')
@@ -904,7 +904,7 @@
       billSearch.value = keyword
       bills.value = data.items
       entries.value = data.allocations
-      billId.value = 0
+      billId.value = undefined
       amount.value = ''
       allocationKey.value = crypto.randomUUID()
       voucher.value = { ...row, unallocated: data.unallocated }

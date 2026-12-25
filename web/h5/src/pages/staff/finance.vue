@@ -298,7 +298,7 @@ onShow(open)
           </view>
           <template v-else>
             <view class="finance-tools dealer-rule-row">
-              <input v-model.trim="billSearch" class="dealer-input" aria-label="应收单号" placeholder="输入应收单号" confirm-type="search" :disabled="saving" @confirm="openAllocation(allocation.voucher, billSearch)">
+              <input v-model.trim="billSearch" class="dealer-control" aria-label="应收单号" placeholder="输入应收单号" confirm-type="search" :disabled="saving" @confirm="openAllocation(allocation.voucher, billSearch)">
               <button class="dealer-button" :disabled="saving" @click="openAllocation(allocation.voucher, billSearch)">
                 查询
               </button>
@@ -431,6 +431,11 @@ onShow(open)
   gap: var(--space-2);
 }
 .finance-tools > .dealer-button {
+  margin: 0;
+}
+.finance-tools > .dealer-control {
+  flex: 1 1 120px;
+  min-width: 0;
   margin: 0;
 }
 .finance-bill-choice {

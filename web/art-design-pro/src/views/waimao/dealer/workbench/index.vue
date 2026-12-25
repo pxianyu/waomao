@@ -16,9 +16,9 @@
         <p v-if="setupLoading">正在核对配置…</p>
         <p v-else-if="setupFailed">暂时无法核对，请收起后重试。</p>
         <p v-else-if="Object.keys(setup).length" class="mb-2 text-sm"
-          >已满足 {{ Object.values(setup).filter(Boolean).length }} /
-          {{ Object.keys(setup).length }}
-          项。按启用门店、非管理员员工、自定义角色、有标准价的启用商品、已开通经销商、薪资档案与有效规则、已确认订单检查。业务设置需手动复核。</p
+          >已满足 {{ requiredChecks.filter(Boolean).length }} /
+          {{ requiredChecks.length }}
+          项。按启用门店的情况显示门店状态，门店不计入进度。其余项目检查员工、角色、商品价格、经销商、薪资提成和首单。业务设置需手动复核。</p
         >
         <div class="flex flex-wrap gap-2">
           <ElButton
@@ -28,7 +28,13 @@
             @click="go(step.route)"
             >{{ index + 1 }}. {{ step.label
             }}{{
-              setup[step.route] === undefined ? '' : setup[step.route] ? ' · 已满足' : ' · 待检查'
+              setup[step.route] === undefined
+                ? ''
+                : setup[step.route]
+                  ? ' · 已满足'
+                  : step.route === 'DmsStores'
+                    ? ' · 可选'
+                    : ' · 待检查'
             }}</ElButton
           >
         </div>
@@ -241,6 +247,11 @@
   const router = useRouter()
   const { hasAuth } = useAuth()
   const setup = ref<Record<string, boolean>>({})
+  const requiredChecks = computed(() =>
+    setupSteps
+      .filter((step) => step.route !== 'DmsStores' && step.route in setup.value)
+      .map((step) => setup.value[step.route])
+  )
   const setupLoading = ref(false)
   const setupFailed = ref(false)
   async function checkSetup(event: Event) {

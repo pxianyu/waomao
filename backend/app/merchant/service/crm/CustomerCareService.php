@@ -115,6 +115,7 @@ final class CustomerCareService
                 }
                 $plan['previous_action'] = $action;
                 $plan['previous_due'] = $old['next_date'];
+                $plan['previous_id'] = (int)$input['version'];
                 CustomerReminder::queryPendingByCustomer($id)->where('id', $old['reminder'])
                     ->update(['status' => $status, 'updated_at' => $now, 'updated_by' => $actor]);
             }

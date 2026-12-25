@@ -29,21 +29,31 @@ final class CustomerCareRepository
         $customers = $this->customers()->toBase()->when($owner > 0, static fn ($q) => $q->where('c.owner_user_id', $owner))
             ->when($keyword !== '', static fn ($q) => $q->where(static fn ($search) => $search
                 ->where('c.name_zh', 'like', "%$keyword%")->orWhere('c.customer_no', 'like', "%$keyword%")));
-        $logs = Db::table('customer_follow_logs')->where('tenant_id', $tenant)->whereNotNull('care_plan')
-            ->groupBy('customer_id')->selectRaw("customer_id, MAX(id) AS latest, MIN(follow_at) AS enrolled,
-                MAX(IF(care_plan->>'$.purpose' = '七天回访', follow_at, NULL)) AS callback_at,
-                MAX(IF(care_plan->>'$.purpose' = '复购计划', follow_at, NULL)) AS planned_at,
-                MAX(IF(care_plan->>'$.purpose' = '月度分析', follow_at, NULL)) AS monthly_at,
-                MAX(IF(care_plan->>'$.purpose' = '季度评估', follow_at, NULL)) AS quarterly_at,
-                MAX(IF(care_plan->>'$.purpose' = '半年复盘', follow_at, NULL)) AS half_year_at,
-                SUM(IF(care_plan->>'$.next_date' BETWEEN ? AND ?, 1, 0)) AS scheduled,
-                SUM(IF(care_plan->>'$.previous_due' BETWEEN ? AND ? AND care_plan->>'$.previous_action' = '完成', 1, 0)) AS completed,
-                SUM(IF(care_plan->>'$.previous_due' BETWEEN ? AND ? AND care_plan->>'$.previous_action' = '完成' AND DATE(follow_at) <= care_plan->>'$.previous_due', 1, 0)) AS timely,
-                SUM(IF(follow_at >= ? AND LENGTH(TRIM(care_plan->>'$.attribution_source')) > 0,
-                    CAST(care_plan->>'$.attributed_profit' AS DECIMAL(16,2)), NULL)) AS attributed,
-                SUM(IF(follow_at >= ?, care_plan->>'$.minutes', 0)) AS minutes,
-                SUM(IF(follow_at >= ?, CAST(care_plan->>'$.cost' AS DECIMAL(16,2)), 0)) AS cost,
-                SUM(CAST(care_plan->>'$.cost' AS DECIMAL(16,2))) AS lifetime_cost", [$since, date('Y-m-d'), $since, date('Y-m-d'), $since, date('Y-m-d'), $since, $since, $since]);
+        // 旧记录没有原计划编号，按该客户当时的上一份维护计划核对到期日。
+        $logs = Db::table('customer_follow_logs as l')->where('l.tenant_id', $tenant)->whereNotNull('l.care_plan')
+            ->leftJoin('customer_follow_logs as planned', static function ($join): void {
+                $join->on('planned.tenant_id', '=', 'l.tenant_id')->on('planned.customer_id', '=', 'l.customer_id')
+                    ->whereRaw("l.care_plan->>'$.previous_action' = '完成'")
+                    ->whereRaw("planned.id = COALESCE(l.care_plan->>'$.previous_id', (
+                        SELECT MAX(p.id) FROM customer_follow_logs p WHERE p.tenant_id = l.tenant_id
+                        AND p.customer_id = l.customer_id AND p.id < l.id AND p.care_plan IS NOT NULL
+                    ))")
+                    ->whereRaw("planned.care_plan->>'$.next_date' = l.care_plan->>'$.previous_due'");
+            })
+            ->groupBy('l.customer_id')->selectRaw("l.customer_id, MAX(l.id) AS latest, MIN(l.follow_at) AS enrolled,
+                MAX(IF(l.care_plan->>'$.purpose' = '七天回访', l.follow_at, NULL)) AS callback_at,
+                MAX(IF(l.care_plan->>'$.purpose' = '复购计划', l.follow_at, NULL)) AS planned_at,
+                MAX(IF(l.care_plan->>'$.purpose' = '月度分析', l.follow_at, NULL)) AS monthly_at,
+                MAX(IF(l.care_plan->>'$.purpose' = '季度评估', l.follow_at, NULL)) AS quarterly_at,
+                MAX(IF(l.care_plan->>'$.purpose' = '半年复盘', l.follow_at, NULL)) AS half_year_at,
+                SUM(IF(l.care_plan->>'$.next_date' BETWEEN ? AND ?, 1, 0)) AS scheduled,
+                SUM(IF(l.care_plan->>'$.previous_due' BETWEEN ? AND ? AND planned.id IS NOT NULL, 1, 0)) AS completed,
+                SUM(IF(l.care_plan->>'$.previous_due' BETWEEN ? AND ? AND planned.id IS NOT NULL AND DATE(l.follow_at) <= l.care_plan->>'$.previous_due', 1, 0)) AS timely,
+                SUM(IF(l.follow_at >= ? AND LENGTH(TRIM(l.care_plan->>'$.attribution_source')) > 0,
+                    CAST(l.care_plan->>'$.attributed_profit' AS DECIMAL(16,2)), NULL)) AS attributed,
+                SUM(IF(l.follow_at >= ?, l.care_plan->>'$.minutes', 0)) AS minutes,
+                SUM(IF(l.follow_at >= ?, CAST(l.care_plan->>'$.cost' AS DECIMAL(16,2)), 0)) AS cost,
+                SUM(CAST(l.care_plan->>'$.cost' AS DECIMAL(16,2))) AS lifetime_cost", [$since, date('Y-m-d'), $since, date('Y-m-d'), $since, date('Y-m-d'), $since, $since, $since]);
         $customers->select(['c.id', 'c.name_zh', 'c.customer_no', 'c.owner_user_id', 'c.last_follow_at',
             'u.nickname as owner', 'l.care_plan', 'l.follow_at', 'l.remind_at', 'stats.latest',
             'stats.attributed', 'stats.scheduled', 'stats.completed', 'stats.timely', 'stats.enrolled', 'stats.callback_at', 'stats.planned_at', 'stats.monthly_at', 'stats.quarterly_at',

@@ -153,7 +153,12 @@
               ? !optionalDate || !!plan.next_date
               : !plan.quick && !['risk', 'opportunity'].includes(key))
           "
-          ><ElInput v-model="plan[key]" type="textarea" :aria-label="label" maxlength="300"
+          ><ElInput
+            v-model="plan[key]"
+            type="textarea"
+            :aria-label="label"
+            maxlength="300"
+            @input="key === 'risk' && (plan.risk_state = '待核实')"
         /></ElFormItem>
         <ElFormItem v-if="plan.risk" label="风险处理状态"
           ><ElSelect v-model="plan.risk_state"

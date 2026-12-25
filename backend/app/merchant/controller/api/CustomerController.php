@@ -178,8 +178,9 @@ final class CustomerController extends BaseController
 
     public function saveCare(Request $request): Response
     {
-        (new CustomerCareService())->record($request->post());
-        return $this->success([], '已记录跟进并安排下次维护');
+        $input = $request->post();
+        (new CustomerCareService())->record($input);
+        return $this->success([], trim($input['next_date'] ?? '') === '' ? '已记录跟进' : '已记录跟进并安排下次维护');
     }
 
     public function followRecordMeta(Request $request): Response

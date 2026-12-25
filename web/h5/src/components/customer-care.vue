@@ -210,7 +210,7 @@ onMounted(() => load(1))
       <label v-for="(label, key) in fields" v-show="!plan.quick || !['situation', 'need', 'solution'].includes(key)" :key="key" class="dealer-field">{{ label }}
         <input v-model="plan[key]" :aria-label="label" :maxlength="300" class="dealer-input" @input="key === 'risk' && (plan.risk_state = '待核实')">
       </label>
-      <label v-if="plan.risk" class="dealer-field">风险处理状态<select v-model="plan.risk_state" class="dealer-input"><option v-for="option in ['待核实', '处理中', '已恢复', '已关闭']" :key="option" :value="option">{{ option }}</option></select></label>
+      <label v-if="plan.risk" class="dealer-field">风险处理状态<select v-model="plan.risk_state" aria-label="风险处理状态" class="dealer-input"><option v-for="option in ['待核实', '处理中', '已恢复', '已关闭']" :key="option" :value="option">{{ option }}</option></select></label>
       <label v-if="current.plan?.next_date" class="dealer-field">上次提醒<select v-model="plan.previous_action" class="dealer-input"><option v-for="option in ['调整', '完成', '延期', '取消']" :key="option" :value="option">{{ option }}</option></select></label>
       <label class="dealer-field">下次维护日期
         <component :is="browserInput" :value="plan.next_date" type="date" :min="suggested(1)" aria-label="下次维护日期" class="dealer-input" @input="plan.next_date = ($event.target as HTMLInputElement).value" />

@@ -101,8 +101,18 @@ class SalesOrder extends BaseModel
         $this->save();
     }
 
-    /** 确认待审核订货单，固化审核人员、仓库和时间以供履约。 */
-    public function confirmDealerOrder(?int $actor, int $warehouseId, string $reason): void
+    public static function warehouseBatches(array $snapshot, array $quantities): array
+    {
+        $batches = [];
+        foreach ($quantities as $product => $quantity) {
+            $warehouse = $snapshot['warehouses'][$product] ?? $snapshot['warehouse_id'];
+            $batches[$warehouse][$product] = $quantity;
+        }
+        ksort($batches, SORT_NUMERIC);
+        return $batches;
+    }
+
+    public function confirmDealerOrder(?int $actor, int $warehouseId, array $warehouses, string $reason): void
     {
         if ($this->sales_status_code !== 'DEALER_PENDING') {
             throw new BusinessException('只有待审核订单可以确认', 409);
@@ -112,6 +122,18 @@ class SalesOrder extends BaseModel
             throw new BusinessException('代客下单人不能审核自己的订单', 403);
         }
         $snapshot['warehouse_id'] = $warehouseId;
+        if ($warehouses !== []) {
+            if ($warehouseId <= 0 || isset($snapshot['exchange_return_id'])
+                || array_diff_key($warehouses, array_column($snapshot['items'], null, 'id'))) {
+                throw new BusinessException('请仅为普通共享库存订单内的商品指定分仓');
+            }
+            foreach ($warehouses as $id) {
+                if (!is_int($id) || $id <= 0) {
+                    throw new BusinessException('请选择有效的发货仓库');
+                }
+            }
+            $snapshot['warehouses'] = $warehouses;
+        }
         $snapshot['confirmed_at'] = self::nowString();
         $snapshot['history'][] = ['action' => 'confirm', 'employee_id' => $actor, 'reason' => $reason, 'at' => self::nowString()];
         $this->dealer_order_snapshot = $snapshot;

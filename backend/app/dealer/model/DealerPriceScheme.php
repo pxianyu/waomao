@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace app\dealer\model;
 
 use app\exception\BusinessException;
+use app\merchant\model\Customer;
+use app\merchant\model\Product;
+use app\merchant\support\TenantScope;
 use app\model\BaseModel;
 use app\service\Money;
 use DateTimeImmutable;
+use support\Db;
 
 /** 表示一个适用范围、单位及有效期内的阶梯价方案。 */
 final class DealerPriceScheme extends BaseModel
@@ -18,6 +22,21 @@ final class DealerPriceScheme extends BaseModel
     protected $table = 'dealer_price_schemes';
     public $timestamps = false;
     protected $casts = ['tiers' => 'array'];
+
+    public static function levelInUse(int $levelId, int $storeId): bool
+    {
+        if (self::query()->where([
+            'tenant_id' => TenantScope::currentTenantId(), 'scope' => 'LEVEL', 'target_id' => $levelId,
+        ])->exists() || Product::queryNotDeleted()->where('dealer_sell_scope->customer_scope', 'LEVEL')
+            ->whereJsonContains('dealer_sell_scope->target_ids', $levelId)->exists()) {
+            return true;
+        }
+        return $storeId === 0
+            ? Customer::queryNotDeleted()->where('dealer_price_level_id', $levelId)->exists()
+            : Db::table('sales_store_customers')->where([
+                'tenant_id' => TenantScope::currentTenantId(), 'store_id' => $storeId, 'level_id' => $levelId,
+            ])->exists();
+    }
 
     /** 校验同范围、单位和有效期内的阶梯区间并规范金额。 */
     public static function normalize(mixed $schemes, string|array $units): array

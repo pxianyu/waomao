@@ -272,10 +272,17 @@ final class DealerCompensationController extends BaseController
     public function options(Request $request): Response
     {
         $keyword = '%' . trim((string)$request->get('keyword', '')) . '%';
-        if ($request->get('kind') === 'employee') {
-            $employees = User::queryNotDeleted()->where('status', 1)
+        $history = $request->get('kind') === 'performance_employee';
+        if ($history && !CurrentUserContext::canAny([self::PAGE . '.manage'])) {
+            throw new BusinessException('需要业绩管理权限', 403);
+        }
+        if ($history || $request->get('kind') === 'employee') {
+            $query = $history ? Db::table('users')->where('tenant_id', CurrentUserContext::tenantId())
+                : User::queryNotDeleted()->where('status', 1);
+            $suffix = $history ? "CONCAT(' #', id, IF(deleted_at IS NOT NULL, '（已删除）', IF(status = 1, '', '（已停用）')))" : "''";
+            $employees = $query
                 ->where(static fn ($q) => $q->where('username', 'like', $keyword)->orWhere('nickname', 'like', $keyword))
-                ->selectRaw("id, IF(COALESCE(nickname, '') IN ('', username), username, CONCAT(nickname, ' · ', username)) AS label")
+                ->selectRaw("id, CONCAT(IF(COALESCE(nickname, '') IN ('', username), username, CONCAT(nickname, ' · ', username)), $suffix) AS label")
                 ->orderBy('username')->limit(30)->get();
             return $this->success(['items' => $employees]);
         }

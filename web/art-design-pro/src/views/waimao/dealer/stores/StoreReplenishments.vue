@@ -60,6 +60,17 @@
           @click="start('ship')"
           >厂家出库</ElButton
         >
+        <ElButton
+          v-if="
+            canSupply &&
+            detail.status === 'CONFIRMED' &&
+            remainingToShip.some((line) => line.remaining > 0)
+          "
+          type="danger"
+          plain
+          @click="start('cancel')"
+          >取消未发商品</ElButton
+        >
         <ElTable v-if="detail.events.length" :data="detail.events" row-key="id" class="mt-4">
           <ElTableColumn label="批次"
             ><template #default="{ row }"
@@ -248,7 +259,7 @@
             </ElFormItem>
           </template>
           <ElFormItem
-            v-if="action === 'short' || action === 'return'"
+            v-if="action === 'short' || action === 'return' || action === 'cancel'"
             label="双方确认说明"
             required
           >
@@ -282,7 +293,7 @@
               width="100"
             />
             <ElTableColumn
-              v-if="action === 'ship' || action === 'receive'"
+              v-if="action === 'ship' || action === 'receive' || action === 'cancel'"
               prop="remaining"
               label="剩余数量"
               width="100"
@@ -413,7 +424,7 @@
   import type { SalesStore, StoreOption } from '@/api/waimao/sales-store'
   import { useAuth } from '@/hooks/core/useAuth'
 
-  type Action = 'request' | 'confirm' | 'ship' | 'receive' | 'short' | 'return'
+  type Action = 'request' | 'confirm' | 'ship' | 'receive' | 'short' | 'return' | 'cancel'
   interface Line {
     id: number
     name_zh: string
@@ -430,7 +441,7 @@
   }
   interface Batch {
     id: number
-    action: 'SHIP' | 'RECEIVE' | 'SHORT' | 'RETURN'
+    action: 'SHIP' | 'RECEIVE' | 'SHORT' | 'RETURN' | 'CANCEL'
     shipment_id?: number
     items: Line[]
     refund?: { amount: string; date: string; reference: string }
@@ -452,17 +463,25 @@
   const statuses: Record<string, string> = {
     PENDING: '待确认',
     CONFIRMED: '履约中',
+    CANCELLED: '已取消',
     COMPLETED: '已完成'
   }
   const actions = {
     request: '提交补货申请',
     confirm: '确认供货',
     ship: '确认出库',
+    cancel: '确认取消所填数量并释放预占',
     receive: '确认收货',
     short: '确认短收并冲减厂家应收',
     return: '确认退回并冲减双方账款'
   }
-  const batchActions = { SHIP: '出库', RECEIVE: '收货', SHORT: '短收', RETURN: '退回' }
+  const batchActions = {
+    SHIP: '出库',
+    RECEIVE: '收货',
+    SHORT: '短收',
+    RETURN: '退回',
+    CANCEL: '取消'
+  }
   const bookLabels = { STORE: '门店应付', FACTORY: '厂家应收' }
   type Book = keyof typeof bookLabels
   const statementKinds = { ...batchActions, PAYMENT: '收付款核销', REFUND: '实际退款' }
@@ -527,7 +546,7 @@
         supplierName.value === undefined &&
         lines.value.every((line) => Number(line.price) > 0)
       : lines.value.some((line) => line.quantity > 0) &&
-        (!['short', 'return'].includes(action.value ?? '') || !!shortReason.value) &&
+        (!['short', 'return', 'cancel'].includes(action.value ?? '') || !!shortReason.value) &&
         (!refundEnabled.value || (!!refund.amount && !!refund.date && !!refund.reference.trim()))
   )
 
@@ -566,7 +585,7 @@
   const remainingToShip = computed(() => {
     if (!detail.value) return []
     const shipped = detail.value.events
-      .filter((event) => event.action === 'SHIP')
+      .filter((event) => event.action === 'SHIP' || event.action === 'CANCEL')
       .flatMap((event) => event.items)
     return detail.value.items.map((line) => ({
       ...line,

@@ -40,6 +40,7 @@ final class DealerCompensationService
         $tenantId = CurrentUserContext::tenantId();
         $actor = CurrentUserContext::userId();
         $userId = $userId ?: $actor;
+        $active = true;
         if ($userId !== $actor) {
             if (!CurrentUserContext::canAny([self::PAGE . '.manage'])) {
                 throw new BusinessException('只能查看本人业绩', 403);
@@ -47,9 +48,11 @@ final class DealerCompensationService
             if ($accountingId > 0) {
                 SalesStore::requireAccessible($accountingId, false);
             }
-            if (!User::queryNotDeleted()->whereKey($userId)->exists()) {
+            $staff = Db::table('users')->where(['tenant_id' => $tenantId, 'id' => $userId])->first(['status', 'deleted_at']);
+            if (!$staff) {
                 throw new BusinessException('员工不存在', 404);
             }
+            $active = (int)$staff->status === 1 && $staff->deleted_at === null;
         }
         $employee = ['tenant_id' => $tenantId, 'user_id' => $userId];
         $targets = Db::table('dealer_performance_targets')->where($employee);
@@ -105,6 +108,7 @@ final class DealerCompensationService
         }
         return [
             'month' => $month, 'user_id' => $userId, 'accounting_store_id' => $accountingId, 'books' => $books,
+            'employee_active' => $active,
             'sales' => $sales, 'collections' => $collections,
             'sales_target' => $target?->sales_target, 'collection_target' => $target?->collection_target,
             'updated_at' => SalesOrder::nowString(),

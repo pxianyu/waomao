@@ -14,6 +14,7 @@ use app\merchant\model\UserToken;
 use app\merchant\repository\support\TenantScopeFilter;
 use app\merchant\service\auth\CurrentUserContext;
 use app\merchant\support\PublicImageUrl;
+use support\Db;
 
 class UserRepository
 {
@@ -161,9 +162,14 @@ class UserRepository
             $this->replaceRole((int)$created->id, $roleId);
             return (int)$created->id;
         }
-        $model->fill($data)->save();
-        $this->replaceRole((int)$model->id, $roleId);
-        return (int)$model->id;
+        return Db::transaction(function () use ($model, $data, $roleId, $now): int {
+            $model->fill($data)->save();
+            $this->replaceRole((int)$model->id, $roleId);
+            if ($data['status'] === 0) {
+                UserToken::revokeUsers(CurrentUserContext::tenantId(), [$model->getKey()], $now);
+            }
+            return (int)$model->id;
+        });
     }
 
     public function delete(array $ids, int $currentUserId): bool
@@ -179,7 +185,11 @@ class UserRepository
         if ($remaining < 1) {
             return false;
         }
-        User::softDeleteByIds($cleanIds, User::nowString());
+        Db::transaction(static function () use ($cleanIds): void {
+            $now = User::nowString();
+            User::softDeleteByIds($cleanIds, $now);
+            UserToken::revokeUsers(CurrentUserContext::tenantId(), $cleanIds, $now);
+        });
         return true;
     }
 

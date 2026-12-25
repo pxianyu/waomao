@@ -166,6 +166,7 @@
             v-for="product in products"
             :key="product.id"
             :value="product.id"
+            :disabled="!availableUnit(product)"
             :label="product.name_zh + ' · ' + product.sku_no"
           />
         </ElSelect>
@@ -186,11 +187,16 @@
               aria-label="订货单位"
               @change="changeOrderUnit(row)"
             >
-              <ElOption :value="row.unit_code" :label="row.unit_code" />
+              <ElOption
+                :value="row.unit_code"
+                :label="row.unit_code"
+                :disabled="unitTaken(row.id, row.unit_code, row)"
+              />
               <ElOption
                 v-for="unit in row.order_units"
                 :key="unit.unit_code"
                 :value="unit.unit_code"
+                :disabled="unitTaken(row.id, unit.unit_code, row)"
                 :label="unit.unit_code + '（' + unit.factor + ' ' + row.unit_code + '）'"
               />
             </ElSelect>
@@ -877,16 +883,25 @@
     preview.value = undefined
   }
 
+  function unitTaken(id: number, code: string, current?: (typeof items.value)[number]) {
+    return items.value.some(
+      (row) => row !== current && row.id === id && (row.order_unit ?? row.unit_code) === code
+    )
+  }
+
+  function availableUnit(product: DealerQuoteProduct) {
+    const units = [product.unit_code, ...(product.order_units ?? []).map((unit) => unit.unit_code)]
+    return units.find((code) => !unitTaken(product.id, code))
+  }
+
   function addProduct(id: number) {
     const product = products.value.find((row) => row.id === id)
-    if (!product || items.value.some((row) => row.id === id)) return
-    const multiple = product.dealer_order_multiple
-    items.value.push({
-      ...product,
-      order_unit: product.unit_code,
-      quantity: Math.ceil(product.dealer_min_quantity / multiple) * multiple
-    })
-    preview.value = undefined
+    if (!product) return
+    const unit = availableUnit(product)
+    if (!unit) return
+    const line = { ...product, order_unit: unit, quantity: 1 }
+    changeOrderUnit(line)
+    items.value.push(line)
   }
 
   function changeOrderUnit(row: (typeof items.value)[number]) {

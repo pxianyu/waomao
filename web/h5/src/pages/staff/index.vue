@@ -71,6 +71,9 @@ interface MerchantReport extends DealerReport {
   quote_activity: Array<{ store_id: number, channel: string, published_quotes: number, accepted_quotes: number, converted_quotes: number }>
 }
 interface MerchantOrder extends DealerOrder {
+  warehouse_id: number
+  warehouses: Record<number, number>
+  warehouse_names: Record<number, string>
   customer: string
   mode: 'SHARED' | 'INDEPENDENT'
   submitted_by_self: boolean
@@ -156,7 +159,10 @@ const warehouse = ref(0)
 const reason = ref('')
 const carrier = ref('')
 const tracking = ref('')
-const shipment = ref<Array<{ id: number, name: string, unit: string, remaining: number, quantity: number | string }>>([])
+const allocations = ref<Record<number, number>>({})
+const pendingItems = ref<Array<{ id: number, name: string, unit: string, remaining: number, quantity: number | string, warehouse: number }>>([])
+const batchWarehouses = computed(() => Array.from(new Set(pendingItems.value.map(item => item.warehouse))))
+const shipment = computed(() => pendingItems.value.filter(item => item.warehouse === warehouse.value))
 let shipmentKey = ''
 const shipmentValid = computed(() => shipment.value.some(item => Number(item.quantity) > 0)
   && shipment.value.every(item => Number.isInteger(Number(item.quantity)) && Number(item.quantity) >= 0 && Number(item.quantity) <= item.remaining)
@@ -376,15 +382,18 @@ async function openAction(order: MerchantOrder, kind: OrderAction) {
     carrier.value = ''
     tracking.value = ''
     shipmentKey = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-    shipment.value = order.items.map(item => ({
+    pendingItems.value = order.items.map(item => ({
+      warehouse: order.warehouses?.[item.id] ?? order.warehouse_id ?? 0,
       id: item.id,
       name: item.name_zh,
       unit: item.unit_code,
       remaining: item.quantity - (item.shipped_quantity ?? 0) - (item.cancelled_quantity ?? 0),
       quantity: '',
     })).filter(item => item.remaining > 0)
+    warehouse.value = batchWarehouses.value[0] ?? 0
   }
   if (kind === 'confirm' && order.mode === 'SHARED') {
+    allocations.value = {}
     saving.value = true
     warehouse.value = 0
     warehouses.value = []
@@ -419,6 +428,8 @@ async function submitAction(decision?: 'approve' | 'reject') {
   }
   else if (kind === 'confirm') {
     data.warehouse_id = order.mode === 'SHARED' ? warehouse.value : 0
+    if (order.mode === 'SHARED')
+      data.warehouses = allocations.value
   }
   else if (kind === 'cancel') {
     data.decision = decision
@@ -1022,6 +1033,12 @@ onShow(open)
               {{ actionLabels[action.kind] }}
             </h2>
             <template v-if="action.kind === 'ship'">
+              <label v-if="batchWarehouses[0]" class="dealer-field">
+                本次出库仓
+                <select v-model.number="warehouse" :disabled="saving" @change="carrier = tracking = ''">
+                  <option v-for="id in batchWarehouses" :key="id" :value="id">{{ order.warehouse_names?.[id] ?? '仓库' }} #{{ id }}</option>
+                </select>
+              </label>
               <view class="dealer-section-head dealer-block">
                 <text class="dealer-micro">填写本次发货数量</text>
                 <button class="dealer-button" :disabled="saving" @click="fillAllShipment">
@@ -1064,6 +1081,15 @@ onShow(open)
                   <option v-for="item in warehouses" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
               </label>
+              <template v-if="action.kind === 'confirm' && order.mode === 'SHARED' && !order.exchange_return_id && warehouses.length > 1">
+                <label v-for="line in order.items.slice(1)" :key="line.id" class="dealer-field">
+                  {{ line.name_zh }}
+                  <select v-model.number="allocations[line.id]" :disabled="saving">
+                    <option :value="undefined">沿用发货仓库</option>
+                    <option v-for="item in warehouses" :key="item.value" :value="item.value">{{ item.label }}</option>
+                  </select>
+                </label>
+              </template>
               <label class="dealer-field">
                 {{ action.kind === 'confirm' ? '审核说明（选填）' : '审核说明（必填）' }}
                 <textarea v-model="reason" :maxlength="500" :disabled="saving" />

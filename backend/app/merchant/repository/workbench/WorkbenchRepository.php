@@ -165,7 +165,7 @@ class WorkbenchRepository
                 return [
                     'id' => (int)$user->id,
                     'name' => $name !== '' ? $name : (string)$user->id,
-                    'assignment_label' => $roles !== '' ? $roles . ' -- ' . $name : $name,
+                    'assignment_label' => ($roles !== '' ? $roles . ' -- ' : '') . $name . ' · ' . $user->getAttribute('username') . ' #' . $user->getKey(),
                 ];
             })
             ->toArray();
@@ -322,6 +322,7 @@ class WorkbenchRepository
             'rwnr' => (string)($row['content'] ?? ''),
             'sfwc' => WorkTask::legacyStatusIcon($status),
             'sfwc_text' => WorkTask::legacyStatusText($status),
+            'assign_user_id' => (int)($row['assign_user_id'] ?? 0),
             'user_id' => $userLabels[(int)($row['assign_user_id'] ?? 0)] ?? '',
         ];
     }

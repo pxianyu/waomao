@@ -58,7 +58,7 @@
           <ElButton
             v-if="manager"
             type="primary"
-            :disabled="!performance || loading"
+            :disabled="!performance?.employee_active || loading"
             @click="editTargets"
             >设置目标</ElButton
           >
@@ -475,6 +475,7 @@
     label: string
   }
   interface Performance {
+    employee_active: boolean
     month: string
     user_id: number
     books: Option[]
@@ -821,7 +822,7 @@
   }
 
   async function searchPerformanceEmployees(keyword: string) {
-    performanceEmployees.value = await fetchOptions('employee', keyword)
+    performanceEmployees.value = await fetchOptions('performance_employee', keyword)
   }
 
   async function exportCompensation() {

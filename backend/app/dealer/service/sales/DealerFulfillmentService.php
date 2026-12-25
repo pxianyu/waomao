@@ -76,7 +76,6 @@ final class DealerFulfillmentService
             if ($action === 'approve') {
                 $tenantId = (int)$order->tenant_id;
                 $accountingId = (int)$snapshot['accounting_store_id'];
-                $warehouseId = (int)$snapshot['warehouse_id'];
                 (new DealerCreditService())->reviseOrder(
                     (int)$order->tenant_id, (int)$order->customer_id, $snapshot['credit'] ?? [],
                     (string)$snapshot['total'], (string)$revision['total']
@@ -93,8 +92,10 @@ final class DealerFulfillmentService
                     $delta[$productId] = ($quantities[$productId] ?? 0) - $quantity;
                 }
                 if ($accountingId === 0) {
-                    StockLedger::lockWarehouseProducts($tenantId, $warehouseId, array_keys($delta));
-                    StockLedger::assertSharedStock($tenantId, $warehouseId, $delta);
+                    foreach (SalesOrder::warehouseBatches($snapshot, $delta) as $warehouse => $batch) {
+                        StockLedger::lockWarehouseProducts($tenantId, $warehouse, array_keys($batch));
+                        StockLedger::assertSharedStock($tenantId, $warehouse, $batch);
+                    }
                 } else {
                     $reserved = Db::table('dealer_stock_reservations')->where(['tenant_id' => $tenantId, 'accounting_store_id' => $accountingId])
                         ->whereIn('product_id', array_keys($delta))->lockForUpdate()->get(['product_id', 'quantity']);
@@ -135,12 +136,12 @@ final class DealerFulfillmentService
     }
 
     /** 审核待确认订单的履约数量，保存每个发货仓的预占。 */
-    public function confirm(int $orderId, int $warehouseId, string $reason, ?SalesOrder $submitted = null): void
+    public function confirm(int $orderId, int $warehouseId, string $reason, array $warehouses, ?SalesOrder $submitted): void
     {
         if ($submitted === null) {
             StockLedger::readCommittedForNextTransaction();
         }
-        Db::transaction(static function () use ($orderId, $warehouseId, $reason, $submitted): void {
+        Db::transaction(static function () use ($orderId, $warehouseId, $reason, $warehouses, $submitted): void {
             $order = $submitted ?? (new DealerOrderService())->merchantOrders()->whereKey($orderId)->lockForUpdate()->first();
             if (!$order) {
                 throw new BusinessException('订单不存在或无权审核', 403);
@@ -154,19 +155,21 @@ final class DealerFulfillmentService
             ])->lockForUpdate()->first(['id'])) {
                 throw new BusinessException('订单所属门店已停用或调整经营主体', 409);
             }
-            $order->confirmDealerOrder($submitted === null ? CurrentUserContext::userId() : null, $accountingId === 0 ? $warehouseId : 0, $reason);
+            $warehouseId = $accountingId === 0 ? $warehouseId : 0;
+            $order->confirmDealerOrder($submitted === null ? CurrentUserContext::userId() : null, $warehouseId, $warehouses, $reason);
             $requested = array_column($snapshot['items'], 'quantity', 'id');
-            if ($accountingId === 0) {
-                StockLedger::lockWarehouseProducts($tenantId, $warehouseId, array_keys($requested));
-                StockLedger::assertSharedStock($tenantId, $warehouseId, $requested);
-            } else {
-                $warehouseId = 0;
-                self::assertStoreStock($tenantId, $accountingId, $requested);
-            }
-            $reservation = ['tenant_id' => $tenantId, 'order_id' => $orderId, 'accounting_store_id' => $accountingId, 'warehouse_id' => $warehouseId];
+            $reservation = ['tenant_id' => $tenantId, 'order_id' => $orderId, 'accounting_store_id' => $accountingId];
             $rows = [];
-            foreach ($requested as $productId => $quantity) {
-                $rows[] = $reservation + ['product_id' => $productId, 'quantity' => $quantity];
+            foreach (SalesOrder::warehouseBatches($order->getAttribute('dealer_order_snapshot'), $requested) as $warehouse => $batch) {
+                if ($accountingId === 0) {
+                    StockLedger::lockWarehouseProducts($tenantId, $warehouse, array_keys($batch));
+                    StockLedger::assertSharedStock($tenantId, $warehouse, $batch);
+                } else {
+                    self::assertStoreStock($tenantId, $accountingId, $batch);
+                }
+                foreach ($batch as $productId => $quantity) {
+                    $rows[] = $reservation + ['warehouse_id' => $warehouse, 'product_id' => $productId, 'quantity' => $quantity];
+                }
             }
             Db::table('dealer_stock_reservations')->insert($rows);
         });
@@ -254,14 +257,19 @@ final class DealerFulfillmentService
                 throw new BusinessException('请先处理该订单的变更申请', 409);
             }
             $accountingId = (int)$snapshot['accounting_store_id'];
-            $warehouseId = (int)$snapshot['warehouse_id'];
+            $batches = SalesOrder::warehouseBatches($snapshot, $quantities);
+            if (count($batches) !== 1) {
+                throw new BusinessException('同一发货批次只能使用一个仓库，请按仓库分批发货', 409);
+            }
+            $warehouseId = (int)array_key_first($batches);
             if ($accountingId === 0) {
                 StockLedger::lockWarehouseProducts($tenantId, $warehouseId, array_keys($quantities));
             } else {
                 Db::table('sales_stores')->where(['tenant_id' => $tenantId, 'id' => $accountingId])->lockForUpdate()->first(['id']);
             }
             $reserved = Db::table('dealer_stock_reservations')->where(['tenant_id' => $tenantId, 'order_id' => $orderId]);
-            $remaining = (clone $reserved)->whereIn('product_id', array_keys($quantities))
+            $remaining = (clone $reserved)->where(['warehouse_id' => $warehouseId, 'accounting_store_id' => $accountingId])
+                ->whereIn('product_id', array_keys($quantities))
                 ->lockForUpdate()->pluck('quantity', 'product_id')->all();
             $lines = array_column($snapshot['items'], null, 'id');
             $batch = [];

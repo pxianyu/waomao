@@ -191,13 +191,16 @@
           <ElButton
             v-if="router.hasRoute('DmsOrders')"
             @click="
-              router.push({ name: 'DmsOrders', query: { employee_id: handover, queue: 'review' } })
+              router.push({
+                name: 'DmsOrders',
+                query: { handover_owner_id: handover, queue: 'review' }
+              })
             "
             >待审核订单</ElButton
           >
           <ElButton
             v-if="router.hasRoute('DmsShipments')"
-            @click="router.push({ name: 'DmsShipments', query: { employee_id: handover } })"
+            @click="router.push({ name: 'DmsShipments', query: { handover_owner_id: handover } })"
             >待发货订单</ElButton
           >
           <ElButton @click="router.replace({ name: 'DmsDealers' })">退出交接</ElButton>

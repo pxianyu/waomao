@@ -192,7 +192,20 @@ final class DealerOrderController extends BaseController
             ->map(static fn (SalesOrder $order): array => $service->view($order) + [
                 'customer_id' => (int)$order->customer_id,
                 'submitted_by_self' => (int)$order->dealer_order_snapshot['employee_id'] === $actor,
+                'warehouse_id' => $order->dealer_order_snapshot['warehouse_id'] ?? 0,
+                'warehouses' => $order->dealer_order_snapshot['warehouses'] ?? [],
             ])->all();
+        $warehouseIds = [];
+        foreach ($rows as $row) {
+            $warehouseIds[] = $row['warehouse_id'];
+            array_push($warehouseIds, ...array_values($row['warehouses']));
+        }
+        $names = Db::table('warehouses')->where('tenant_id', CurrentUserContext::tenantId())
+            ->whereIn('id', array_unique(array_filter($warehouseIds)))->pluck('name', 'id')->all();
+        foreach ($rows as $index => $row) {
+            $ids = [$row['warehouse_id'], ...array_values($row['warehouses'])];
+            $rows[$index]['warehouse_names'] = array_intersect_key($names, array_flip($ids));
+        }
         return $this->success(['records' => $rows, 'total' => $query->count(), 'current' => $page->page, 'size' => $page->limit]
             + ($request->get('with_channels') === '1'
                 ? ['channels' => (new DealerQuotationService())->merchantChannels('waimao.page.dealer_orders')]
@@ -313,6 +326,10 @@ final class DealerOrderController extends BaseController
         $storeId = (int)$request->get('store_id', -1);
         if (Context::get(DealerTokenAuthMiddleware::ACCOUNT) === null) {
             (new DealerOrderService())->filterMerchantOrders($query, $storeId, (int)$request->get('customer_id'), (int)$request->get('employee_id'));
+            $owner = (int)$request->get('handover_owner_id');
+            if ($owner > 0) {
+                $query->where('sales_orders.dealer_store_id', 0)->where('sales_orders.owner_user_id', $owner);
+            }
         }
         if ($request->get('product_id') !== null) {
             $query->whereExists(static function ($lines) use ($request, $confirmed): void {
@@ -461,7 +478,11 @@ final class DealerOrderController extends BaseController
         if (mb_strlen($reason) > 500) {
             throw new BusinessException('审核说明最多 500 字');
         }
-        (new DealerFulfillmentService())->confirm((int)$request->post('id'), (int)$request->post('warehouse_id'), $reason);
+        $warehouses = $request->post('warehouses', []);
+        if (!is_array($warehouses)) {
+            throw new BusinessException('请按商品选择发货仓库');
+        }
+        (new DealerFulfillmentService())->confirm((int)$request->post('id'), (int)$request->post('warehouse_id'), $reason, $warehouses, null);
         return $this->success([], '订单已确认并预占库存');
     }
 

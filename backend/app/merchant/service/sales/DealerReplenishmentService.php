@@ -388,17 +388,18 @@ final class DealerReplenishmentService
                 throw new BusinessException('该补货单当前不可出库或收货', 409);
             }
             $ship = $action === 'SHIP';
+            $cancel = $action === 'CANCEL';
             $short = $action === 'SHORT';
             if ($refund !== null && (!$short || (clone $events)->where('refund->reference', $refund['reference'])->exists())) {
                 throw new BusinessException('请核对操作类型和退款流水号，流水号不可重复使用', 409);
             }
-            if ($ship) {
-                StockLedger::lockWarehouseProducts($tenantId, $order->warehouse_id, array_keys($quantities));
+            if ($ship || $cancel) {
+                StockLedger::lockWarehouseProducts($tenantId, $order->warehouse_id, array_keys($quantities), $ship);
             } elseif (!SalesStore::accessible()->whereKey($order->store_id)->where('mode', SalesStore::INDEPENDENT)->lockForUpdate()->first(['id'])) {
                 throw new BusinessException('该独立门店不可收货', 403);
             }
             $inventory = Db::table('dealer_stock_reservations')->where(['tenant_id' => $tenantId, 'order_id' => $order->sales_order_id]);
-            if ($ship) {
+            if ($ship || $cancel) {
                 $available = (clone $inventory)->whereIn('product_id', array_keys($quantities))
                     ->lockForUpdate()->pluck('quantity', 'product_id')->all();
             } else {
@@ -427,7 +428,7 @@ final class DealerReplenishmentService
             $now = SalesOrder::nowString();
             $eventId = (int)Db::table('dealer_store_replenishment_events')->insertGetId([
                 'tenant_id' => $tenantId, 'replenishment_id' => $id, 'request_id' => $key, 'action' => $action,
-                'shipment_id' => $ship ? null : $shipmentId, 'operator_id' => CurrentUserContext::userId(),
+                'shipment_id' => $ship || $cancel ? null : $shipmentId, 'operator_id' => CurrentUserContext::userId(),
                 'refund' => $refund === null ? null : json_encode($refund, JSON_THROW_ON_ERROR),
                 'amount' => $amount, 'reason' => $reason, 'items' => json_encode($lines, JSON_THROW_ON_ERROR), 'created_at' => $now,
             ]);
@@ -437,13 +438,22 @@ final class DealerReplenishmentService
             foreach ($short ? [] : $quantities as $productId => $quantity) {
                 $ledger = ['tenant_id' => $tenantId, 'product_id' => $productId, 'source_type' => 'STORE_REPLENISHMENT',
                     'source_id' => $eventId, 'change_qty' => $quantity, 'occurred_at' => $now];
-                if ($ship) {
+                if ($ship || $cancel) {
                     $balance = Money::sub($available[$productId], $quantity);
                     $reserved = (clone $inventory)->where('product_id', $productId);
                     if (Money::gt($balance, '0')) {
                         $reserved->update(['quantity' => $balance]);
                     } else {
                         $reserved->delete();
+                    }
+                    if ($cancel) {
+                        $value = Money::mul($items[$productId]['price'], $quantity);
+                        foreach (['sales' => $order->sales_order_id, 'purchase' => $order->purchase_order_id] as $type => $parent) {
+                            Db::table($type . '_order_items')->where([
+                                'tenant_id' => $tenantId, $type . '_order_id' => $parent, 'product_id' => $productId,
+                            ])->decrementEach(['quantity' => $quantity, 'amount' => $value]);
+                        }
+                        continue;
                     }
                     Db::table('stock_ledgers')->insert($ledger + ['warehouse_id' => $order->warehouse_id, 'change_type' => 'OUT']);
                 } else {
@@ -463,7 +473,15 @@ final class DealerReplenishmentService
                 ]);
                 $document->update(['shipping_status' => $inventory->exists() ? 'PARTIAL' : 'SHIPPED', 'updated_at' => $now]);
             } else {
-                if ($short) {
+                $cancelled = false;
+                if ($cancel) {
+                    $shipped = (clone $events)->where('action', 'SHIP')->exists();
+                    $cancelled = !$shipped && !$inventory->exists();
+                    $shipping = !$shipped ? 'NOT_SHIPPED' : ($inventory->exists() ? 'PARTIAL' : 'SHIPPED');
+                    Db::table('sales_orders')->where(['tenant_id' => $tenantId, 'id' => $order->sales_order_id])
+                        ->decrementEach(['total_amount' => $amount, 'final_amount' => $amount], ['shipping_status' => $shipping, 'updated_at' => $now]);
+                    $document->decrement('total_amount', $amount);
+                } elseif ($short) {
                     $original = Receivable::lockReplenishment($shipmentId);
                     $original->creditReplenishment($amount, $refund, CurrentUserContext::userId(), short: true);
                 } else {
@@ -486,9 +504,13 @@ final class DealerReplenishmentService
                         break;
                     }
                 }
-                $document->update(['purchase_status_code' => $complete ? 'DONE' : 'PARTIAL', 'updated_at' => $now]);
+                $status = $complete ? 'DONE' : 'PARTIAL';
+                if ($cancel && !$complete && !(clone $events)->whereIn('action', ['RECEIVE', 'SHORT'])->exists()) {
+                    $status = 'CONFIRMED';
+                }
+                $document->update(['purchase_status_code' => $cancelled ? 'CANCELLED' : $status, 'updated_at' => $now]);
                 if ($complete) {
-                    $query->update(['status' => 'COMPLETED', 'updated_at' => $now]);
+                    $query->update(['status' => $cancelled ? 'CANCELLED' : 'COMPLETED', 'updated_at' => $now]);
                 }
             }
             return $eventId;

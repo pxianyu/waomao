@@ -420,21 +420,10 @@ final class DealerOrderController extends BaseController
             + [
                 'preview_key' => $service->previewKey($tenantId, $customerId, $channel, $amounts),
                 'credit' => $credit,
-                'price_reasons' => array_map(static function (array $item) use ($form): string {
-                    if ($form->quoteId) {
-                        return '报价单锁定价';
-                    }
-                    if (isset($item['order_lines'])) {
-                        return '各订货单位独立计价';
-                    }
-                    $source = match ($item['price_source'] ?? '') {
-                        'CUSTOMER' => '经销商专属价', 'LEVEL' => '等级价', 'STANDARD' => '标准价',
-                        'CUSTOMER_TIER' => '经销商专属阶梯价', 'LEVEL_TIER' => '等级阶梯价',
-                        'STANDARD_TIER' => '标准阶梯价', 'TYPE_TIER' => '类型阶梯价',
-                        default => '订单成交价',
-                    };
-                    return $source . (isset($item['price_tier_min_quantity']) ? ' · ' . $item['price_tier_min_quantity'] . ' 起' : '');
-                }, array_column($amounts['items'], null, 'id')),
+                'price_reasons' => array_map(
+                    static fn (array $item): string => $form->quoteId ? '报价单锁定价' : DealerOrderService::priceReason($item),
+                    array_column($amounts['items'], null, 'id')
+                ),
                 'commission_estimate' => (new DealerCompensationService())->estimate(
                     $customerId, $storeId, $accountingStoreId, (int)$buyer->getAttribute('owner_user_id'), $amounts, $form->salesShares
                 ),

@@ -249,12 +249,34 @@ final class DealerOrderService
                     'order_price' => $part['order_price'] ?? $part['price'], 'amount' => $part['amount'],
                     'suggested_retail_price' => $part['suggested_retail_price'],
                     'price_rule_version' => $part['price_rule_version'],
+                    'price_source' => $part['price_source'],
+                    'price_tier_min_quantity' => $part['price_tier_min_quantity'] ?? null,
                 ];
             }
             $items[$productId] = array_replace($item, ['quantity' => $quantities[$productId], 'amount' => $amount,
                 'price' => bcdiv($amount, (string)$quantities[$productId], 16)]);
         }
         return ['items' => $items, 'quantities' => $quantities, 'subtotal' => $subtotal];
+    }
+
+    public static function priceReason(array $item): string
+    {
+        if (isset($item['gift_quantity']) && $item['gift_quantity'] === $item['quantity']) {
+            return '促销赠品';
+        }
+        $reasons = [];
+        foreach ($item['order_lines'] ?? [$item] as $line) {
+            $source = match ($line['price_source'] ?? '') {
+                'CUSTOMER' => '经销商专属价', 'LEVEL' => '等级价', 'STANDARD' => '标准价',
+                'CUSTOMER_TIER' => '经销商专属阶梯价', 'LEVEL_TIER' => '等级阶梯价',
+                'STANDARD_TIER' => '标准阶梯价', 'TYPE_TIER' => '类型阶梯价',
+                default => '订单成交价',
+            };
+            $unit = $line['order_unit'] ?? $line['unit_code'];
+            $tier = isset($line['price_tier_min_quantity']) ? ' · ' . $line['price_tier_min_quantity'] . ' ' . $unit . '起' : '';
+            $reasons[] = (isset($item['order_lines']) ? $unit . '：' : '') . $source . $tier;
+        }
+        return implode('；', $reasons);
     }
 
     /** 读取对应租户的订单计税规则。 */
@@ -299,7 +321,7 @@ final class DealerOrderService
             unset($item['price_source'], $item['price_rule_version'], $item['price_starts_on'], $item['price_ends_on'], $item['quantity_price_schedule'], $item['quantity_price_basis']);
             if (isset($item['order_lines'])) {
                 foreach ($item['order_lines'] as &$line) {
-                    unset($line['price_rule_version']);
+                    unset($line['price_rule_version'], $line['price_source'], $line['price_tier_min_quantity']);
                 }
                 unset($line);
             }

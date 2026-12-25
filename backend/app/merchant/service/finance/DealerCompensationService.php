@@ -573,6 +573,9 @@ final class DealerCompensationService
             }
         }
         foreach ($amounts['items'] as $item) {
+            if ($item['quantity'] === ($item['gift_quantity'] ?? 0)) {
+                continue;
+            }
             $id = $item['id'];
             if (!in_array($id, $commission['eligible_products'])) {
                 $notes[] = $item['name_zh'] . '未开启销售提成';

@@ -233,10 +233,11 @@ final class DealerCreditService
     public function pageBalance(int $tenantId, array $customerIds, int $accountingStoreId): array
     {
         $orders = Db::table('sales_orders')->where('tenant_id', $tenantId)->whereIn('customer_id', $customerIds)
-            ->whereNotNull('dealer_store_id')->whereNotIn('sales_status_code', ['DEALER_CANCELLED', 'DEALER_REJECTED', 'DEALER_SUPPLY'])
+            ->whereNotNull('dealer_store_id')->whereNull('deleted_at')
+            ->whereIn('sales_status_code', SalesOrder::DEALER_OPEN_STATES)->where('shipping_status', '<>', 'SHIPPED')
             ->where('dealer_order_snapshot->accounting_store_id', $accountingStoreId)
             ->where('dealer_order_snapshot->credit->enabled', true)
-            ->get(['id', 'customer_id', 'total_amount', 'final_amount', 'dealer_order_snapshot']);
+            ->get(['id', 'customer_id', 'total_amount', 'final_amount']);
         $orderIds = $orders->pluck('id')->all();
         $shipmentAmounts = $orderIds === [] ? collect() : Db::table('dealer_shipments')->where('tenant_id', $tenantId)
             ->whereIn('order_id', $orderIds)->groupBy('order_id')->selectRaw('order_id, SUM(amount) as amount')->pluck('amount', 'order_id');
@@ -247,25 +248,12 @@ final class DealerCreditService
             ];
         }
         foreach ($orders as $order) {
-            $snapshot = is_array($order->dealer_order_snapshot)
-                ? $order->dealer_order_snapshot
-                : json_decode((string)$order->dealer_order_snapshot, true, flags: JSON_THROW_ON_ERROR);
             $shipped = $shipmentAmounts[$order->id] ?? '0.0000';
             $accrued = Money::cmp($order->total_amount, '0') > 0
                 ? Money::format(bcdiv(bcmul((string)$shipped, (string)$order->final_amount, 12), (string)$order->total_amount, 8))
                 : '0.0000';
-            $cancelledSubtotal = '0.0000';
-            foreach ($snapshot['items'] as $line) {
-                $cancelledQuantity = (int)($line['cancelled_quantity'] ?? 0);
-                if ($cancelledQuantity > 0) {
-                    $cancelledSubtotal = Money::add($cancelledSubtotal, Money::mul((string)$line['price'], $cancelledQuantity));
-                }
-            }
-            $cancelledAmount = Money::cmp($order->total_amount, '0') > 0
-                ? Money::format(bcdiv(bcmul($cancelledSubtotal, (string)$order->final_amount, 12), (string)$order->total_amount, 8))
-                : '0.0000';
             $balances[$order->customer_id]['pending_amount'] = Money::add(
-                $balances[$order->customer_id]['pending_amount'], Money::sub(Money::sub((string)$order->final_amount, $accrued), $cancelledAmount)
+                $balances[$order->customer_id]['pending_amount'], Money::sub((string)$order->final_amount, $accrued)
             );
         }
         $receivables = Db::table('receivables')->where([

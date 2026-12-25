@@ -368,7 +368,7 @@ final class DealerReturnService
                 // 账单与提成用受理时间记账，实物入库以库存流水为准。
                 'items' => json_encode($items, JSON_THROW_ON_ERROR), 'amount' => $credit, 'refund_amount' => $refund, 'received_at' => $now,
             ]);
-            (new DealerCompensationService())->recordReturn($order, $id, $billingShipmentId, $now);
+            (new DealerCompensationService())->reverseCommission($order, $id, $billingShipmentId, $now);
         });
     }
 }

@@ -488,6 +488,8 @@ export interface DealerReceiptAccount {
 
 export interface DealerVoucher {
   id: number
+  store_id: number
+  can_correct: number
   amount: string
   allocated: string
   unallocated: string | null
@@ -514,8 +516,8 @@ export function fetchDealerVoucherAttachment(store_id: number, attachment_id: nu
   return http.get<{ attachment: string }>('/api/dealer/finance/vouchers', { store_id, attachment_id })
 }
 
-export function registerDealerVoucher(store_id: number, data: { amount: string, reference: string, payment_date: string, attachment?: string, receipt_account_key?: string }) {
-  return http.post('/api/dealer/finance/vouchers/register', { store_id, ...data })
+export function registerDealerVoucher(store_id: number, data: { amount: string, reference: string, payment_date: string, attachment?: string, receipt_account_key?: string, replaces_id?: number }) {
+  return http.post<{ id: number, status: 'PENDING' | 'CONFIRMED' }>('/api/dealer/finance/vouchers/register', { store_id, ...data })
 }
 
 export interface DealerBrand { id: number, name: string }

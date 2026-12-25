@@ -18,6 +18,8 @@ use support\Db;
 /** 保存销售单及订货业务冻结的渠道、金额与审核记录。 */
 class SalesOrder extends BaseModel
 {
+    public const array DEALER_OPEN_STATES = ['DEALER_PENDING', 'DEALER_CONFIRMED'];
+
     /** 筛选列表和回收站时使用的内部客户标记。 */
     private const string SYSTEM_HIDDEN_CUSTOMER_REMARK = 'finance parity hidden customer';
 
@@ -29,6 +31,23 @@ class SalesOrder extends BaseModel
 
     protected $table = 'sales_orders';
     protected $casts = ['dealer_order_snapshot' => 'array'];
+
+    public function cancelDealerRemainder(array $snapshot, int $operator, bool $dealer, string $reason, string $at): void
+    {
+        $shipped = false;
+        foreach ($snapshot['items'] as &$item) {
+            $quantity = $item['shipped_quantity'] ?? 0;
+            $item['cancelled_quantity'] = $item['quantity'] - $quantity;
+            $shipped = $shipped || $quantity > 0;
+        }
+        unset($item);
+        $snapshot['history'][] = [
+            'action' => 'cancel_remaining', 'actor' => $operator, 'actor_type' => $dealer ? 'DEALER' : 'EMPLOYEE',
+            'reason' => $reason, 'at' => $at,
+        ];
+        $this->setAttribute('dealer_order_snapshot', $snapshot);
+        $this->setAttribute('sales_status_code', $shipped ? 'DEALER_PARTIAL_CANCELLED' : 'DEALER_CANCELLED');
+    }
 
     public function syncDealerReceipt(): void
     {

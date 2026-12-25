@@ -7,7 +7,6 @@ namespace app\merchant\service\finance;
 use app\exception\BusinessException;
 use app\service\Money;
 use DateTimeImmutable;
-use app\merchant\controller\api\DealerCompensationController;
 use app\merchant\model\Product;
 use app\merchant\model\SalesOrder;
 use app\merchant\model\SalesStore;
@@ -21,6 +20,8 @@ use support\Db;
 /** 管理订货绩效、提成规则快照、门店提成及员工工资。 */
 final class DealerCompensationService
 {
+    public const string PAGE = 'waimao.page.dealer_compensation';
+
     public function ruleProducts(): Builder
     {
         $query = Product::applySystemHiddenFilter(Product::queryNotDeleted());
@@ -40,7 +41,7 @@ final class DealerCompensationService
         $actor = CurrentUserContext::userId();
         $userId = $userId ?: $actor;
         if ($userId !== $actor) {
-            if (!CurrentUserContext::canAny([DealerCompensationController::PAGE . '.manage'])) {
+            if (!CurrentUserContext::canAny([self::PAGE . '.manage'])) {
                 throw new BusinessException('只能查看本人业绩', 403);
             }
             if ($accountingId > 0) {
@@ -546,7 +547,7 @@ final class DealerCompensationService
 
     public function estimate(int $customerId, int $storeId, int $accountingId, int $ownerId, array $amounts, array $shares): ?array
     {
-        $page = DealerCompensationController::PAGE;
+        $page = self::PAGE;
         if (!CurrentUserContext::canAny([$page . '.manage']) || !CurrentUserContext::canAny([$page . '.view'])
             || (new DataScopeService())->resolveAllowedUserIds(CurrentUserContext::userId(), $page) !== null) {
             return null;
@@ -590,7 +591,7 @@ final class DealerCompensationService
         return $totals + ['notes' => array_values(array_unique($notes))];
     }
 
-    private function shipmentRows(int $tenantId, int $orderId, array $snapshot, int $shipmentId, array $batch, string $at): array
+    public function shipmentRows(int $tenantId, int $orderId, array $snapshot, int $shipmentId, array $batch, string $at): array
     {
         $rules = $snapshot['commission']['rules'] ?? [];
         $rows = [];
@@ -634,13 +635,16 @@ final class DealerCompensationService
         return $rows;
     }
 
-    /** 沿原提成流水登记退货冲减，保留核算依据。 */
-    public function recordReturn(SalesOrder $order, int $returnId, int $shipmentId, string $at): void
+    /** 取消余量可能使此前的部分退货变为全退，此时只需复核按单固定提成。 */
+    public function reverseCommission(SalesOrder $order, ?int $returnId, ?int $shipmentId, string $at): void
     {
         $scope = ['tenant_id' => $order->tenant_id, 'order_id' => $order->id];
         $events = Db::table('dealer_commission_events')->where($scope);
         $earned = (clone $events)->whereNull('reverses_id')->where(static function ($query) use ($shipmentId): void {
-            $query->where('shipment_id', $shipmentId)->orWhere('calculation', 'FIXED_PER_ORDER');
+            $query->where('calculation', 'FIXED_PER_ORDER');
+            if ($shipmentId !== null) {
+                $query->orWhere('shipment_id', $shipmentId);
+            }
         })->get();
         if ($earned->isEmpty()) {
             return;
@@ -659,11 +663,14 @@ final class DealerCompensationService
                 $returned[$product] = ($returned[$product] ?? 0) + $item['quantity'];
             }
         }
-        $shipmentItems = Db::table('dealer_shipments')->where($scope + ['id' => $shipmentId])->value('items');
         $quantities = [];
-        foreach (json_decode($shipmentItems, true, flags: JSON_THROW_ON_ERROR) as $line) {
-            $quantities[$line['id']] = $line['quantity'] - ($line['gift_quantity'] ?? 0);
+        if ($shipmentId !== null) {
+            $shipmentItems = Db::table('dealer_shipments')->where($scope + ['id' => $shipmentId])->value('items');
+            foreach (json_decode($shipmentItems, true, flags: JSON_THROW_ON_ERROR) as $line) {
+                $quantities[$line['id']] = $line['quantity'] - ($line['gift_quantity'] ?? 0);
+            }
         }
+        $source = $returnId === null ? 'cancel:' . $order->getKey() : 'return:' . $returnId;
         $snapshot = $order->dealer_order_snapshot;
         foreach ($earned as $event) {
             $base = null;
@@ -694,9 +701,9 @@ final class DealerCompensationService
                 $row = (array)$event;
                 unset($row['id'], $row['store_settlement_id']);
                 Db::table('dealer_commission_events')->insert(array_replace($row, [
-                    'shipment_id' => $shipmentId, 'reverses_id' => $event->id, 'amount' => $reversal,
+                    'shipment_id' => $shipmentId ?? $event->shipment_id, 'reverses_id' => $event->id, 'amount' => $reversal,
                     'calculation_base' => $base === null ? null : Money::sub($base, $previous?->calculation_base ?? '0'),
-                    'event_key' => hash('sha256', 'return:' . $returnId . ':' . $event->id), 'created_at' => $at,
+                    'event_key' => hash('sha256', $source . ':' . $event->id), 'created_at' => $at,
                 ]));
             }
         }

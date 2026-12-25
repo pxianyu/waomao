@@ -45,11 +45,16 @@ const pendingAmount = ref<string>()
 const receiptAccount = ref<DealerReceiptAccount | null>(null)
 const saving = ref(false)
 const error = ref('')
-const todayDate = () => new Date().toISOString().slice(0, 10)
+function todayDate() {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
 const form = reactive({ amount: '', payment_date: todayDate(), reference: '' })
+const correction = ref<DealerVoucher>()
+const paymentNotice = ref('')
 const attachment = ref<string>()
 const readingAttachment = ref(false)
-const states = { PENDING: '待核实', CONFIRMED: '已确认', REJECTED: '已拒绝' }
+const states = { PENDING: '待核实', CONFIRMED: '已确认', REJECTED: '已退回' }
 const stateTone = { PENDING: 'dealer-pill--transfer', CONFIRMED: 'dealer-pill--success', REJECTED: 'dealer-pill--danger' } as const
 
 function goBack() {
@@ -176,19 +181,45 @@ async function loadMoreVouchers() {
   }
 }
 
+function resetPayment() {
+  paymentNotice.value = ''
+  correction.value = undefined
+  attachment.value = undefined
+  Object.assign(form, { amount: '', payment_date: todayDate(), reference: '' })
+}
+
+async function correctPayment(voucher: DealerVoucher) {
+  if (form.amount || form.reference || attachment.value) {
+    const result = await uni.showModal({ title: '更正付款凭证', content: '将替换当前未提交的付款内容，继续更正吗？' })
+    if (!result.confirm)
+      return
+  }
+  paymentNotice.value = ''
+  correction.value = voucher
+  attachment.value = undefined
+  form.amount = voucher.amount
+  form.payment_date = voucher.payment_date
+  form.reference = voucher.reference
+  await nextTick()
+  uni.pageScrollTo({ selector: '#payment-form', duration: 0 })
+}
+
 async function register() {
+  if (saving.value || !channel.value)
+    return
+  paymentNotice.value = ''
   error.value = ''
   saving.value = true
   try {
-    await registerDealerVoucher(channel.value!.id, {
+    const result = await registerDealerVoucher(channel.value.id, {
       ...form,
+      replaces_id: correction.value?.id,
       attachment: attachment.value,
       receipt_account_key: receiptAccount.value?.key,
     })
-    Object.assign(form, { amount: '', payment_date: todayDate(), reference: '' })
-    attachment.value = undefined
-    uni.showToast({ title: '付款已登记，等待核实', icon: 'success' })
+    resetPayment()
     await load()
+    paymentNotice.value = result.status === 'CONFIRMED' ? '该笔付款已确认到账' : '付款已登记，等待财务核实'
   }
   catch (failure) {
     error.value = (failure as Error).message
@@ -212,8 +243,7 @@ async function openBilling() {
       unallocated.value = undefined
       pendingAmount.value = undefined
       receiptAccount.value = null
-      attachment.value = undefined
-      Object.assign(form, { amount: '', payment_date: todayDate(), reference: '' })
+      resetPayment()
       loadedStoreId = channel.value?.id
     }
     if (!canReadBills.value)
@@ -495,9 +525,20 @@ onShow(openBilling)
         </view>
       </view>
       <view v-if="section === 'payment' && canReadPayments" id="dealer-bill-payment" class="dealer-paper dealer-block">
-        <h2 class="dealer-heading">
-          线下付款登记
-        </h2>
+        <view id="payment-form" class="dealer-summary-line">
+          <h2 class="dealer-heading">
+            {{ correction ? '更正付款凭证' : '线下付款登记' }}
+          </h2>
+          <button class="dealer-button dealer-button--plain" :disabled="saving" @click="paymentNotice = ''; load()">
+            刷新记录
+          </button>
+        </view>
+        <view v-if="correction" class="dealer-banner dealer-block break-all">
+          退回原因：{{ correction.reason }}
+          <view v-if="correction.has_attachment">
+            原图保留在历史记录中，请重新上传付款凭证。
+          </view>
+        </view>
         <view v-if="receiptAccount" class="receipt-account dealer-rule-row dealer-block" aria-label="收款账户">
           <view class="dealer-summary-line">
             <text class="dealer-micro">收款账户</text>
@@ -531,7 +572,7 @@ onShow(openBilling)
         <label class="dealer-field">
           <text>银行流水号</text>
           <component
-            :is="browserInput" class="dealer-input" maxlength="120" aria-label="银行流水号" :value="form.reference" :disabled="saving"
+            :is="browserInput" class="dealer-input" maxlength="120" aria-label="银行流水号" :value="form.reference" :disabled="saving || !!correction"
             @input="form.reference = ($event.target as HTMLInputElement).value.trim()"
           />
         </label>
@@ -545,7 +586,7 @@ onShow(openBilling)
         <!-- #endif -->
         <!-- #ifndef H5 -->
         <label class="dealer-field"><text>付款金额（元）</text><input v-model="form.amount" type="digit" class="dealer-input" :disabled="saving"></label>
-        <label class="dealer-field"><text>银行流水号</text><input v-model="form.reference" :maxlength="120" class="dealer-input" :disabled="saving"></label>
+        <label class="dealer-field"><text>银行流水号</text><input v-model="form.reference" :maxlength="120" class="dealer-input" :disabled="saving || !!correction"></label>
         <picker class="dealer-block" mode="date" :value="form.payment_date" :disabled="saving" @change="form.payment_date = String($event.detail.value)">
           <view class="dealer-button">
             {{ form.payment_date || '选择付款日期' }}
@@ -556,8 +597,14 @@ onShow(openBilling)
         <DealerEvidencePicker v-model="attachment" v-model:reading="readingAttachment" label="付款凭证图片" :disabled="saving" />
         <!-- #endif -->
         <button class="dealer-button dealer-button--primary dealer-block mb-4" :disabled="saving || readingAttachment || !form.amount || !form.reference || !form.payment_date" @click="register">
-          提交付款登记
+          {{ correction ? '更正并重新提交' : '提交付款登记' }}
         </button>
+        <button v-if="correction" class="dealer-button dealer-button--plain dealer-block" :disabled="saving || readingAttachment" @click="resetPayment">
+          取消更正
+        </button>
+        <view v-if="paymentNotice" class="dealer-banner dealer-banner--success dealer-block" role="status">
+          {{ paymentNotice }}
+        </view>
         <view v-if="!vouchers.length && !saving" class="dealer-empty dealer-rule-row">
           暂无付款登记记录
         </view>
@@ -573,6 +620,13 @@ onShow(openBilling)
           </view>
           <view class="dealer-micro break-all">
             {{ voucher.reference }}
+          </view>
+          <view v-if="voucher.status === 'REJECTED'" class="dealer-micro break-all">
+            退回原因：{{ voucher.reason }}
+            <text v-if="!voucher.can_correct">（已重新提交）</text>
+            <button v-else-if="voucher.store_id === channel?.id && correction?.id !== voucher.id" class="dealer-button dealer-button--plain" :disabled="saving || readingAttachment" @click="correctPayment(voucher)">
+              更正凭证
+            </button>
           </view>
           <view v-if="voucher.receipt_account" class="dealer-micro">
             收款户名 {{ voucher.receipt_account.name }} · 尾号 {{ voucher.receipt_account.number.slice(-4) }}

@@ -20,7 +20,7 @@ use Webman\Http\Response;
 final class DealerCompensationController extends BaseController
 {
     /** 薪酬页面和关联操作使用的商户权限前缀。 */
-    public const string PAGE = 'waimao.page.dealer_compensation';
+    public const string PAGE = DealerCompensationService::PAGE;
 
     /** 按授权范围查询薪资档案、规则、工资单或提成流水。 */
     public function index(Request $request): Response

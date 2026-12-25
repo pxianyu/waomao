@@ -66,6 +66,10 @@ final class DealerFinanceController extends BaseController
             return $this->success(['attachment' => $attachment]);
         }
         $rows = (clone $query)->orderByDesc('v.id')->offset($page->offset())->limit($page->limit)
+            ->selectRaw("v.status = 'REJECTED' AND NOT EXISTS (
+                SELECT 1 FROM dealer_payment_vouchers newer WHERE newer.tenant_id = v.tenant_id
+                AND newer.customer_id = v.customer_id AND newer.accounting_store_id = v.accounting_store_id
+                AND newer.reference = v.reference AND newer.replaces_id = v.id) AS can_correct")
             ->selectRaw("v.attachment IS NOT NULL AS has_attachment, IF(v.status = 'CONFIRMED', v.amount - v.allocated, NULL) AS unallocated")
             ->addSelect(['v.id', 'v.customer_id', 'v.store_id', 'v.accounting_store_id', 'v.amount', 'v.allocated',
                 'v.payment_date', 'v.reference', 'v.status', 'v.reason', 'v.receipt_account'])->get()->map(static function ($row) {
@@ -86,12 +90,14 @@ final class DealerFinanceController extends BaseController
     /** 登记实际付款与凭证供后续核实。 */
     public function register(Request $request): Response
     {
-        return $this->success(['id' => (new DealerFinanceService())->register(
+        $result = (new DealerFinanceService())->register(
             Context::get(DealerTokenAuthMiddleware::ACCOUNT), (int)$request->post('store_id', -1),
             (string)$request->post('amount'), (string)$request->post('payment_date'), trim((string)$request->post('reference')),
             $request->post('attachment') !== null ? (string)$request->post('attachment') : null,
-            $request->post('receipt_account_key') !== null ? (string)$request->post('receipt_account_key') : null
-        )], '付款已登记，等待财务核实');
+            $request->post('receipt_account_key') !== null ? (string)$request->post('receipt_account_key') : null,
+            (int)$request->post('replaces_id', 0)
+        );
+        return $this->success($result, $result['status'] === 'CONFIRMED' ? '该笔付款已确认到账' : '付款已登记，等待财务核实');
     }
 
     /** 列出可用于核销付款的未清应收。 */

@@ -2109,6 +2109,7 @@ final class DealerAccountHttpTest extends HttpTestCase
             $assistedOrder = array_replace($assigned, ['request_id' => $marker . 'store-promotion', 'submit' => false]);
             $storePreview = $this->call('POST', '/api/sales-orders/assisted', $assistedOrder, $storeToken);
             self::assertSame($storePromotionId, $storePreview['promotion']['id']);
+            self::assertNull($storePreview['commission_estimate']);
             self::assertSame('30.0000', $storePreview['discount']);
             $promoOrderId = $this->call('POST', '/api/sales-orders/assisted', array_replace($assistedOrder, [
                 'preview_key' => $storePreview['preview_key'], 'submit' => true, 'sales_shares' => [$ownerId => '100'],
@@ -2213,7 +2214,12 @@ final class DealerAccountHttpTest extends HttpTestCase
                 'product_id' => $otherGift, 'source_type' => 'TEST_GIFT', 'source_id' => $giftOrderId, 'change_qty' => 1,
             ]));
             $withOtherGift = $this->call('POST', $preview, $giftDraft, $mainToken);
+            $giftEstimate = $this->call('POST', '/api/sales-orders/assisted', $assistedOrder, $admin);
+            self::assertSame('促销赠品', $giftEstimate['price_reasons'][$otherGift]);
+            self::assertNotNull($giftEstimate['commission_estimate']);
             $giftLine = array_column($withOtherGift['items'], null, 'id')[$otherGift];
+            self::assertNotContains($giftLine['name_zh'] . '未开启销售提成', $giftEstimate['commission_estimate']['notes']);
+            self::assertNotContains($giftLine['name_zh'] . '有参与方未匹配到有效规则', $giftEstimate['commission_estimate']['notes']);
             self::assertSame([1, 1, '0.0000', '0.0000'], [$giftLine['quantity'], $giftLine['gift_quantity'], $giftLine['price'], $giftLine['amount']]);
 
             $quotedProduct = Db::table('products')->where(['tenant_id' => $tenantId, 'id' => $productId]);

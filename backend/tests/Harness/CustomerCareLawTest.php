@@ -124,10 +124,20 @@ final class CustomerCareLawTest extends HttpTestCase
         [, $deleted] = $this->json('POST', '/api/customers/follow-records/delete', ['ids' => [$latest]], $token);
         self::assertSame(0, $deleted['code'], $deleted['msg']);
         self::assertSame(['确认库存'], $pending->pluck('content')->all());
+        $defer = ['previous_action' => '延期', 'next_date' => date('Y-m-d', strtotime('+10 days')),
+            'next_action' => '延后确认库存'] + $plan;
+        self::assertSame(0, $this->json('POST', $path, $defer, $token)[1]['code']);
+        self::assertSame(['延后确认库存'], $pending->pluck('content')->all());
+        self::assertSame(409, $this->json('POST', $path, $defer, $token)[1]['code']);
+        $deferred = Db::table('customer_follow_logs')->where(['tenant_id' => $tenant, 'customer_id' => $id])->max('id');
+        self::assertSame(0, $this->json('POST', '/api/customers/follow-records/delete', ['ids' => [$deferred]], $token)[1]['code']);
+        self::assertSame(['确认库存'], $pending->pluck('content')->all());
         $pause = ['previous_action' => '取消', 'tier' => '按需维护', 'next_date' => '', 'next_action' => '',
             'interval' => 0, 'quick' => true, 'need' => '', 'solution' => '', 'risk_state' => '已恢复'] + $plan;
         self::assertSame(422, $this->json('POST', $path, ['previous_action' => '延期'] + $pause, $token)[1]['code']);
-        self::assertSame(0, $this->json('POST', $path, $pause, $token)[1]['code']);
+        [, $pausedResult] = $this->json('POST', $path, $pause, $token);
+        self::assertSame(0, $pausedResult['code']);
+        self::assertSame('已记录跟进', $pausedResult['msg']);
         self::assertSame(0, $pending->count());
         self::assertSame(409, $this->json('POST', $path, $pause, $token)[1]['code']);
         $pausedReport = $this->json('GET', $query, null, $token)[1]['data'];
@@ -168,5 +178,20 @@ final class CustomerCareLawTest extends HttpTestCase
             $period = $this->json('GET', $query, null, $token)[1]['data']['metrics'];
             self::assertSame([$expected, 2], $period['churn']);
         }
+        $logs = Db::table('customer_follow_logs')->where(['tenant_id' => $tenant, 'customer_id' => $ids[3]]);
+        $original = $logs->max('id');
+        $logs->update(['care_plan->next_date' => date('Y-m-d')]);
+        $complete = ['customer_id' => $ids[3], 'version' => $original, 'previous_action' => '完成'] + $pause;
+        self::assertSame(0, $this->json('POST', $path, $complete, $token)[1]['code']);
+        $completed = $logs->max('id');
+        $metrics = $this->json('GET', $query, null, $token)[1]['data']['metrics'];
+        self::assertSame([1, 1], $metrics['completion']);
+        self::assertSame([1, 1], $metrics['timely']);
+        $logs->where('id', $completed)->update(['care_plan' => Db::raw("JSON_REMOVE(care_plan, '$.previous_id')")]);
+        self::assertSame([1, 1], $this->json('GET', $query, null, $token)[1]['data']['metrics']['completion']);
+        self::assertSame(0, $this->json('POST', '/api/customers/follow-records/delete', ['ids' => [$original]], $token)[1]['code']);
+        $metrics = $this->json('GET', $query, null, $token)[1]['data']['metrics'];
+        self::assertSame([0, 0], $metrics['completion']);
+        self::assertSame([0, 0], $metrics['timely']);
     }
 }

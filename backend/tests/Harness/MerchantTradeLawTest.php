@@ -128,6 +128,15 @@ final class MerchantTradeLawTest extends HttpTestCase
         self::assertSame('BOX', $this->json('GET', $catalog, null, $this->dealer)[1]['data']['records'][0]['order_units'][0]['unit_code']);
         $plan = $this->basket(2) + ['kind' => 'REGULAR', 'name' => $this->reference];
         $plan['items'][] = ['product_id' => $this->product, 'quantity' => 1, 'unit_code' => 'BOX'];
+        $mixed = ['items' => $plan['items'], 'store_id' => 0];
+        $assisted = $this->post('sales-orders/assisted', $mixed + ['customer_id' => $this->customer], $this->merchant);
+        self::assertStringContainsString('PCS：标准价', $assisted['price_reasons'][$this->product]);
+        self::assertStringContainsString('BOX：标准价', $assisted['price_reasons'][$this->product]);
+        $preview = $this->post('dealer/orders/preview', $mixed, $this->dealer);
+        foreach ($preview['items'][0]['order_lines'] as $line) {
+            self::assertArrayNotHasKey('price_source', $line);
+            self::assertArrayNotHasKey('price_rule_version', $line);
+        }
         $id = $this->post('dealer/purchase-lists', $plan, $this->dealer)['id'];
         $path = '/api/dealer/purchase-lists?store_id=0&id=' . $id;
         $lines = $this->json('GET', $path, null, $this->dealer)[1]['data']['items'];

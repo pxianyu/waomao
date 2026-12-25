@@ -204,6 +204,7 @@
   },
   "pnpm": {
     "overrides": {
+      "htmlparser2@8>domutils": "4.1.2",
       "unconfig": "7.3.2",
       "@dcloudio/uni-cli-shared>adm-zip": "0.6.1",
       "@dcloudio/uni-cli-shared>@intlify/core-base": "11.4.29",

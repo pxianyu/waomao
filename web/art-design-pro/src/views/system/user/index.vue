@@ -72,6 +72,7 @@
 
   defineOptions({ name: 'User' })
 
+  const router = useRouter()
   type UserListItem = Api.SystemManage.UserListItem
 
   const searchForm = ref<Api.SystemManage.UserSearchParams>({
@@ -137,10 +138,22 @@
         {
           prop: 'operation',
           label: '操作',
-          width: 150,
+          width: router.hasRoute('DmsDealers') ? 230 : 150,
           fixed: 'right',
           formatter: (row) =>
             h('div', { class: 'row-actions' }, [
+              router.hasRoute('DmsDealers')
+                ? h(
+                    ElButton,
+                    {
+                      link: true,
+                      type: 'primary',
+                      onClick: () =>
+                        router.push({ name: 'DmsDealers', query: { handover: String(row.id) } })
+                    },
+                    () => '客户交接'
+                  )
+                : null,
               h(
                 ElButton,
                 { link: true, type: 'primary', onClick: () => showDialog('edit', row) },
@@ -209,11 +222,15 @@
 
   const deleteUser = async (row: UserListItem) => {
     try {
-      await ElMessageBox.confirm(`确定删除用户"${row.username}"吗？`, '删除确认', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      })
+      await ElMessageBox.confirm(
+        `请先核对客户交接、未结订单与待办。确定删除用户"${row.username}"吗？`,
+        '删除确认',
+        {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }
+      )
     } catch {
       ElMessage.info('已取消删除')
       return

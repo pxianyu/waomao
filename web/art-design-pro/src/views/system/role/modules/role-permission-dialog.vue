@@ -23,6 +23,17 @@
       </div>
     </div>
 
+    <details v-if="!loading && !permissionLoadFailed" class="mb-3">
+      <summary class="cursor-pointer">预览已保存角色的菜单</summary>
+      <p class="my-2 text-sm"
+        >按当前套餐和已保存权限显示。售后入口还受员工可见订单历史影响。修改后请保存并重新打开。</p
+      >
+      <p v-if="!preview.length">暂无可访问菜单</p>
+      <p v-for="group in preview" :key="group.meta.title" class="mb-2">
+        <strong>{{ group.meta.title }}</strong> ·
+        {{ group.children.map((child) => child.meta.title).join('、') }}
+      </p>
+    </details>
     <ElTree
       v-if="permissionTree.length > 0"
       ref="treeRef"
@@ -118,6 +129,7 @@
 
   const emit = defineEmits<Emits>()
 
+  const preview = ref<NonNullable<Api.SystemManage.RolePermissionResponse['preview']>>([])
   const treeRef = ref()
   const loading = ref(false)
   const submitting = ref(false)
@@ -308,6 +320,7 @@
             })
       ])
 
+      preview.value = rolePermissions.preview ?? []
       permissionTree.value = buildPermissionTree(catalog)
       checkedPermissionKeys.value = (rolePermissions.permissions || []).map(String)
       defaultExpandedPermissionKeys.value = permissionTree.value[0]?.value

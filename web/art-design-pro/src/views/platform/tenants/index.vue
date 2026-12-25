@@ -29,7 +29,14 @@
         <el-table-column label="联系人" min-width="120" prop="contactName" />
         <el-table-column label="手机号" min-width="140" prop="contactMobile" />
         <el-table-column label="套餐" min-width="140" prop="packageName" />
-        <el-table-column label="到期时间" min-width="170" prop="packageExpiredAt" />
+        <el-table-column label="到期时间" min-width="195">
+          <template #default="{ row }"
+            >{{ row.packageExpiredAt || '—' }}
+            <el-tag v-if="expiry(row.packageExpiredAt)" type="warning">{{
+              expiry(row.packageExpiredAt)
+            }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" prop="status" width="100">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'info'">
@@ -40,7 +47,7 @@
         <el-table-column fixed="right" label="操作" width="280">
           <template #default="{ row }">
             <el-button link type="primary" @click="openForm(row)">编辑</el-button>
-            <el-button link type="primary" @click="openPackage(row)">改套餐</el-button>
+            <el-button link type="primary" @click="openPackage(row)">续费 / 改套餐</el-button>
             <el-button link type="primary" @click="openPassword(row)">重置密码</el-button>
             <el-button
               :loading="enteringId === row.id"
@@ -119,7 +126,8 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="packageVisible" title="修改套餐" width="520px">
+    <el-dialog v-model="packageVisible" title="续费 / 改套餐" width="min(520px, 95%)">
+      <el-alert v-if="impact" :title="impact" :closable="false" type="warning" class="mb-4" />
       <el-form label-width="96px">
         <el-form-item label="套餐">
           <el-select
@@ -152,7 +160,13 @@
       </el-form>
       <template #footer>
         <el-button @click="packageVisible = false">取消</el-button>
-        <el-button :loading="packageSaving" type="primary" @click="savePackage">保存</el-button>
+        <el-button
+          :disabled="checkingImpact"
+          :loading="packageSaving"
+          type="primary"
+          @click="savePackage"
+          >保存</el-button
+        >
       </template>
     </el-dialog>
 
@@ -174,13 +188,14 @@
 </template>
 
 <script setup lang="ts">
-  import { nextTick, onMounted, reactive, ref } from 'vue'
+  import { computed, nextTick, watch, onMounted, reactive, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import {
     fetchChangePlatformTenantPackage,
     fetchImpersonatePlatformTenant,
     fetchPlatformPackages,
+    fetchPlatformPackagePermissions,
     fetchPlatformTenants,
     fetchResetPlatformTenantPassword,
     fetchSavePlatformTenant,
@@ -258,10 +273,58 @@
     }
   }
 
+  const originalPackage = ref(0)
+  const checkingImpact = ref(false)
+  const impact = ref('')
+  function expiry(value?: string) {
+    if (!value) return ''
+    const days = (Date.parse(value.replace(' ', 'T')) - Date.now()) / 86400000
+    return days <= 0 ? '已到期' : days <= 7 ? '7 天内到期' : ''
+  }
+  const targetPackage = computed(() => (packageVisible.value ? packageForm.packageId : 0))
+  watch(targetPackage, async (target, _, cleanup) => {
+    let active = true
+    cleanup(() => {
+      active = false
+    })
+    impact.value = ''
+    checkingImpact.value = false
+    if (!originalPackage.value || !target || target === originalPackage.value) return
+    checkingImpact.value = true
+    try {
+      const [before, after] = await Promise.all(
+        [originalPackage.value, target].map((id) => fetchPlatformPackagePermissions(id))
+      )
+      if (!active) return
+      const removed: string[] = []
+      for (const menu of before.catalog.menus.flatMap((group) => group.children)) {
+        if (!before.checked.includes(menu.meta.authMark)) continue
+        if (!after.checked.includes(menu.meta.authMark)) {
+          removed.push(menu.meta.title)
+          continue
+        }
+        for (const action of menu.actions) {
+          if (
+            before.checkedActions.includes(action.authMark) &&
+            !after.checkedActions.includes(action.authMark)
+          )
+            removed.push(menu.meta.title + ' · ' + action.title)
+        }
+      }
+      impact.value = removed.length
+        ? '新套餐将移除以下权限：' + removed.join('、')
+        : '新套餐未减少已选菜单及操作权限'
+    } catch {
+      if (active) impact.value = '暂时无法比对套餐权限，请先核对套餐配置'
+    } finally {
+      if (active) checkingImpact.value = false
+    }
+  })
   const openPackage = async (row: any) => {
     if (packageOptions.value.length === 0) {
       await loadPackageOptions()
     }
+    originalPackage.value = row.packageId || 0
     Object.assign(packageForm, {
       id: row.id,
       packageId: row.packageId || undefined,

@@ -2637,7 +2637,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property app\\merchant\\model\\SalesOrder\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 2
 			path: app/merchant/service/finance/DealerCompensationService.php
 
 		-

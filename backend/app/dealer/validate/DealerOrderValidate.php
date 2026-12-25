@@ -42,7 +42,7 @@ final class DealerOrderValidate extends BaseValidate
     protected array $scenes = [
         'preview' => self::PREVIEW_FIELDS,
         'submit' => [...self::PREVIEW_FIELDS, ...self::SUBMIT_FIELDS],
-        'assistedPreview' => [...self::PREVIEW_FIELDS, 'customer_id', 'exchange_return_id'],
+        'assistedPreview' => [...self::PREVIEW_FIELDS, 'customer_id', 'sales_shares', 'exchange_return_id'],
         'assistedImport' => ['store_id', 'customer_id', 'text'],
         'assistedSubmit' => [...self::PREVIEW_FIELDS, ...self::SUBMIT_FIELDS, 'customer_id', 'sales_shares', 'exchange_return_id'],
     ];

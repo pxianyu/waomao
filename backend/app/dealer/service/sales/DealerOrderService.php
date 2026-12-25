@@ -699,6 +699,36 @@ final class DealerOrderService
             });
     }
 
+    public function setupProgress(): array
+    {
+        if (!(int)CurrentUserContext::user()?->getAttribute('is_super')) {
+            return [];
+        }
+        $tenant = CurrentUserContext::tenantId();
+        $checks = [
+            'DmsStores' => static fn () => SalesStore::accessible()->where('enabled', 1)->exists(),
+            'DmsStaff' => static fn () => \app\merchant\model\User::queryNotDeleted()->where(['status' => 1, 'is_super' => 0])->exists(),
+            'DmsRoles' => static fn () => \app\merchant\model\Role::queryNotDeleted()->where('status', 1)
+                ->where('code', '<>', 'TENANT_ADMIN_' . $tenant)->exists(),
+            'DmsProducts' => static fn () => (new DealerCompensationService())->ruleProducts()
+                ->where('products.status', 1)->where('dealer_standard_price', '>', 0)->exists(),
+            'DmsDealers' => static fn () => (new \app\merchant\repository\crm\CustomerCareRepository())->customers()
+                ->where('c.dealer_status', 'ACTIVE')->exists(),
+            'DmsCompensationProfiles' => static fn () => CurrentUserContext::canAny(['waimao.page.dealer_compensation.manage'])
+                && Db::table('employee_salary_profiles')->where(['tenant_id' => $tenant, 'status' => 1])->exists()
+                && Db::table('dealer_commission_rules')->where('tenant_id', $tenant)
+                    ->where('starts_on', '<=', date('Y-m-d'))->where('ends_on', '>=', date('Y-m-d'))->exists(),
+            'DmsOrders' => fn () => $this->merchantOrders()->whereIn('sales_status_code', self::CONFIRMED_STATES)->exists(),
+        ];
+        $progress = [];
+        foreach ($checks as $name => $check) {
+            if (CurrentUserContext::canAny(['waimao.menu.' . $name])) {
+                $progress[$name] = $check();
+            }
+        }
+        return $progress;
+    }
+
     /** 统一工作台计数和列表的待发货规则，排除有待处理变更的订单。 */
     public function awaitingShipment(Builder $orders, bool $overdue = false): Builder
     {

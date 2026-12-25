@@ -1,6 +1,9 @@
 import request from '@/utils/http'
 
 export interface CarePlan {
+  quick?: boolean
+  previous_action?: string
+  risk_state?: string
   tier: string
   interval: number
   cycle: number
@@ -12,6 +15,8 @@ export interface CarePlan {
   competitors: string
   share?: string
   profit?: string
+  attributed_profit?: string
+  attribution_source?: string
   source: string
   method: string
   purpose: string
@@ -46,6 +51,7 @@ export interface CareCustomer {
 }
 
 export interface CareReport {
+  draft_scope: string
   items: CareCustomer[]
   owners: Record<string, string>
   total: number
@@ -58,6 +64,14 @@ export interface CareReport {
     risk: number
     minutes: number
     cost: string
+    handling: number[]
+    recovery: number[]
+    conversion: number[] | null
+    churn?: number[]
+    maintenance_return: { profit: string; ratio: string } | null
+    coverage: number[]
+    completion: number[]
+    timely: number[]
     retention?: number[]
     repeat?: number[]
     activation?: number[]

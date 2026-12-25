@@ -340,13 +340,24 @@ test('merchant schedules next customer review', async ({ page }, info) => {
   await page.locator('input[type="password"]').fill(requiredEnvironment('E2E_MERCHANT_PASSWORD'))
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/#\/waimao\/dms-overview\/workbench/, { timeout: 30_000 })
-  await navigateHash(page, '/waimao/dms-customers/dealers', '经销商管理')
-
+  await page.getByText('开店与首单指引', { exact: true }).click()
+  await expect(page.getByText(/商品与价格/).last()).toBeVisible()
+  await expect(page.getByText(/按启用门店/)).toBeVisible({ timeout: 15000 })
+  await page.getByText('待维护客户', { exact: true }).click()
+  await expect(page.getByText('维护覆盖率', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('维护覆盖率', { exact: true })).toBeHidden()
   const care = '/api/customers/care'
   const report = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(care))
   await page.getByText('客户经营', { exact: true }).click()
   expect((await (await report).json()).code).toBe(0)
   await page.getByText('维护客户', { exact: true }).first().click()
+  await page.getByLabel('跟进结果', { exact: true }).last().fill('待补充库存')
+  await page.getByText('存草稿', { exact: true }).click()
+  await page.getByText('关闭', { exact: true }).last().click()
+  await expect(page.getByText('存草稿', { exact: true })).toBeHidden()
+  await page.getByText('维护客户', { exact: true }).first().click()
+  await expect(page.getByLabel('跟进结果', { exact: true }).last()).toHaveValue('待补充库存')
   for (const label of ['经营现状', '需求或问题', '提供的方案', '跟进结果', '下次事项']) {
     await page.getByLabel(label, { exact: true }).last().fill('确认库存与下一次采购计划')
   }

@@ -131,6 +131,7 @@ test('dealer and merchant reconcile a partial delivery', async ({ page, browser 
     await openPage(page, 'dealer/orders?store_id=0&id=' + order.id, 'dealer/orders/shipments')
     await page.getByText('确认收货', { exact: true }).click()
     await submit(page, '确定', 'dealer/orders/receive')
+    await expect(page.getByText('已签收', { exact: true })).toBeVisible()
     await openPage(page, 'dealer/billing?store_id=0', 'dealer/reports')
     await page.getByText('付款记录', { exact: true }).click()
     await page.getByLabel('付款金额', { exact: true }).fill('14.05')

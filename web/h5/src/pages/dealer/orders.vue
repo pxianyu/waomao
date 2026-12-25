@@ -264,7 +264,6 @@ async function receive(shipment: DealerShipment) {
   try {
     row.sales_status_code = (await receiveDealerShipment(row.id, shipment.id)).status
     await open(row)
-    uni.showToast({ title: '已确认收货', icon: 'success' })
   }
   catch {
     error.value = '签收未完成，请重试。'
@@ -599,7 +598,7 @@ onShow(() => {
           <view v-for="shipment in shipments" :key="shipment.id" class="dealer-paper dealer-block">
             <view class="dealer-summary-line">
               <text class="order-item-name">{{ shipment.replacement_return_id ? '补发批次' : '发货批次' }} {{ shipment.id }}</text>
-              <text v-if="shipment.received_at" class="dealer-pill dealer-pill--success">已签收</text>
+              <text v-if="shipment.received_at" class="dealer-pill dealer-pill--success" role="status">已签收</text>
             </view>
             <view class="dealer-micro dealer-figure">
               {{ shipment.created_at }}

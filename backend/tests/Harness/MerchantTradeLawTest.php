@@ -677,6 +677,11 @@ final class MerchantTradeLawTest extends HttpTestCase
             $locked = $this->post($path, $period + ['action' => $action], $this->merchant)['id'];
         }
         $this->refundAfterClose($order, $shipment);
+        $reversed = Db::table('dealer_commission_events')->where([
+            'tenant_id' => $this->tenant, 'order_id' => $order, 'recipient_type' => 'EMPLOYEE', 'recipient_id' => $employee,
+            'reverses_id' => $events[0]->id,
+        ])->where('created_at', '>=', date('Y-m-01'))->pluck('amount');
+        self::assertSame(['-5.0000'], $reversed->all());
         $old = Db::table('payroll_slips')->where(['tenant_id' => $this->tenant, 'id' => $locked])->first();
         self::assertSame('CONFIRMED', $old->status);
         self::assertSame('5010.0000', $old->net_salary);
@@ -696,11 +701,16 @@ final class MerchantTradeLawTest extends HttpTestCase
         $previous = Db::table('system_settings')->where(['tenant_id' => $this->tenant, 'setting_key' => $key])->value('setting_value');
         $this->post($settings, [$key => '1'], $this->merchant);
         try {
-            $id = $this->post('dealer/orders/returns', [
+            $claim = [
                 'order_id' => $order, 'shipment_id' => $shipment, 'kind' => 'REFUND_ONLY',
                 'reason' => '跨月退款', 'items' => $this->basket(1)['items'], 'request_id' => bin2hex(random_bytes(16)),
-            ], $this->dealer)['id'];
-            $this->post('dealer-orders/returns/change', ['id' => $id, 'action' => 'approve', 'reason' => '同意退款'], $this->merchant);
+            ];
+            $id = $this->post('dealer/orders/returns', $claim, $this->dealer)['id'];
+            $approval = ['id' => $id, 'action' => 'approve', 'reason' => '同意退款'];
+            $this->post('dealer-orders/returns/change', $approval, $this->merchant);
+            self::assertSame($id, $this->post('dealer/orders/returns', $claim, $this->dealer)['id']);
+            [, $duplicate] = $this->json('POST', '/api/dealer-orders/returns/change', $approval, $this->merchant);
+            self::assertSame(409, $duplicate['code']);
         } finally {
             $this->post($settings, [$key => (string)$previous], $this->merchant);
         }
@@ -942,8 +952,11 @@ final class MerchantTradeLawTest extends HttpTestCase
             $settled = $this->post('dealer-compensation/payroll', $settle, $this->merchant)['id'];
             $this->refundAfterClose($order, $shipment);
             self::assertSame($settled, $this->post('dealer-compensation/payroll', $settle, $this->merchant)['id']);
-            self::assertSame('18.0000', (clone $rows)->where('store_settlement_id', $settled)->value('amount'));
-            self::assertSame('-6.0000', (clone $rows)->whereNull('store_settlement_id')->where('created_at', '>=', date('Y-m-01'))->value('amount'));
+            $original = (clone $rows)->where('store_settlement_id', $settled)->sole();
+            self::assertSame('18.0000', $original->amount);
+            $reversal = (clone $rows)->whereNull('store_settlement_id')->where('created_at', '>=', date('Y-m-01'))->sole();
+            self::assertSame($original->id, $reversal->reverses_id);
+            self::assertSame('-6.0000', $reversal->amount);
         }
     }
 }

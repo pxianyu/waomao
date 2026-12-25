@@ -160,6 +160,26 @@ final class MerchantTradeLawTest extends HttpTestCase
         $payload = $plan + ['action' => 'import', 'preview_key' => $review['preview_key']];
         $this->post('dealer/cart', $payload, $this->dealer);
         self::assertSame(409, $this->json('POST', '/api/dealer/cart', $payload, $this->dealer)[1]['code']);
+        $edit = $this->basket(3) + ['expected_items' => $this->basket(2)['items']];
+        self::assertSame(409, $this->json('POST', '/api/dealer/cart', $edit, $this->dealer)[1]['code']);
+        $edit['expected_items'] = array_reverse($plan['items']);
+        $this->post('dealer/cart', $edit, $this->dealer);
+        $address = ['store_id' => 0, 'recipient' => '收货人', 'phone' => '13800000000', 'address' => '旧地址'];
+        $addressId = $this->post('dealer/addresses/save', $address, $this->dealer)['id'];
+        $this->post('dealer/addresses/save', ['id' => $addressId, 'address' => '新地址'] + $address, $this->dealer);
+        $checkout = $this->basket(3) + $address + ['from_cart' => true, 'delivery' => 'DELIVERY', 'address_id' => $addressId,
+            'request_id' => $this->reference, 'preview_key' => $this->post('dealer/orders/preview', $this->basket(3), $this->dealer)['preview_key']];
+        $submit = '/api/dealer/orders/submit';
+        self::assertSame(409, $this->json('POST', $submit, $checkout, $this->dealer)[1]['code']);
+        $checkout['address'] = '新地址';
+        $this->post('dealer/cart', $this->basket(4), $this->dealer);
+        self::assertSame(409, $this->json('POST', $submit, $checkout, $this->dealer)[1]['code']);
+        $this->post('dealer/cart', $this->basket(3), $this->dealer);
+        $created = $this->post('dealer/orders/submit', $checkout, $this->dealer);
+        self::assertSame($created['id'], $this->post('dealer/orders/submit', $checkout, $this->dealer)['id']);
+        $checkout['request_id'] .= '-other';
+        self::assertSame(409, $this->json('POST', $submit, $checkout, $this->dealer)[1]['code']);
+        self::assertSame(409, $this->json('POST', '/api/dealer/cart', $edit, $this->dealer)[1]['code']);
         $product->update(['dealer_order_units' => null]);
         $invalid = $this->json('GET', $path . '&preview=1', null, $this->dealer)[1]['data'];
         self::assertNull($invalid['preview_key']);
@@ -439,6 +459,27 @@ final class MerchantTradeLawTest extends HttpTestCase
         $first = $this->post($path, $allocation, $this->merchant);
         self::assertSame($first['id'], $this->post($path, $allocation, $this->merchant)['id']);
         self::assertSame('60.0000', $bill->value('received_amount'));
+        $details = '/api/dealer-finance/receivables?voucher_id=' . $id;
+        $ledger = $this->json('GET', $details, null, $this->merchant)[1]['data'];
+        self::assertSame('0.0000', $ledger['unallocated']);
+        self::assertSame($first['id'], $ledger['allocations'][0]['id']);
+        $reverse = ['id' => $id, 'reverses_id' => $first['id'], 'request_id' => $this->reference . '-reverse'];
+        $reversal = $this->post($path, $reverse, $this->merchant);
+        self::assertSame($reversal['id'], $this->post($path, $reverse, $this->merchant)['id']);
+        self::assertSame('0.0000', $bill->value('received_amount'));
+        $ledger = $this->json('GET', $details, null, $this->merchant)[1]['data'];
+        self::assertSame('60.0000', $ledger['items'][0]['suggested_amount']);
+        self::assertSame($reversal['id'], $ledger['allocations'][1]['reversed_by']);
+        self::assertSame($first['id'], $ledger['allocations'][0]['reverses_id']);
+        $this->post($path, ['amount' => '59.994', 'request_id' => $this->reference . '-partial'] + $allocation, $this->merchant);
+        $ledger = $this->json('GET', $details, null, $this->merchant)[1]['data'];
+        self::assertSame('0.0060', $ledger['items'][0]['suggested_amount']);
+        $filtered = $this->json('GET', $details . '&keyword=unmatched', null, $this->merchant)[1]['data'];
+        self::assertSame([], $filtered['items']);
+        self::assertSame($ledger['allocations'], $filtered['allocations']);
+        $number = rawurlencode($ledger['items'][0]['receivable_no']);
+        $found = $this->json('GET', $details . '&keyword=' . $number, null, $this->merchant)[1]['data'];
+        self::assertSame($ledger['items'][0], $found['items'][0]);
     }
 
     private function employee(): int
@@ -538,6 +579,56 @@ final class MerchantTradeLawTest extends HttpTestCase
         self::assertSame($this->product, $line['product_id']);
         self::assertSame(3, $line['cancelled_quantity']);
         self::assertSame('200.0000', Db::table('receivables')->where($scope + ['customer_id' => $this->customer])->sum('total_amount'));
+        $this->assertCancellationAfterReceipt();
+    }
+
+    protected function assertCancellationAfterReceipt(): void
+    {
+        $order = $this->submit(3);
+        $this->confirm($order);
+        $shipment = $this->ship($order, 2);
+        $this->post('dealer/orders/receive', ['id' => $order, 'shipment_id' => $shipment], $this->dealer);
+        $scope = ['tenant_id' => $this->tenant];
+        $bill = Db::table('receivables')->where($scope + ['source_type' => 'DEALER_SHIPMENT', 'source_id' => $shipment]);
+        $options = $this->json('GET', '/api/dealer/finance/vouchers?store_id=0', null, $this->dealer)[1]['data'];
+        $voucher = $this->post('dealer/finance/vouchers/register', [
+            'store_id' => 0, 'amount' => '200', 'payment_date' => date('Y-m-d'), 'reference' => $this->reference,
+            'receipt_account_key' => $options['receipt_account']['key'] ?? null,
+        ], $this->dealer)['id'];
+        $this->post('dealer-finance/vouchers/review', ['id' => $voucher, 'action' => 'confirm', 'reason' => '到账'], $this->merchant);
+        $entry = $this->post('dealer-finance/vouchers/allocate', ['id' => $voucher, 'receivable_id' => $bill->value('id'),
+            'amount' => '200', 'request_id' => $this->reference], $this->merchant)['id'];
+        $sales = Db::table('sales_orders')->where($scope + ['id' => $order]);
+        self::assertSame('PARTIAL', $sales->value('payment_status'));
+        $key = 'dealer_after_sales_enabled';
+        $previous = Db::table('system_settings')->where($scope + ['setting_key' => $key])->value('setting_value');
+        $this->post('system/settings/after-sales', [$key => '1'], $this->merchant);
+        try {
+            $change = 'dealer-orders/returns/change';
+            $claim = ['order_id' => $order, 'shipment_id' => $shipment, 'kind' => 'DAMAGED',
+                'reason' => '破损', 'items' => $this->basket(1)['items'], 'request_id' => $this->reference];
+            $id = $this->post('dealer/orders/returns', $claim, $this->dealer)['id'];
+            $this->post($change, ['id' => $id, 'action' => 'approve', 'reason' => '批准补发'], $this->merchant);
+            $this->post($change, ['id' => $id, 'action' => 'replace', 'reason' => '补发', 'carrier' => '验收', 'tracking_no' => $this->reference], $this->merchant);
+            $result = $this->post('dealer-orders/cancel', ['id' => $order, 'reason' => '取消余量'], $this->merchant);
+            self::assertSame('DEALER_COMPLETED', $result['status']);
+            self::assertSame('RECEIVED', $sales->value('receipt_status'));
+            self::assertSame('PAID', $sales->value('payment_status'));
+            $replacement = Db::table('dealer_shipments')->where($scope + ['replacement_return_id' => $id])->value('id');
+            $this->post('dealer/orders/receive', ['id' => $order, 'shipment_id' => $replacement], $this->dealer);
+            $refund = $this->post('dealer/orders/returns', ['kind' => 'REFUND_ONLY', 'shipment_id' => $replacement,
+                'request_id' => $this->reference . '-refund'] + $claim, $this->dealer)['id'];
+            $reverse = ['id' => $voucher, 'reverses_id' => $entry, 'request_id' => $this->reference . '-reverse'];
+            foreach (['approve', 'refund'] as $action) {
+                $this->post($change, ['id' => $refund, 'action' => $action, 'reason' => '按原批次退款'], $this->merchant);
+                $blocked = $this->json('POST', '/api/dealer-finance/vouchers/allocate', $reverse, $this->merchant)[1];
+                self::assertSame(409, $blocked['code']);
+                self::assertStringContainsString('涉及退款', $blocked['msg']);
+            }
+            self::assertSame('100.0000', $bill->value('received_amount'));
+        } finally {
+            $this->post('system/settings/after-sales', [$key => (string)$previous], $this->merchant);
+        }
     }
 
     public function testPerformanceSeparatesSalesAndCollections(): void

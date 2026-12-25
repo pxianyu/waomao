@@ -455,16 +455,36 @@ final class MerchantTradeLawTest extends HttpTestCase
             'tenant_id' => $this->tenant, 'customer_id' => $this->customer, 'source_id' => $shipment,
         ]);
         [, $options] = $this->json('GET', '/api/dealer/finance/vouchers?store_id=0', null, $this->dealer);
-        $id = $this->post('dealer/finance/vouchers/register', [
+        $registration = [
             'store_id' => 0, 'amount' => '60', 'payment_date' => date('Y-m-d'), 'reference' => $this->reference,
             'receipt_account_key' => $options['data']['receipt_account']['key'] ?? null,
-        ], $this->dealer)['id'];
+        ];
+        $register = 'dealer/finance/vouchers/register';
+        $review = 'dealer-finance/vouchers/review';
+        $old = $this->post($register, $registration, $this->dealer)['id'];
+        $this->post($review, ['id' => $old, 'action' => 'reject', 'reason' => '日期错误'], $this->merchant);
+        self::assertSame(409, $this->json('POST', '/api/' . $register, $registration, $this->dealer)[1]['code']);
+        $wrong = ['replaces_id' => $old, 'reference' => $this->reference . '-other'] + $registration;
+        self::assertSame(409, $this->json('POST', '/api/' . $register, $wrong, $this->dealer)[1]['code']);
+        $registration['payment_date'] = date('Y-m-d', strtotime('-1 day'));
+        $registration['replaces_id'] = $old;
+        $id = $this->post($register, $registration, $this->dealer)['id'];
+        self::assertNotSame($old, $id);
+        self::assertSame($id, $this->post($register, $registration, $this->dealer)['id']);
+        $stale = ['id' => $old, 'action' => 'confirm', 'reason' => '旧页面'];
+        self::assertSame(409, $this->json('POST', '/api/' . $review, $stale, $this->merchant)[1]['code']);
+        $list = $this->json('GET', '/api/dealer/finance/vouchers?store_id=0', null, $this->dealer)[1]['data'];
+        self::assertSame('60.0000', $list['pending_amount']);
+        self::assertSame(['PENDING', 'REJECTED'], array_column($list['records'], 'status'));
+        self::assertSame('日期错误', $list['records'][1]['reason']);
+        self::assertSame([0, 0], array_column($list['records'], 'can_correct'));
         $allocation = ['id' => $id, 'receivable_id' => $bill->value('id'), 'amount' => '60', 'request_id' => $this->reference];
         $path = 'dealer-finance/vouchers/allocate';
         [, $blocked] = $this->json('POST', '/api/' . $path, $allocation, $this->merchant);
         self::assertNotSame(0, $blocked['code']);
         self::assertSame('0.0000', $bill->value('received_amount'));
         $this->post('dealer-finance/vouchers/review', ['id' => $id, 'action' => 'confirm', 'reason' => '验收到账'], $this->merchant);
+        self::assertSame('CONFIRMED', $this->post($register, $registration, $this->dealer)['status']);
         $first = $this->post($path, $allocation, $this->merchant);
         self::assertSame($first['id'], $this->post($path, $allocation, $this->merchant)['id']);
         self::assertSame('60.0000', $bill->value('received_amount'));
@@ -589,6 +609,79 @@ final class MerchantTradeLawTest extends HttpTestCase
         self::assertSame(3, $line['cancelled_quantity']);
         self::assertSame('200.0000', Db::table('receivables')->where($scope + ['customer_id' => $this->customer])->sum('total_amount'));
         $this->assertCancellationAfterReceipt();
+        $this->assertFixedCommissionAfterCancellation();
+        $this->assertGiftCancellationPreservesCredit();
+    }
+
+    protected function assertGiftCancellationPreservesCredit(): void
+    {
+        $this->post('dealer-credit/save', [
+            'store_id' => 0, 'customer_id' => $this->customer, 'enabled' => 1,
+            'credit_limit' => '5000', 'payment_terms_days' => 30, 'block_overdue' => 1,
+        ], $this->merchant);
+        $promotion = $this->post('dealer-promotions/save', [
+            'name' => $this->reference, 'store_id' => 0, 'minimum_amount' => '300',
+            'gift_product_id' => $this->product, 'gift_quantity' => 2, 'enabled' => true,
+            'start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d'),
+        ], $this->merchant);
+        try {
+            $order = $this->submit(3);
+        } finally {
+            Db::table('dealer_promotions')->where(['tenant_id' => $this->tenant, 'id' => $promotion['id']])->update(['enabled' => 0]);
+        }
+        $this->confirm($order);
+        $shipment = $this->ship($order, 3);
+        $path = '/api/dealer-credit?store_id=0&keyword=' . $this->reference;
+        $before = $this->json('GET', $path, null, $this->merchant)[1]['data']['items'][0];
+        $this->post('dealer-orders/cancel', ['id' => $order, 'reason' => '取消赠品'], $this->merchant);
+        foreach ([false, true] as $received) {
+            if ($received) {
+                $this->post('dealer/orders/receive', ['id' => $order, 'shipment_id' => $shipment], $this->dealer);
+            }
+            $after = $this->json('GET', $path, null, $this->merchant)[1]['data']['items'][0];
+            self::assertSame('0.0000', $after['pending_amount']);
+            self::assertSame($before['available_amount'], $after['available_amount']);
+        }
+    }
+
+    protected function assertFixedCommissionAfterCancellation(): void
+    {
+        $employee = $this->employee();
+        $this->post('dealer-compensation/rule', [
+            'recipient_type' => 'EMPLOYEE', 'recipient_id' => $employee, 'calculation' => 'FIXED_PER_ORDER',
+            'product_id' => $this->product, 'value' => '12', 'starts_on' => date('Y-m-d'), 'ends_on' => '9999-12-31',
+        ], $this->merchant);
+        $key = 'dealer_after_sales_enabled';
+        $previous = Db::table('system_settings')->where(['tenant_id' => $this->tenant, 'setting_key' => $key])->value('setting_value');
+        $this->post('system/settings/after-sales', [$key => '1'], $this->merchant);
+        try {
+            foreach ([[false, 2], [true, 2], [false, 1]] as [$cancelFirst, $quantity]) {
+                $order = $this->submit(3);
+                $this->confirm($order);
+                $shipment = $this->ship($order, 2);
+                $this->post('dealer/orders/receive', ['id' => $order, 'shipment_id' => $shipment], $this->dealer);
+                $cancel = ['id' => $order, 'reason' => '取消余量'];
+                if ($cancelFirst) {
+                    $this->post('dealer-orders/cancel', $cancel, $this->merchant);
+                }
+                $id = $this->post('dealer/orders/returns', [
+                    'order_id' => $order, 'shipment_id' => $shipment, 'kind' => 'REFUND_ONLY', 'reason' => '按单冲减',
+                    'items' => $this->basket($quantity)['items'], 'request_id' => $this->reference . '-' . $order,
+                ], $this->dealer)['id'];
+                $this->post('dealer-orders/returns/change', ['id' => $id, 'action' => 'approve', 'reason' => '同意退款'], $this->merchant);
+                if (!$cancelFirst) {
+                    $this->post('dealer-orders/cancel', $cancel, $this->merchant);
+                }
+                self::assertSame(409, $this->json('POST', '/api/dealer-orders/cancel', $cancel, $this->merchant)[1]['code']);
+                $events = Db::table('dealer_commission_events')->where(['tenant_id' => $this->tenant, 'order_id' => $order])->orderBy('id')->get();
+                self::assertSame($quantity === 2 ? ['12.0000', '-12.0000'] : ['12.0000'], $events->pluck('amount')->all());
+                if ($quantity === 2) {
+                    self::assertSame($events[0]->id, $events[1]->reverses_id);
+                }
+            }
+        } finally {
+            $this->post('system/settings/after-sales', [$key => (string)$previous], $this->merchant);
+        }
     }
 
     protected function assertCancellationAfterReceipt(): void

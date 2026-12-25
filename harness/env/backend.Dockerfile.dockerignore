@@ -25,6 +25,7 @@
 !backend/tests/Http/
 !backend/tests/Http/TenantIsolationHttpTest.php
 !backend/tests/Http/DealerAccountHttpTest.php
+!backend/tests/Http/CustomerCareVolumeHttpTest.php
 !backend/tests/Http/PlatformTenantLifecycleHttpTest.php
 !backend/tests/Http/RoleAuthorizationHttpTest.php
 !backend/tests/Http/OperationLogHttpTest.php

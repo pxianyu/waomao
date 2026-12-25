@@ -56,11 +56,9 @@ if (($argv[1] ?? null) === 'http') {
     if (!$connection->table(app\database\tables\VueMenusDataBase::TABLE)->exists()) {
         throw new RuntimeException('Migrated Vue menu is missing.');
     }
-    $response = file_get_contents('http://127.0.0.1:18787/health', context: stream_context_create([
-        'http' => ['timeout' => 2, 'follow_location' => 0],
-    ]));
+    [$status, $response] = Tests\Harness\LocalHttpClient::request('http://127.0.0.1:18787/health', 2);
     $health = json_decode($response, true, flags: JSON_THROW_ON_ERROR);
-    if ($health['code'] !== 0 || $health['data']['service'] !== 'waimao-backend') {
+    if ($status !== 200 || $health['code'] !== 0 || $health['data']['service'] !== 'waimao-backend') {
         throw new RuntimeException('Webman HTTP readiness failed.');
     }
 }

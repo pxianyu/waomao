@@ -112,6 +112,13 @@ final class PlatformTenantLifecycleHttpTest extends HttpTestCase
                 'password' => $password,
             ]);
             self::assertSame(0, $beforeDisable['code'] ?? null);
+            $tenant = Db::table('waimao_tenants')->where('id', $tenantId);
+            $originalExpiry = $tenant->value('package_expired_at');
+            $tenant->update(['package_expired_at' => date('Y-m-d H:i:s', strtotime('-1 day'))]);
+            [, $expired] = $this->json('POST', '/api/auth/login', ['username' => $username, 'password' => $password]);
+            self::assertNotSame(0, $expired['code']);
+            self::assertArrayNotHasKey('accessToken', (array)$expired['data']);
+            $tenant->update(['package_expired_at' => $originalExpiry]);
 
             [, $disabled] = $this->json('POST', '/api/platform/tenants/status', [
                 'id' => $tenantId,

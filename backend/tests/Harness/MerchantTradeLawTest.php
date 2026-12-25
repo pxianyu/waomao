@@ -386,6 +386,50 @@ final class MerchantTradeLawTest extends HttpTestCase
         $scope = ['tenant_id' => $this->tenant];
         self::assertSame('500.0000', Db::table('receivables')->where($scope + ['customer_id' => $this->customer])->sum('total_amount'));
         self::assertEquals(5, Db::table('stock_ledgers')->where($scope + ['product_id' => $this->product, 'change_type' => 'OUT'])->sum('change_qty'));
+        $this->assertSplitWarehouses();
+    }
+
+    protected function assertSplitWarehouses(): void
+    {
+        $scope = ['tenant_id' => $this->tenant];
+        $other = Db::table('warehouses')->insertGetId($scope + ['warehouse_no' => $this->reference, 'name' => '分仓']);
+        $product = Db::table('products')->insertGetId($scope + [
+            'product_no' => $this->reference . 'B', 'name_zh' => '分仓商品', 'unit_code' => 'PCS',
+            'category_id' => Db::table('product_categories')->where($scope)->value('id'),
+            'package_unit' => '件', 'dealer_standard_price' => '30', 'created_by' => $this->owner,
+        ]);
+        Db::table('stock_ledgers')->insert($scope + [
+            'product_id' => $product, 'warehouse_id' => $other, 'change_type' => 'IN', 'change_qty' => 2,
+            'source_type' => 'TEST', 'source_id' => $product, 'occurred_at' => date('Y-m-d H:i:s'),
+        ]);
+        $data = $this->basket(1);
+        $data['items'][] = ['product_id' => $product, 'quantity' => 2];
+        $preview = $this->post('dealer/orders/preview', $data, $this->dealer);
+        $order = $this->post('dealer/orders/submit', $data + [
+            'preview_key' => $preview['preview_key'], 'request_id' => bin2hex(random_bytes(16)),
+            'delivery' => 'PICKUP', 'recipient' => '分仓验收', 'phone' => '13800000000',
+        ], $this->dealer)['id'];
+        $confirm = ['id' => $order, 'warehouse_id' => $this->warehouse];
+        $reserved = Db::table('dealer_stock_reservations')->where($scope + ['order_id' => $order]);
+        [, $rejected] = $this->json('POST', '/api/dealer-orders/confirm', $confirm, $this->merchant);
+        self::assertNotSame(0, $rejected['code']);
+        self::assertFalse($reserved->exists());
+        $this->post('dealer-orders/confirm', $confirm + ['warehouses' => [$product => $other]], $this->merchant);
+        self::assertEquals($other, (clone $reserved)->where('product_id', $product)->value('warehouse_id'));
+        $batch = ['id' => $order, 'request_id' => bin2hex(random_bytes(16))];
+        [, $rejected] = $this->json('POST', '/api/dealer-orders/ship', $batch + $data, $this->merchant);
+        self::assertNotSame(0, $rejected['code']);
+        self::assertSame(2, $reserved->count());
+        $first = $this->ship($order, 1);
+        $batch['items'] = [$data['items'][1]];
+        $last = $this->post('dealer-orders/ship', $batch, $this->merchant);
+        self::assertSame($last['id'], $this->post('dealer-orders/ship', $batch, $this->merchant)['id']);
+        self::assertFalse($reserved->exists());
+        self::assertEquals(2, Db::table('stock_ledgers')->where($scope + [
+            'warehouse_id' => $other, 'product_id' => $product, 'change_type' => 'OUT', 'source_id' => $last['id'],
+        ])->sum('change_qty'));
+        self::assertSame('160.0000', Db::table('receivables')->where($scope + ['source_type' => 'DEALER_SHIPMENT'])
+            ->whereIn('source_id', [$first, $last['id']])->sum('total_amount'));
     }
 
     public function testAssistedOrderCannotBeSelfApproved(): void
@@ -444,6 +488,41 @@ final class MerchantTradeLawTest extends HttpTestCase
         self::assertSame('240.0000', Db::table('payables')->where($scope + [
             'accounting_store_id' => $store, 'source_id' => $receipt,
         ])->value('total_amount'));
+        foreach (['before', 'after', 'all'] as $mode) {
+            $request['request_id'] = bin2hex(random_bytes(18));
+            $id = $this->post($path, $request, $this->merchant)['id'];
+            $this->post($path, [
+                'id' => $id, 'action' => 'confirm', 'warehouse_id' => $this->warehouse,
+                'customer_id' => $this->customer, 'supplier_id' => $supplier, 'prices' => [$this->product => '60'],
+            ], $this->merchant);
+            $supply = Db::table('dealer_store_replenishments')->where(['tenant_id' => $this->tenant, 'id' => $id]);
+            $sale = $supply->value('sales_order_id');
+            $batch = ['id' => $id, 'store_id' => $store, 'items' => $this->basket($mode === 'all' ? 4 : 2)['items']];
+            if ($mode !== 'all') {
+                $ship = $this->post($path, $batch + ['action' => 'ship', 'request_id' => bin2hex(random_bytes(18))], $this->merchant)['id'];
+                $receive = $batch + ['action' => 'receive', 'shipment_id' => $ship, 'request_id' => bin2hex(random_bytes(18))];
+                if ($mode === 'after') {
+                    $received = $this->post($path, $receive, $this->merchant)['id'];
+                }
+            }
+            $cancel = $batch + ['action' => 'cancel', 'reason' => '双方确认减量', 'request_id' => bin2hex(random_bytes(18))];
+            $event = $this->post($path, $cancel, $this->merchant)['id'];
+            self::assertSame($event, $this->post($path, $cancel, $this->merchant)['id']);
+            self::assertFalse(Db::table('dealer_stock_reservations')->where(['tenant_id' => $this->tenant, 'order_id' => $sale])->exists());
+            self::assertFalse(Db::table('stock_ledgers')->where($scope + ['source_id' => $event])->exists());
+            self::assertSame($mode === 'all' ? '0.0000' : '120.0000', Db::table('sales_orders')->where(['tenant_id' => $this->tenant, 'id' => $sale])->value('final_amount'));
+            if ($mode === 'all') {
+                self::assertSame('CANCELLED', $supply->value('status'));
+                continue;
+            }
+            if ($mode === 'before') {
+                self::assertSame('CONFIRMED', $supply->value('status'));
+                $received = $this->post($path, $receive, $this->merchant)['id'];
+            }
+            self::assertSame('COMPLETED', $supply->value('status'));
+            self::assertSame('120.0000', Db::table('receivables')->where($scope + ['source_id' => $ship])->value('total_amount'));
+            self::assertSame('120.0000', Db::table('payables')->where($scope + ['source_id' => $received])->value('total_amount'));
+        }
     }
 
     public function testVoucherAllocationIsIdempotent(): void
@@ -590,6 +669,51 @@ final class MerchantTradeLawTest extends HttpTestCase
         self::assertSame('该期间提成流水有变动，请重新生成工资草案', $stale['msg']);
         self::assertSame($slip, $this->post($path, $payroll + ['action' => 'draft'], $this->merchant)['id']);
         self::assertSame('5010.0000', $salary->value('net_salary'));
+        $closed = date('Y-m', strtotime('first day of last month'));
+        $period = ['user_id' => $employee, 'month' => $closed];
+        Db::table('dealer_commission_events')->where(['tenant_id' => $this->tenant, 'order_id' => $order])
+            ->update(['created_at' => $closed . '-15 10:00:00']);
+        foreach (['draft', 'review', 'lock'] as $action) {
+            $locked = $this->post($path, $period + ['action' => $action], $this->merchant)['id'];
+        }
+        $this->refundAfterClose($order, $shipment);
+        $reversed = Db::table('dealer_commission_events')->where([
+            'tenant_id' => $this->tenant, 'order_id' => $order, 'recipient_type' => 'EMPLOYEE', 'recipient_id' => $employee,
+            'reverses_id' => $events[0]->id,
+        ])->where('created_at', '>=', date('Y-m-01'))->pluck('amount');
+        self::assertSame(['-5.0000'], $reversed->all());
+        $old = Db::table('payroll_slips')->where(['tenant_id' => $this->tenant, 'id' => $locked])->first();
+        self::assertSame('CONFIRMED', $old->status);
+        self::assertSame('5010.0000', $old->net_salary);
+        [, $blocked] = $this->json('POST', '/api/' . $path, $period + ['action' => 'draft'], $this->merchant);
+        self::assertSame(409, $blocked['code']);
+        $adjust = ['action' => 'adjust', 'id' => $locked, 'month' => date('Y-m'), 'amount' => '2', 'reason' => '补差', 'request_id' => bin2hex(random_bytes(18))];
+        $adjustment = $this->post($path, $adjust, $this->merchant)['id'];
+        self::assertSame($adjustment, $this->post($path, $adjust, $this->merchant)['id']);
+        $this->post($path, $payroll + ['action' => 'draft'], $this->merchant);
+        self::assertSame('4997.0000', $salary->value('net_salary'));
+    }
+
+    protected function refundAfterClose(int $order, int $shipment): void
+    {
+        $key = 'dealer_after_sales_enabled';
+        $settings = 'system/settings/after-sales';
+        $previous = Db::table('system_settings')->where(['tenant_id' => $this->tenant, 'setting_key' => $key])->value('setting_value');
+        $this->post($settings, [$key => '1'], $this->merchant);
+        try {
+            $claim = [
+                'order_id' => $order, 'shipment_id' => $shipment, 'kind' => 'REFUND_ONLY',
+                'reason' => '跨月退款', 'items' => $this->basket(1)['items'], 'request_id' => bin2hex(random_bytes(16)),
+            ];
+            $id = $this->post('dealer/orders/returns', $claim, $this->dealer)['id'];
+            $approval = ['id' => $id, 'action' => 'approve', 'reason' => '同意退款'];
+            $this->post('dealer-orders/returns/change', $approval, $this->merchant);
+            self::assertSame($id, $this->post('dealer/orders/returns', $claim, $this->dealer)['id']);
+            [, $duplicate] = $this->json('POST', '/api/dealer-orders/returns/change', $approval, $this->merchant);
+            self::assertSame(409, $duplicate['code']);
+        } finally {
+            $this->post($settings, [$key => (string)$previous], $this->merchant);
+        }
     }
 
     public function testPartialCancellationOnlyBillsShippedQuantity(): void
@@ -748,6 +872,23 @@ final class MerchantTradeLawTest extends HttpTestCase
         self::assertSame('700.0000', $report['data']['collection_target']);
         self::assertSame('400.0000', $report['data']['sales']);
         self::assertSame('0.0000', $report['data']['collections']);
+        $pending = $this->submit(1);
+        Db::table('sales_orders')->where(['tenant_id' => $this->tenant, 'id' => $pending])->update(['owner_user_id' => $this->owner]);
+        $url = '/api/dealer-orders?id=' . $pending . '&handover_owner_id=';
+        foreach ([$this->owner => [$pending], $employee => []] as $owner => $expected) {
+            [, $list] = $this->json('GET', $url . $owner, null, $this->merchant);
+            self::assertSame(0, $list['code'], $list['msg']);
+            self::assertSame($expected, array_column($list['data']['records'], 'id'));
+        }
+        $this->post('system/users/delete', ['ids' => [$employee]], $this->merchant);
+        [, $history] = $this->json('GET', '/api/' . $path . '?' . http_build_query($target), null, $this->merchant);
+        self::assertSame(0, $history['code'], $history['msg']);
+        self::assertFalse($history['data']['employee_active']);
+        self::assertSame('400.0000', $history['data']['sales']);
+        [, $options] = $this->json('GET', '/api/dealer-compensation/options?kind=performance_employee&keyword=' . $this->reference, null, $this->merchant);
+        self::assertSame([$employee], array_column($options['data']['items'], 'id'));
+        [, $blocked] = $this->json('POST', '/api/' . $path, $target + ['sales_target' => '100'], $this->merchant);
+        self::assertNotSame(0, $blocked['code']);
     }
 
     public function testCustomerTiersApplyToWholeLineAtThreshold(): void
@@ -795,11 +936,27 @@ final class MerchantTradeLawTest extends HttpTestCase
             self::assertSame($enabled ? '18.0000' : '0.0000', $preview['commission_estimate']['STORE']);
             $order = $this->submit(3, $store);
             $this->confirm($order);
-            $this->ship($order, 3);
+            $shipment = $this->ship($order, 3);
             $events = Db::table('dealer_commission_events')->where([
                 'tenant_id' => $this->tenant, 'order_id' => $order, 'recipient_type' => 'STORE', 'recipient_id' => $store,
             ])->pluck('amount')->all();
             self::assertSame($enabled ? ['18.0000'] : [], $events);
+            if (!$enabled) {
+                continue;
+            }
+            $this->post('dealer/orders/receive', ['id' => $order, 'shipment_id' => $shipment], $this->dealer);
+            $month = date('Y-m', strtotime('first day of last month'));
+            $rows = Db::table('dealer_commission_events')->where(['tenant_id' => $this->tenant, 'order_id' => $order, 'recipient_type' => 'STORE']);
+            $rows->update(['created_at' => $month . '-15 10:00:00']);
+            $settle = ['action' => 'settle_store', 'store_id' => $store, 'accounting_store_id' => 0, 'month' => $month, 'reference' => $this->reference];
+            $settled = $this->post('dealer-compensation/payroll', $settle, $this->merchant)['id'];
+            $this->refundAfterClose($order, $shipment);
+            self::assertSame($settled, $this->post('dealer-compensation/payroll', $settle, $this->merchant)['id']);
+            $original = (clone $rows)->where('store_settlement_id', $settled)->sole();
+            self::assertSame('18.0000', $original->amount);
+            $reversal = (clone $rows)->whereNull('store_settlement_id')->where('created_at', '>=', date('Y-m-01'))->sole();
+            self::assertSame($original->id, $reversal->reverses_id);
+            self::assertSame('-6.0000', $reversal->amount);
         }
     }
 }

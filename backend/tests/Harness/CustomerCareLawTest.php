@@ -170,6 +170,20 @@ final class CustomerCareLawTest extends HttpTestCase
             . '&rwnr=' . urlencode('客户 #' . $ids[3] . ' '), null, $token);
         self::assertSame(0, $unfinished['code']);
         self::assertNotEmpty($unfinished['data']['records']);
+        self::assertSame($owner, $unfinished['data']['records'][0]['assign_user_id']);
+        $staffForm = ['id' => $agent, 'username' => $credentials['username'], 'name' => '维护测试', 'juese_id' => $roleId];
+        $sessions = Db::table('waimao_user_tokens')->where(['tenant_id' => $tenant, 'user_id' => $agent]);
+        self::assertSame(0, $this->json('POST', '/api/auth/login', $credentials)[1]['code']);
+        self::assertGreaterThanOrEqual(2, (clone $sessions)->whereNull('revoked_at')->count());
+        foreach ([false, true] as $enabled) {
+            self::assertSame(0, $this->json('POST', '/api/system/users/save', $staffForm + ['enabled' => $enabled], $token)[1]['code']);
+            self::assertFalse((clone $sessions)->whereNull('revoked_at')->exists());
+        }
+        self::assertSame(0, $this->json('POST', '/api/auth/login', $credentials)[1]['code']);
+        self::assertSame(1, (clone $sessions)->whereNull('revoked_at')->count());
+        self::assertSame(0, $this->json('POST', '/api/system/users/delete', ['ids' => [$agent]], $token)[1]['code']);
+        self::assertFalse((clone $sessions)->whereNull('revoked_at')->exists());
+        self::assertGreaterThanOrEqual(3, $sessions->count());
 
         $boundary = Db::table('dealer_shipments')->where('tenant_id', $tenant)->whereIn('order_id',
             Db::table('sales_orders')->where(['tenant_id' => $tenant, 'customer_id' => $ids[1]])->select('id'));

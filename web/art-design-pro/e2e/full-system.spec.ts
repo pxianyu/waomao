@@ -332,7 +332,7 @@ test('@full platform, merchant full menu and mobile acceptance', async ({ page }
   expect(problems.serverErrors).toEqual([])
 })
 
-test('merchant schedules next customer review', async ({ page }, info) => {
+async function loginMerchant(page: Page) {
   await page.goto('/#/auth/login')
   await page
     .getByPlaceholder(/账号|用户名|username/i)
@@ -340,6 +340,85 @@ test('merchant schedules next customer review', async ({ page }, info) => {
   await page.locator('input[type="password"]').fill(requiredEnvironment('E2E_MERCHANT_PASSWORD'))
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/#\/waimao\/dms-overview\/workbench/, { timeout: 30_000 })
+}
+
+test('merchant confirms and ships a split warehouse order', async ({ page, request }, info) => {
+  const { database } = await import('./harness/database')
+  const fixture = database('split')
+  const login = await request.post(backendUrl + '/api/dealer/auth/login', {
+    data: { username: fixture.owner, password: fixture.password }
+  })
+  const account = await login.json()
+  expect(account.code).toBe(0)
+  const headers = { Authorization: 'Bearer ' + account.data.token }
+  const items = [
+    { product_id: fixture.product, quantity: 1 },
+    { product_id: fixture.second, quantity: 2 }
+  ]
+  const preview = await request.post(backendUrl + '/api/dealer/orders/preview', {
+    headers,
+    data: { store_id: 0, items }
+  })
+  const quote = await preview.json()
+  expect(quote.code).toBe(0)
+  const submitted = await request.post(backendUrl + '/api/dealer/orders/submit', {
+    headers,
+    data: {
+      store_id: 0,
+      items,
+      preview_key: quote.data.preview_key,
+      request_id: crypto.randomUUID(),
+      delivery: 'PICKUP',
+      recipient: '分仓验收',
+      phone: '13800000000'
+    }
+  })
+  const order = await submitted.json()
+  expect(order.code).toBe(0)
+  await loginMerchant(page)
+  const dialog = page.locator('.el-dialog:visible')
+  async function openOrderAction(route: string, name: string) {
+    await page.goto('/#/waimao/' + route + '?id=' + order.data.id)
+    await dialog.locator('.el-dialog__headerbtn').click()
+    await expect(dialog).toBeHidden()
+    await page.getByRole('button', { name, exact: true }).click()
+  }
+  async function selectWarehouse(index: number, name: string) {
+    const select = dialog.locator('.el-select').nth(index)
+    await select.click()
+    const list = await select.getByRole('combobox').getAttribute('aria-controls')
+    await page
+      .locator('#' + list)
+      .getByRole('option', { name })
+      .click()
+  }
+  async function submit(action: string) {
+    const response = page.waitForResponse((r) => r.url().endsWith('/api/dealer-orders/' + action))
+    await dialog.locator('.el-button--primary').click()
+    const result = await (await response).json()
+    expect(result.code, result.msg).toBe(0)
+    await expect(dialog).toBeHidden()
+  }
+  await openOrderAction('dms-trade/orders', '确认')
+  await selectWarehouse(0, fixture.warehouses.product)
+  await selectWarehouse(1, fixture.warehouses.second)
+  await submit('confirm')
+  await openOrderAction('dms-supply/shipments', '发货')
+  await selectWarehouse(0, fixture.warehouses.second)
+  await expect(dialog.locator('.el-table__row')).toHaveCount(1)
+  await expect(dialog.locator('.el-table__row')).toContainText('split-' + fixture.product)
+  await dialog.getByRole('spinbutton').fill('2')
+  await dialog.getByRole('spinbutton').blur()
+  await dialog.screenshot({ path: info.outputPath('split-shipment.png') })
+  await submit('ship')
+  await expect(page.getByText('部分发货', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: '发货', exact: true }).click()
+  await expect(dialog.locator('.el-table__row')).toHaveCount(1)
+  await expect(dialog.locator('.el-select')).toContainText(fixture.warehouses.product)
+})
+
+test('merchant schedules next customer review', async ({ page }, info) => {
+  await loginMerchant(page)
   await page.getByText('开店与首单指引', { exact: true }).click()
   await expect(page.getByText(/商品与价格/).last()).toBeVisible()
   await expect(page.getByText(/按启用门店/)).toBeVisible({ timeout: 15000 })

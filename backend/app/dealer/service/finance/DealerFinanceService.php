@@ -97,7 +97,8 @@ final class DealerFinanceService
     }
 
     /** 在当前账套登记凭证并保证凭证编号幂等。 */
-    public function register(stdClass $account, int $storeId, string $amount, string $paymentDate, string $reference, ?string $attachment, ?string $receiptKey): int
+    public function register(stdClass $account, int $storeId, string $amount, string $paymentDate, string $reference,
+        ?string $attachment, ?string $receiptKey, int $replacesId): array
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $paymentDate);
         if (!preg_match('/^\d{1,14}(?:\.\d{1,4})?$/D', $amount) || !Money::gt($amount, '0')
@@ -106,7 +107,7 @@ final class DealerFinanceService
             throw new BusinessException('请填写转账日期、正数金额及银行流水号');
         }
         DealerEvidence::validate($attachment);
-        return Db::transaction(function () use ($account, $storeId, $amount, $paymentDate, $reference, $attachment, $receiptKey): int {
+        return Db::transaction(function () use ($account, $storeId, $amount, $paymentDate, $reference, $attachment, $receiptKey, $replacesId): array {
             Db::table('customers')->where(['tenant_id' => $account->tenant_id, 'id' => $account->customer_id])->lockForUpdate()->first(['id']);
             if ($storeId > 0) {
                 Db::table('sales_stores')->where(['tenant_id' => $account->tenant_id, 'id' => $storeId])->lockForUpdate()->first(['id']);
@@ -117,24 +118,32 @@ final class DealerFinanceService
                 'accounting_store_id' => $channel['mode'] === SalesStore::INDEPENDENT ? $storeId : 0,
                 'reference' => $reference,
             ];
-            $existing = Db::table('dealer_payment_vouchers')->where($scope)->first(['id', 'amount', 'payment_date', 'store_id', 'attachment', 'receipt_account']);
-            if ($existing) {
+            $existing = Db::table('dealer_payment_vouchers')->where($scope)->orderByDesc('id')->lockForUpdate()->first();
+            if ($existing && (int)$existing->store_id !== $storeId) {
+                throw new BusinessException('相同银行流水号已在其他渠道登记', 409);
+            }
+            if ($existing && $existing->status !== 'REJECTED') {
                 $snapshot = json_decode($existing->receipt_account ?? 'null', true, flags: JSON_THROW_ON_ERROR);
-                if ((int)$existing->store_id !== $storeId || Money::cmp($existing->amount, $amount) !== 0 || $existing->payment_date !== $paymentDate
+                if ((int)$existing->replaces_id !== $replacesId || Money::cmp($existing->amount, $amount) !== 0 || $existing->payment_date !== $paymentDate
                     || $existing->attachment !== $attachment || ($snapshot['key'] ?? null) !== $receiptKey) {
                     throw new BusinessException('相同银行流水号已登记，请核对原付款凭证', 409);
                 }
-                return (int)$existing->id;
+                return ['id' => (int)$existing->id, 'status' => $existing->status];
+            }
+            if ((int)($existing->id ?? 0) !== $replacesId) {
+                throw new BusinessException('请从最新退回的付款凭证发起更正', 409);
             }
             $receipt = $this->receiptAccount($account->tenant_id, $scope['accounting_store_id']);
             if (($receipt['key'] ?? null) !== $receiptKey) {
                 throw new BusinessException('收款账户已变更，请重新核对收款信息后登记', 409);
             }
-            return (int)Db::table('dealer_payment_vouchers')->insertGetId($scope + [
+            $id = Db::table('dealer_payment_vouchers')->insertGetId($scope + [
+                'replaces_id' => $replacesId,
                 'store_id' => $storeId, 'dealer_user_id' => $account->id, 'amount' => Money::format($amount),
                 'payment_date' => $paymentDate, 'attachment' => $attachment, 'status' => 'PENDING', 'created_at' => Receivable::nowString(),
                 'receipt_account' => $receipt === null ? null : json_encode($receipt, JSON_THROW_ON_ERROR),
             ]);
+            return ['id' => (int)$id, 'status' => 'PENDING'];
         });
     }
 

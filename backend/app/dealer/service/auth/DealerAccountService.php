@@ -14,6 +14,8 @@ use support\Db;
 /** 管理经销商开通、渠道授权、成员和独立会话。 */
 final class DealerAccountService
 {
+    public const string PAGE = 'waimao.page.dealer_accounts';
+
     /** 可按渠道授予经销商成员的业务能力。 */
     public const array ABILITIES = ['catalog', 'order', 'orders', 'bill', 'payment', 'address', 'receipt', 'quotation', 'after_sales'];
     /** 经销商会话有效期，单位为秒。 */

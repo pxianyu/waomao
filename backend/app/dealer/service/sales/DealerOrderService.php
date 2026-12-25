@@ -8,7 +8,6 @@ use app\dealer\dto\DealerOrderDTO;
 use app\dto\PaginationDTO;
 use app\exception\BusinessException;
 use app\service\Money;
-use app\dealer\controller\api\DealerAccountController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use app\merchant\model\Quotation;
@@ -630,7 +629,7 @@ final class DealerOrderService
     /** 取消订单尚未履约部分并释放对应库存预占。 */
     public function cancelRemaining(SalesOrder $order, int $operator, string $reason, bool $dealer, string $decision): void
     {
-        if (!in_array($order->sales_status_code, ['DEALER_PENDING', 'DEALER_CONFIRMED'], true)
+        if (!in_array($order->sales_status_code, SalesOrder::DEALER_OPEN_STATES, true)
             || $order->shipping_status === 'SHIPPED') {
             throw new BusinessException('当前订单没有可取消的待发数量', 409);
         }
@@ -673,20 +672,12 @@ final class DealerOrderService
             }
             Db::table('dealer_stock_reservations')->where(['tenant_id' => $order->tenant_id, 'order_id' => $order->id])->delete();
         }
-        $shipped = false;
-        foreach ($snapshot['items'] as &$item) {
-            $shippedQuantity = $item['shipped_quantity'] ?? 0;
-            $item['cancelled_quantity'] = $item['quantity'] - $shippedQuantity;
-            $shipped = $shipped || $shippedQuantity > 0;
-        }
-        unset($item);
-        $snapshot['history'][] = [
-            'action' => 'cancel_remaining', 'actor' => $operator, 'actor_type' => $dealer ? 'DEALER' : 'EMPLOYEE',
-            'reason' => $reason, 'at' => SalesOrder::nowString(),
-        ];
-        $order->dealer_order_snapshot = $snapshot;
-        $order->sales_status_code = $shipped ? 'DEALER_PARTIAL_CANCELLED' : 'DEALER_CANCELLED';
-        if ($shipped) {
+        $order->cancelDealerRemainder($snapshot, $operator, $dealer, $reason, $now);
+        if ($order->getAttribute('sales_status_code') === 'DEALER_PARTIAL_CANCELLED') {
+            $cancelled = $order->dealer_order_snapshot;
+            if (!empty($cancelled['commission']['rules'])) {
+                (new DealerCompensationService())->reverseCommission($order, null, null, $now);
+            }
             $this->syncReceipt($order);
             $order->setAttribute('payment_status', SalesOrder::dealerPaymentStatus($order));
         }
@@ -812,7 +803,7 @@ final class DealerOrderService
         $tenantId = CurrentUserContext::tenantId();
         $dealers = [];
         $dealerLevels = [];
-        if (CurrentUserContext::canAny([DealerAccountController::PAGE . '.view'])) {
+        if (CurrentUserContext::canAny([DealerAccountService::PAGE . '.view'])) {
             if ($storeId <= 0 && CurrentUserContext::canAny(['waimao.page.dealer_orders.direct'])) {
                 $approval = Db::table('dealer_applications')->where(['tenant_id' => $tenantId, 'status' => 'APPROVED'])
                     ->selectRaw('tenant_id AS approval_tenant_id, customer_id, MIN(updated_at) AS approved_at')->groupBy('tenant_id', 'customer_id');

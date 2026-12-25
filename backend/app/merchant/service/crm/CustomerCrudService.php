@@ -10,7 +10,7 @@ use app\merchant\model\Customer;
 use app\merchant\model\User;
 use app\merchant\repository\crm\CustomerCategoryRepository;
 use app\merchant\repository\crm\DictRepository;
-use app\dealer\controller\api\DealerAccountController;
+use app\dealer\service\auth\DealerAccountService;
 use app\merchant\service\auth\CurrentUserContext;
 use app\merchant\service\system\DataScopeService;
 use app\merchant\service\system\DocumentNumberService;
@@ -75,7 +75,7 @@ final class CustomerCrudService
             || ($oldStatus !== $data['dealer_status']
                 && (in_array($oldStatus, ['ACTIVE', 'DISABLED'], true)
                     || in_array($data['dealer_status'], ['ACTIVE', 'DISABLED'], true))))
-            && !CurrentUserContext::canAny([DealerAccountController::PAGE . '.update'])) {
+            && !CurrentUserContext::canAny([DealerAccountService::PAGE . '.update'])) {
             throw new BusinessException('经销商审核、等级或区域分配需要厂家授权', 403);
         }
         if ($oldRegion !== $region) {

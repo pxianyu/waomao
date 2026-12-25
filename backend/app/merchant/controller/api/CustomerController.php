@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace app\merchant\controller\api;
 
 use app\service\ExcelService;
-use app\dealer\controller\api\DealerAccountController;
+use app\dealer\service\auth\DealerAccountService;
 
 use app\dto\PaginationDTO;
 use app\exception\BusinessException;
@@ -72,7 +72,7 @@ final class CustomerController extends BaseController
                     ['value' => 'DISABLED', 'label' => '已停用'],
                 ]],
                 ['key' => 'dealer_price_level_id', 'label' => '经销商等级', 'type' => 'select', 'options' => (new DealerPricingService())->levelOptions()],
-                ...((CurrentUserContext::canAny([DealerAccountController::PAGE . '.update'])) ? [
+                ...((CurrentUserContext::canAny([DealerAccountService::PAGE . '.update'])) ? [
                     ['key' => 'dealer_sales_region', 'label' => '授权销售区域代码', 'type' => 'text'],
                 ] : []),
                 ['key' => 'phone', 'label' => '电话', 'type' => 'text'],

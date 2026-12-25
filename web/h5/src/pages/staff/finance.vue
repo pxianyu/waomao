@@ -41,6 +41,7 @@ const saving = ref(false)
 const error = ref('')
 const actionError = ref('')
 const notice = ref('')
+const confirmed = ref<Voucher>()
 const review = ref<Review>()
 const allocation = ref<Allocation>()
 const billSearch = ref('')
@@ -149,6 +150,7 @@ async function saveReview() {
   try {
     await staffRequest(`${voucherEndpoint}/review`, { method: 'POST', data: { id: voucher.id, action, reason: reason.trim() || (action === 'confirm' ? '已核实到账' : '') } })
     review.value = undefined
+    confirmed.value = action === 'confirm' ? { ...voucher, status: 'CONFIRMED', unallocated: voucher.amount } : undefined
     notice.value = action === 'confirm' ? '已确认到账，可以分配未结应收。' : '收款登记已退回。'
     await load()
   }
@@ -170,6 +172,7 @@ async function openAllocation(voucher: Voucher, keyword = '') {
   try {
     const { items, allocations, unallocated } = await staffRequest<{ items: Bill[], allocations: Entry[], unallocated: string }>('/api/dealer-finance/receivables', { query: { voucher_id: voucher.id, keyword } })
     billSearch.value = keyword
+    confirmed.value = undefined
     allocation.value = { voucher: { ...voucher, unallocated }, bills: items, entries: allocations, billId: 0, amount: '', requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}` }
     uni.pageScrollTo({ scrollTop: 0, duration: 0 })
   }
@@ -340,6 +343,9 @@ onShow(open)
         <template v-else>
           <view v-if="notice" class="dealer-banner dealer-banner--success dealer-block" role="status">
             {{ notice }}
+            <button v-if="confirmed && status === 'PENDING'" class="dealer-button dealer-button--plain" :disabled="saving || loading" @click="openAllocation(confirmed)">
+              立即核销
+            </button>
           </view>
           <template v-if="tab === 'payments'">
             <view class="finance-tools dealer-block" role="group" aria-label="收款状态">

@@ -29,9 +29,6 @@ use Webman\Http\Response;
 /** 处理经销商登录、成员与地址，并提供商户开通审核入口。 */
 final class DealerAccountController extends BaseController
 {
-    /** 开通审核和主账号管理共用的商户权限。 */
-    public const string PAGE = 'waimao.page.dealer_accounts';
-
     /** 验证经销商凭据并签发独立会话。 */
     public function login(Request $request): Response
     {

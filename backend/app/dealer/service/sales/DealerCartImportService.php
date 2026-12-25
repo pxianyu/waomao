@@ -202,21 +202,42 @@ final class DealerCartImportService
             'preview_key' => !$planning && $useCart && $errors === [] ? $result['preview_key'] : null];
     }
 
+    public function replace(stdClass $account, array $channel, array $items, ?array $expected): void
+    {
+        Db::transaction(function () use ($account, $channel, $items, $expected): void {
+            $previous = $this->cart($account, $channel['id'], true);
+            if ($expected !== null && $previous != $expected && $previous != $items) {
+                throw new BusinessException('订货车已在其他页面更新，请核对后再修改', 409);
+            }
+            $changed = array_diff_assoc($items, $previous);
+            if ($changed !== []) {
+                $review = $this->quote($account, $channel, $changed, array_diff_key($items, $changed));
+                if ($review['errors'] !== []) {
+                    throw new BusinessException(reset($review['errors']), 409);
+                }
+            }
+            $this->saveCart($account, $channel['id'], $items);
+        });
+    }
+
     /** 加购时重验数量、可售范围和价格，拒绝使用已过时的预览。 */
     public function add(stdClass $account, array $channel, array $counts, string $previewKey): void
     {
         Db::transaction(function () use ($account, $channel, $counts, $previewKey): void {
-            // 购物车尚不存在时也要串行处理同一经销商账号的导入。
-            Db::table('dealer_users')->where(['tenant_id' => $account->tenant_id, 'id' => $account->id])->lockForUpdate()->value('id');
             $cart = $this->cart($account, $channel['id'], true);
             $result = $this->quote($account, $channel, $counts, $cart);
             if ($counts === [] || $result['errors'] !== [] || !hash_equals($result['preview_key'], $previewKey)) {
                 throw new BusinessException('订货车、商品数量规则或价格已变化，请重新核对导入结果', 409);
             }
-            $key = ['tenant_id' => $account->tenant_id, 'dealer_user_id' => $account->id, 'store_id' => $channel['id']];
-            Db::table('dealer_carts')->upsert([$key + ['items' => json_encode((object)$result['cart'], JSON_THROW_ON_ERROR)]],
-                array_keys($key), ['items']);
+            $this->saveCart($account, $channel['id'], $result['cart']);
         });
+    }
+
+    protected function saveCart(stdClass $account, int $storeId, array $items): void
+    {
+        $key = ['tenant_id' => $account->tenant_id, 'dealer_user_id' => $account->id, 'store_id' => $storeId];
+        Db::table('dealer_carts')->upsert([$key + ['items' => json_encode((object)$items, JSON_THROW_ON_ERROR)]],
+            array_keys($key), ['items']);
     }
 
     /** 按合并后数量匹配阶梯单价，并生成核对凭据。 */
@@ -297,6 +318,8 @@ final class DealerCartImportService
     {
         $query = Db::table('dealer_carts')->where(['tenant_id' => $account->tenant_id, 'dealer_user_id' => $account->id, 'store_id' => $storeId]);
         if ($lock) {
+            // 首次加购时还没有购物车行，先锁定所属账号。
+            Db::table('dealer_users')->where(['tenant_id' => $account->tenant_id, 'id' => $account->id])->lockForUpdate()->value('id');
             $query->lockForUpdate();
         }
         $saved = $query->value('items');

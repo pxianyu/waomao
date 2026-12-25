@@ -3,6 +3,7 @@ import type { RichTextOnItemclickEvent } from '@uni-helper/uni-types'
 import type { CartLine, DealerChannel, DealerProduct, DealerProfile } from '@/api/dealer'
 import { dealerMinimumOrder, dealerOrderStep, dealerQuantityAllowed, dealerQuantityPrice, dealerQuantityRange, fetchDealerCart, fetchDealerCatalog, formatDealerMoney, saveDealerCart } from '@/api/dealer'
 import { useUserStore } from '@/store/user'
+import type { HttpError } from '@/http/types'
 import { getEnvBaseUrl } from '@/utils'
 
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '商品详情' } })
@@ -27,9 +28,25 @@ const unit = computed(() => unitOptions.value.find(item => item.unit_code === se
 const cartUnit = computed(() => unit.value?.unit_code === product.value?.unit_code ? undefined : unit.value?.unit_code)
 const cartQuantity = computed(() => cart.value?.find(line => line.product_id === productId && line.unit_code === cartUnit.value)?.quantity ?? 0)
 const quantityStep = computed(() => product.value && unit.value ? dealerOrderStep(product.value, unit.value.factor) : 1)
-const minimum = computed(() => product.value && unit.value ? dealerMinimumOrder(product.value, unit.value.factor) : 1)
+const minimum = computed(() => product.value && unit.value && !cartQuantity.value ? dealerMinimumOrder(product.value, unit.value.factor) : quantityStep.value)
+const mergedQuantity = computed(() => cartQuantity.value + quantity.value)
+const otherUnits = computed(() => {
+  const factors = new Map(unitOptions.value.map(option => [option.unit_code, option.factor]))
+  let total = 0
+  for (const line of cart.value ?? []) {
+    if (line.product_id !== productId || line.unit_code === cartUnit.value)
+      continue
+    total += line.quantity * (line.unit_code ? factors.get(line.unit_code) ?? 0 : 1)
+  }
+  return total
+})
+const maximum = computed(() => {
+  const remaining = (product.value?.dealer_max_quantity ?? 999999) - otherUnits.value
+  return Math.floor(remaining / (unit.value?.factor ?? 1) / quantityStep.value) * quantityStep.value - cartQuantity.value
+})
 const validQuantity = computed(() => product.value && unit.value && Number.isInteger(quantity.value)
-  && dealerQuantityAllowed(product.value, quantity.value * unit.value.factor))
+  && quantity.value > 0 && quantity.value <= maximum.value
+  && dealerQuantityAllowed(product.value, mergedQuantity.value * unit.value.factor))
 const imageUrl = computed(() => {
   const url = product.value?.image_url
   return url?.startsWith('/') ? getEnvBaseUrl().replace(/\/$/, '') + url : url
@@ -59,6 +76,8 @@ function openDescriptionLink(event: RichTextOnItemclickEvent) {
 async function load() {
   error.value = ''
   loading.value = true
+  cart.value = undefined
+  product.value = undefined
   try {
     const profile = await useUserStore().fetchUserInfo()
     taxMode.value = profile.tax_mode
@@ -67,10 +86,10 @@ async function load() {
       return
     const result = await fetchDealerCatalog(storeId, '', 1, 0, productId)
     product.value = result.records.find(item => item.id === productId)
-    if (product.value && !unit.value)
-      chooseUnit(product.value.unit_code)
     if (product.value && channel.value.abilities.includes('order'))
       cart.value = (await fetchDealerCart(storeId)).items
+    if (product.value)
+      chooseUnit(unit.value?.unit_code ?? product.value.unit_code)
   }
   catch {
     error.value = '读取商品或订货车失败，请重试。'
@@ -109,31 +128,27 @@ function stepQuantity(direction: -1 | 1) {
     return
   const current = Number.isFinite(quantity.value) ? quantity.value : minimum.value
   const next = direction > 0 ? Math.max(minimum.value, current + quantityStep.value) : Math.max(minimum.value, current - quantityStep.value)
-  const maxUnits = product.value.dealer_max_quantity ? Math.floor(product.value.dealer_max_quantity / unit.value.factor) : 999999
-  quantity.value = Math.min(Math.max(minimum.value, next), Math.max(minimum.value, maxUnits))
+  quantity.value = Math.min(Math.max(minimum.value, next), Math.max(minimum.value, maximum.value))
 }
 
 async function add() {
   if (!product.value || !cart.value || saving.value || !validQuantity.value)
     return
   const items = cart.value.filter(line => line.product_id !== productId || line.unit_code !== cartUnit.value)
-  const total = cartQuantity.value + quantity.value
-  if (!dealerQuantityAllowed(product.value, total * (unit.value?.factor ?? 1))) {
-    error.value = '当前数量已达限购上限，请在订货车调整。'
-    uni.showToast({ title: error.value, icon: 'none' })
-    return
-  }
-  items.push({ product_id: productId, quantity: total, unit_code: cartUnit.value })
+  items.push({ product_id: productId, quantity: mergedQuantity.value, unit_code: cartUnit.value })
   saving.value = true
   error.value = ''
   try {
-    await saveDealerCart(storeId, items)
+    await saveDealerCart(storeId, items, cart.value)
     cart.value = items
+    quantity.value = minimum.value
     uni.showToast({ title: '已加入订货车', icon: 'success' })
   }
-  catch {
-    error.value = '加入订货车失败，请重试。'
-    uni.showToast({ title: error.value, icon: 'none' })
+  catch (failure) {
+    if ((failure as HttpError).code === 409)
+      await load()
+    error.value = (failure as HttpError).message || '加入订货车失败，请重试。'
+    uni.pageScrollTo({ scrollTop: 0, duration: 0 })
   }
   finally {
     saving.value = false
@@ -159,9 +174,8 @@ async function add() {
         正在读取商品…
       </view>
       <view v-else-if="product" class="dealer-paper product-detail">
-        <view class="product-media">
-          <image v-if="imageUrl && !imageFailed" :src="imageUrl" :alt="product.name_zh" mode="aspectFit" @error="imageFailed = true" />
-          <text v-else class="dealer-icon i-carbon-image" aria-hidden="true" />
+        <view v-if="imageUrl && !imageFailed" class="product-media">
+          <image :src="imageUrl" :alt="product.name_zh" mode="aspectFit" @error="imageFailed = true" />
         </view>
         <view class="product-info">
           <h1 class="dealer-title">
@@ -192,7 +206,7 @@ async function add() {
           <view v-if="unit" class="dealer-block dealer-figure">
             <text class="dealer-micro">采购价{{ taxMode === 'INCLUSIVE' ? '（含税）' : taxMode === 'EXCLUSIVE' ? '（未税）' : '' }}{{ unit.unit_code ? ` / ${unit.unit_code}` : '' }}</text>
             <view class="product-price">
-              ¥{{ formatDealerMoney(dealerQuantityPrice(unit, quantity)) }}
+              ¥{{ formatDealerMoney(dealerQuantityPrice(unit, validQuantity ? mergedQuantity : cartQuantity || minimum)) }}
             </view>
           </view>
           <view v-if="unit?.quantity_tiers?.length" class="dealer-block">
@@ -200,7 +214,7 @@ async function add() {
               数量阶梯价
             </h2>
             <view v-for="tier in unit.quantity_tiers" :key="tier.min_quantity" class="dealer-summary-line dealer-rule-row dealer-figure">
-              <text>{{ dealerQuantityRange(tier) }} {{ unit.unit_code }}</text>
+              <text>{{ dealerQuantityRange(tier, unit.unit_code) }}</text>
               <strong>¥{{ formatDealerMoney(tier.price) }} / {{ unit.unit_code }}</strong>
             </view>
           </view>
@@ -229,16 +243,20 @@ async function add() {
               <!-- #endif -->
               <button
                 class="dealer-button dealer-button--icon" aria-label="增加订货数量"
-                :disabled="saving || Boolean(product.dealer_max_quantity && (quantity + quantityStep) * unit.factor > product.dealer_max_quantity)"
+                :disabled="saving || quantity + quantityStep > maximum"
                 @click="stepQuantity(1)"
               >
                 +
               </button>
             </view>
-            <view v-if="unit.factor > 1 && validQuantity" class="dealer-micro dealer-figure">
-              共 {{ quantity * unit.factor }} {{ product.unit_code }}
+            <view v-if="validQuantity" class="dealer-micro dealer-figure">
+              加购后 {{ mergedQuantity }} {{ unit.unit_code }}
+              <text v-if="unit.factor > 1 || otherUnits"> · 同款共 {{ mergedQuantity * unit.factor + otherUnits }} {{ product.unit_code }}</text>
             </view>
-            <view v-if="!validQuantity" class="dealer-error" role="status">
+            <view v-else-if="maximum < minimum" class="dealer-error" role="status">
+              当前单位已达限购上限，请在订货车调整同款数量。
+            </view>
+            <view v-else class="dealer-error" role="status">
               {{ minimum }} {{ unit.unit_code }}起订，以 {{ quantityStep }} {{ unit.unit_code }}递增{{ product.dealer_max_quantity ? `，最多 ${product.dealer_max_quantity} ${product.unit_code}` : '' }}
             </view>
           </view>
@@ -373,7 +391,7 @@ async function add() {
 }
 
 @media (min-width: 680px) {
-  .product-detail {
+  .product-detail:has(.product-media) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

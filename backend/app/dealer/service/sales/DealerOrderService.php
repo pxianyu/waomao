@@ -400,6 +400,15 @@ final class DealerOrderService
             if ($exchange !== null) {
                 $returnService->checkExchangeOrder($exchange['original'], $exchange['return'], $order, $quantities, $channel);
             }
+            if ($delivery === 'DELIVERY' && $order->addressId !== null) {
+                $savedAddress = Db::table('dealer_addresses')->where([
+                    'tenant_id' => $tenantId, 'customer_id' => $customerId, 'id' => $order->addressId,
+                ])->lockForUpdate()->first(['recipient', 'phone', 'address']);
+                if (!$savedAddress || $savedAddress->recipient !== $recipient || $savedAddress->phone !== $phone
+                    || $savedAddress->address !== $address) {
+                    throw new BusinessException('常用地址已变更或删除，请重新核对收货信息', 409);
+                }
+            }
             $customerPoNo = $order->customerPoNo;
             if ($quoteId > 0) {
                 $quote = Quotation::query()->where(['tenant_id' => $tenantId, 'customer_id' => $customerId, 'dealer_store_id' => $storeId])
@@ -430,6 +439,25 @@ final class DealerOrderService
                 throw new BusinessException('商品、价格或报价已变化，请重新预览订单', 409);
             }
             $accountingStoreId = $channel['mode'] === SalesStore::INDEPENDENT ? $storeId : 0;
+            if ($employeeId === null && $quoteId === 0 && $reorderId === 0) {
+                $cart = Db::table('dealer_carts')->where(['tenant_id' => $tenantId, 'dealer_user_id' => $account->id, 'store_id' => $storeId]);
+                $saved = $cart->lockForUpdate()->value('items');
+                $remaining = $saved === null ? [] : json_decode($saved, true, flags: JSON_THROW_ON_ERROR);
+                if ($order->fromCart && array_diff_assoc($quantities, $remaining) !== []) {
+                    throw new BusinessException('所选商品或数量已变化，请返回订货车重新核对', 409);
+                }
+                foreach (array_intersect_key($quantities, $remaining) as $lineKey => $quantity) {
+                    $remaining[$lineKey] -= $quantity;
+                    if ($remaining[$lineKey] <= 0) {
+                        unset($remaining[$lineKey]);
+                    }
+                }
+                if ($saved !== null && $remaining === []) {
+                    $cart->delete();
+                } elseif ($remaining !== []) {
+                    $cart->update(['items' => json_encode((object)$remaining, JSON_THROW_ON_ERROR)]);
+                }
+            }
             $credit = (new DealerCreditService())->reserveOrder($tenantId, $customerId, $accountingStoreId, $amounts['total']);
             $snapshot = $amounts + [
                 'customer' => $customer->name_zh, 'customer_owner_id' => $customer->owner_user_id,
@@ -505,26 +533,6 @@ final class DealerOrderService
                         $snapshot['history'][] = ['action' => 'auto_confirm_deferred', 'reason' => $exception->getMessage(), 'at' => SalesOrder::nowString()];
                         $order->dealer_order_snapshot = $snapshot;
                         $order->save();
-                    }
-                }
-            }
-            if ($employeeId === null && $quoteId === 0 && $reorderId === 0) {
-                $cart = Db::table('dealer_carts')->where(['tenant_id' => $tenantId, 'dealer_user_id' => $account->id, 'store_id' => $storeId]);
-                $saved = $cart->lockForUpdate()->value('items');
-                if ($saved !== null) {
-                    $remaining = json_decode($saved, true, flags: JSON_THROW_ON_ERROR);
-                    foreach ($quantities as $lineKey => $quantity) {
-                        if (isset($remaining[$lineKey])) {
-                            $remaining[$lineKey] -= $quantity;
-                            if ($remaining[$lineKey] <= 0) {
-                                unset($remaining[$lineKey]);
-                            }
-                        }
-                    }
-                    if ($remaining === []) {
-                        $cart->delete();
-                    } else {
-                        $cart->update(['items' => json_encode((object)$remaining, JSON_THROW_ON_ERROR)]);
                     }
                 }
             }
@@ -655,10 +663,24 @@ final class DealerOrderService
             'reason' => $reason, 'at' => SalesOrder::nowString(),
         ];
         $order->dealer_order_snapshot = $snapshot;
-        $allReceived = $shipped && !Db::table('dealer_shipments')->where(['tenant_id' => $order->tenant_id, 'order_id' => $order->id])
-            ->whereNull('received_at')->exists();
-        $order->sales_status_code = !$shipped ? 'DEALER_CANCELLED' : ($allReceived ? 'DEALER_COMPLETED' : 'DEALER_PARTIAL_CANCELLED');
+        $order->sales_status_code = $shipped ? 'DEALER_PARTIAL_CANCELLED' : 'DEALER_CANCELLED';
+        if ($shipped) {
+            $this->syncReceipt($order);
+            $order->setAttribute('payment_status', SalesOrder::dealerPaymentStatus($order));
+        }
         $order->save();
+    }
+
+    public function syncReceipt(SalesOrder $order): void
+    {
+        $order->syncDealerReceipt();
+        $exchangeId = $order->dealer_order_snapshot['exchange_return_id'] ?? null;
+        if ($exchangeId !== null && $order->getAttribute('sales_status_code') === 'DEALER_COMPLETED') {
+            Db::table('dealer_returns')->where([
+                'tenant_id' => $order->tenant_id, 'id' => $exchangeId, 'exchange_order_id' => $order->id,
+                'status' => DealerReturnService::EXCHANGE_ORDERED,
+            ])->update(['status' => 'COMPLETED', 'updated_at' => SalesOrder::nowString()]);
+        }
     }
 
     /** 以历史快照组装订单详情和付款状态。 */

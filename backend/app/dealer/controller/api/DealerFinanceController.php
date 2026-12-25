@@ -9,7 +9,6 @@ use app\exception\BusinessException;
 use app\dealer\middleware\DealerTokenAuthMiddleware;
 use app\merchant\model\SalesStore;
 use app\dealer\service\finance\DealerFinanceService;
-use app\merchant\service\auth\CurrentUserContext;
 use app\dealer\service\sales\DealerOrderService;
 use support\Context;
 use support\Db;
@@ -98,25 +97,9 @@ final class DealerFinanceController extends BaseController
     /** 列出可用于核销付款的未清应收。 */
     public function receivables(Request $request): Response
     {
-        $voucher = (new DealerFinanceService())->merchantVouchers()->where('v.id', (int)$request->get('voucher_id'))
-            ->where('v.status', 'CONFIRMED')->first(['v.customer_id', 'v.accounting_store_id']);
-        if (!$voucher) {
-            throw new BusinessException('付款凭证不存在或无权核销', 403);
-        }
-        $tenantId = CurrentUserContext::tenantId();
-        $shipments = Db::table('dealer_shipments')->where('tenant_id', $tenantId)
-            ->whereIn('order_id', (new DealerOrderService())->merchantOrders()->select('id'))->select('id');
-        $bills = Db::table('receivables')->where([
-            'tenant_id' => $tenantId, 'customer_id' => $voucher->customer_id,
-            'accounting_store_id' => $voucher->accounting_store_id, 'source_type' => 'DEALER_SHIPMENT',
-        ])->whereNull('deleted_at')->whereIn('source_id', $shipments)
-            ->whereColumn('received_amount', '<', 'total_amount');
-        $keyword = trim((string)$request->get('keyword', ''));
-        if ($keyword !== '') {
-            $bills->where('receivable_no', 'like', '%' . $keyword . '%');
-        }
-        return $this->success(['items' => $bills->orderBy('due_date')->orderBy('id')->limit(100)
-            ->get(['id', 'receivable_no', 'due_date', 'total_amount', 'received_amount'])->all()]);
+        return $this->success((new DealerFinanceService())->allocationDetails(
+            (int)$request->get('voucher_id'), trim((string)$request->get('keyword', ''))
+        ));
     }
 
     /** 核实或退回收款凭证。 */

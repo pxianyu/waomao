@@ -351,6 +351,9 @@ final class DealerFulfillmentService
             unset($item);
             $order->dealer_order_snapshot = $snapshot;
             $order->shipping_status = (clone $reserved)->lockForUpdate()->first(['product_id']) === null ? 'SHIPPED' : 'PARTIAL';
+            if ($order->shipping_status === 'SHIPPED' && !Money::gt($receivable, '0')) {
+                $order->payment_status = SalesOrder::dealerPaymentStatus($order);
+            }
             $order->save();
             return ['id' => $shipmentId, 'shipping_status' => $order->shipping_status];
         });

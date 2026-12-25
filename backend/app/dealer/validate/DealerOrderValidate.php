@@ -28,6 +28,8 @@ final class DealerOrderValidate extends BaseValidate
         'request_id' => 'required|string',
         'preview_key' => 'required|string',
         'reorder_id' => 'nullable|integer|min:0',
+        'address_id' => 'sometimes|integer|min:1',
+        'from_cart' => 'sometimes|boolean',
         'delivery' => 'required|in:DELIVERY,PICKUP',
         'recipient' => 'required|string|max:80',
         'phone' => 'required|string|max:24',
@@ -41,7 +43,7 @@ final class DealerOrderValidate extends BaseValidate
 
     protected array $scenes = [
         'preview' => self::PREVIEW_FIELDS,
-        'submit' => [...self::PREVIEW_FIELDS, ...self::SUBMIT_FIELDS],
+        'submit' => [...self::PREVIEW_FIELDS, ...self::SUBMIT_FIELDS, 'address_id', 'from_cart'],
         'assistedPreview' => [...self::PREVIEW_FIELDS, 'customer_id', 'sales_shares', 'exchange_return_id'],
         'assistedImport' => ['store_id', 'customer_id', 'text'],
         'assistedSubmit' => [...self::PREVIEW_FIELDS, ...self::SUBMIT_FIELDS, 'customer_id', 'sales_shares', 'exchange_return_id'],

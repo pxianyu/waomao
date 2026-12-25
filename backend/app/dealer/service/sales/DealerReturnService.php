@@ -38,6 +38,12 @@ final class DealerReturnService
     /** 已登记换出订货单，签收后完成售后。 */
     public const string EXCHANGE_ORDERED = 'EXCHANGE_ORDERED';
 
+    protected static function syncPayment(SalesOrder $order): void
+    {
+        $order->setAttribute('payment_status', SalesOrder::dealerPaymentStatus($order));
+        $order->save();
+    }
+
     /** 先按原单数据权限定位换货申请，写入时保持原单到售后单的加锁顺序。 */
     public function exchangeForOrder(int $id, bool $lock = false): array
     {
@@ -142,7 +148,8 @@ final class DealerReturnService
             $billingShipmentId = $shipmentId;
             $prices = array_column($lines, 'price', 'id');
             if ($shipment->replacement_return_id !== null) {
-                $billingShipmentId = (int)(clone $returns)->where('id', $shipment->replacement_return_id)->value('billing_shipment_id');
+                $billingShipmentId = (int)(clone $returns)->where('id', $shipment->replacement_return_id)
+                    ->value(Db::raw('COALESCE(billing_shipment_id, shipment_id)'));
                 $pricedItems = (clone $shipments)->where('id', $billingShipmentId)->value('items');
                 $prices = array_column(json_decode($pricedItems, true, flags: JSON_THROW_ON_ERROR), 'price', 'id');
             }
@@ -273,6 +280,7 @@ final class DealerReturnService
                 $total = Money::sub($bill->total_amount, $return->refund_amount);
                 $paid = Money::sub($bill->received_amount, $return->refund_amount);
                 $bills->update(['total_amount' => $total, 'received_amount' => $paid, 'updated_at' => $now]);
+                self::syncPayment($order);
                 $query->update($update + [
                     'status' => $return->kind === 'EXCHANGE' ? self::EXCHANGE_READY : 'COMPLETED', 'refunded_at' => $now,
                 ]);
@@ -335,6 +343,7 @@ final class DealerReturnService
                 $status = Money::cmp($total, $bill->received_amount) === 0 ? 'RECEIVED'
                     : (Money::gt($bill->received_amount, '0') ? 'PARTIAL' : 'UNRECEIVED');
                 $bills->update(['total_amount' => $total, 'status' => $status, 'updated_at' => $now]);
+                self::syncPayment($order);
             }
             if ($good !== []) {
                 if ((int)$return->accounting_store_id === 0) {

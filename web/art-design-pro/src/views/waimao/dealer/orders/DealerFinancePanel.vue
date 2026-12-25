@@ -354,8 +354,9 @@
                 v-else-if="row.status === 'CONFIRMED'"
                 link
                 type="primary"
+                :disabled="saving"
                 @click="openAllocation(row)"
-                >核销</ElButton
+                >{{ Number(row.unallocated) > 0 ? '核销' : '核销记录' }}</ElButton
               >
             </template>
           </ElTableColumn>
@@ -401,13 +402,48 @@
 
     <ElDialog
       :model-value="!!voucher"
-      title="分配付款至未清应收"
-      width="min(500px, 96vw)"
+      title="收款核销"
+      width="min(720px, 96vw)"
+      :show-close="!saving"
+      :close-on-click-modal="!saving"
+      :close-on-press-escape="!saving"
       @close="voucher = undefined"
     >
-      <ElForm label-width="95px">
-        <ElFormItem label="应收单据">
-          <ElSelect v-model="billId" filterable>
+      <p class="mb-3">流水 {{ voucher?.reference }} · 可核销 ¥{{ voucher?.unallocated }}</p>
+      <ElTable v-if="entries.length" :data="entries" row-key="id" max-height="285" class="mb-4">
+        <ElTableColumn prop="id" label="编号" width="75" />
+        <ElTableColumn prop="receivable_no" label="应收单据" min-width="100" />
+        <ElTableColumn prop="created_at" label="记账时间" min-width="160" />
+        <ElTableColumn prop="amount" label="金额（元）" min-width="110" align="right" />
+        <ElTableColumn label="核销状态" min-width="135">
+          <template #default="{ row }">
+            <span v-if="row.reverses_id">冲正 #{{ row.reverses_id }}</span>
+            <span v-else-if="row.reversed_by">已冲正 #{{ row.reversed_by }}</span>
+            <span v-else-if="row.has_refund">已涉及退款</span>
+            <ElButton v-else link type="danger" :disabled="saving" @click="allocate(row)"
+              >冲正</ElButton
+            >
+          </template>
+        </ElTableColumn>
+      </ElTable>
+      <p v-if="Number(voucher?.unallocated) <= 0">本凭证已全部核销。</p>
+      <ElForm v-else label-width="95px" :disabled="saving" @submit.prevent>
+        <ElFormItem label="应收单号">
+          <ElInput
+            v-model="billSearch"
+            clearable
+            placeholder="输入单号查询，按到期日显示前 100 笔"
+            @keydown.enter.prevent="openAllocation(voucher!, billSearch)"
+            @clear="openAllocation(voucher!, '')"
+          >
+            <template #append>
+              <ElButton @click="openAllocation(voucher!, billSearch)">查询</ElButton>
+            </template>
+          </ElInput>
+        </ElFormItem>
+        <p v-if="!bills.length">该账套下暂无匹配的未结应收。</p>
+        <ElFormItem v-else label="应收单据">
+          <ElSelect v-model="billId" placeholder="请选择应收单据" filterable @change="selectBill">
             <ElOption
               v-for="bill in bills"
               :key="bill.id"
@@ -416,10 +452,17 @@
             />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem label="核销金额"><ElInput v-model="amount" /></ElFormItem>
+        <ElFormItem v-if="bills.length" label="核销金额"
+          ><ElInput v-model.trim="amount"
+        /></ElFormItem>
       </ElForm>
       <template #footer
-        ><ElButton type="primary" :loading="saving" :disabled="!billId || !amount" @click="allocate"
+        ><ElButton
+          v-if="Number(voucher?.unallocated) > 0 && bills.length"
+          type="primary"
+          :loading="saving"
+          :disabled="!billId || !/^\d{1,14}(?:\.\d{1,4})?$/.test(amount) || Number(amount) <= 0"
+          @click="allocate()"
           >确认核销</ElButton
         ></template
       >
@@ -496,10 +539,24 @@
   }
   interface Voucher {
     id: number
+    reference: string
+    unallocated: string | null
     customer_id: number
     accounting_store_id: number
     status: string
     has_attachment: number
+  }
+  interface AllocationEntry {
+    id: number
+    receivable_no: string
+    amount: string
+    created_at: string
+    reverses_id: number | null
+    reversed_by: number | null
+    has_refund: boolean
+  }
+  type OpenBill = Pick<Bill, 'id' | 'receivable_no' | 'total_amount' | 'received_amount'> & {
+    suggested_amount: string
   }
   interface QuoteRow {
     id: number
@@ -594,9 +651,11 @@
     CONFIRMED: '已确认',
     REJECTED: '已拒绝'
   }
-  const bills = ref<Bill[]>([])
+  const bills = ref<OpenBill[]>([])
+  const entries = ref<AllocationEntry[]>([])
   const voucher = ref<Voucher>()
-  const billId = ref(0)
+  const billId = ref<number>()
+  const billSearch = ref('')
   const amount = ref('')
   const allocationKey = ref('')
   const saving = ref(false)
@@ -830,30 +889,60 @@
     await loadVouchers()
   }
 
-  async function openAllocation(row: Voucher) {
-    const data = await request.get<{ items: Bill[] }>({
-      url: '/api/dealer-finance/receivables',
-      params: { voucher_id: row.id }
-    })
-    bills.value = data.items
-    billId.value = 0
-    amount.value = ''
-    allocationKey.value = crypto.randomUUID()
-    voucher.value = row
+  async function openAllocation(row: Voucher, keyword = '') {
+    if (saving.value) return
+    saving.value = true
+    try {
+      const data = await request.get<{
+        items: OpenBill[]
+        allocations: AllocationEntry[]
+        unallocated: string
+      }>({
+        url: '/api/dealer-finance/receivables',
+        params: { voucher_id: row.id, keyword }
+      })
+      billSearch.value = keyword
+      bills.value = data.items
+      entries.value = data.allocations
+      billId.value = undefined
+      amount.value = ''
+      allocationKey.value = crypto.randomUUID()
+      voucher.value = { ...row, unallocated: data.unallocated }
+    } finally {
+      saving.value = false
+    }
   }
 
-  async function allocate() {
+  function selectBill(id: number) {
+    amount.value = bills.value.find((bill) => bill.id === id)?.suggested_amount ?? ''
+  }
+
+  async function allocate(entry?: AllocationEntry) {
     if (!voucher.value || saving.value) return
     saving.value = true
     try {
+      if (entry) {
+        const confirmed = await ElMessageBox.confirm(
+          `将应收单 ${entry.receivable_no} 的核销记录 #${entry.id}（¥${entry.amount}）冲正，金额退回凭证 ${voucher.value.reference} 的可核销余额。`,
+          '确认冲正',
+          { type: 'warning', confirmButtonText: '确认冲正', cancelButtonText: '取消' }
+        ).catch(() => false)
+        if (!confirmed) return
+      }
       await request.post({
         url: '/api/dealer-finance/vouchers/allocate',
-        data: {
-          id: voucher.value.id,
-          receivable_id: billId.value,
-          amount: amount.value,
-          request_id: allocationKey.value
-        }
+        data: entry
+          ? {
+              id: voucher.value.id,
+              reverses_id: entry.id,
+              request_id: allocationKey.value + '-' + entry.id
+            }
+          : {
+              id: voucher.value.id,
+              receivable_id: billId.value,
+              amount: amount.value,
+              request_id: allocationKey.value
+            }
       })
       voucher.value = undefined
       await loadVouchers()

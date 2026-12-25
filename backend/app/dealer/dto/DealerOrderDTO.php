@@ -27,6 +27,8 @@ final readonly class DealerOrderDTO
         public string $customerPoNo,
         public array $salesShares,
         public ?int $exchangeReturnId,
+        public ?int $addressId,
+        public bool $fromCart,
     ) {
     }
 
@@ -52,6 +54,8 @@ final readonly class DealerOrderDTO
             trim($data['customer_po_no'] ?? ''),
             $data['sales_shares'] ?? [],
             isset($data['exchange_return_id']) ? (int)$data['exchange_return_id'] : null,
+            isset($data['address_id']) ? (int)$data['address_id'] : null,
+            (bool)($data['from_cart'] ?? false),
         );
     }
 }

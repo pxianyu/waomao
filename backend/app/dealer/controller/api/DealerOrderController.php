@@ -53,7 +53,7 @@ final class DealerOrderController extends BaseController
         $storeId = (int)$request->input('store_id', -1);
         $service = new DealerOrderService();
         $channel = $service->channel($account, $storeId, 'order');
-        $key = ['tenant_id' => $account->tenant_id, 'dealer_user_id' => $account->id, 'store_id' => $storeId];
+        $import = new DealerCartImportService();
         if ($request->method() === 'POST') {
             $action = $request->post('action');
             if ($action === 'preview_import') {
@@ -62,31 +62,19 @@ final class DealerOrderController extends BaseController
                 if (!is_string($text) || ($file !== null && !$file instanceof UploadFile)) {
                     throw new BusinessException('请上传一个订货文件或粘贴文本');
                 }
-                $import = new DealerCartImportService();
                 $rows = $import->read($text, $file);
                 return $this->success($import->preview($account, $channel, $rows, (string)$request->post('planning') === '1'));
             }
             if ($action === 'import') {
-                (new DealerCartImportService())->add($account, $channel, $service->quantities($request->post('items'), byUnit: true),
+                $import->add($account, $channel, $service->quantities($request->post('items'), byUnit: true),
                     (string)$request->post('preview_key'));
                 return $this->success([], '已加入订货车');
             }
             $items = $service->quantities($request->post('items'), true, true);
-            $saved = Db::table('dealer_carts')->where($key)->value('items');
-            $previous = $saved === null ? [] : json_decode($saved, true, flags: JSON_THROW_ON_ERROR);
-            $changed = array_filter($items, static fn (int $quantity, int|string $id): bool => $quantity !== ($previous[$id] ?? null), ARRAY_FILTER_USE_BOTH);
-            if ($changed !== []) {
-                $review = (new DealerCartImportService())->quote($account, $channel, $changed, array_diff_key($items, $changed));
-                if ($review['errors'] !== []) {
-                    throw new BusinessException(reset($review['errors']), 409);
-                }
-            }
-            Db::table('dealer_carts')->upsert(
-                [$key + ['items' => json_encode((object)$items, JSON_THROW_ON_ERROR)]], array_keys($key), ['items']
-            );
+            $expected = $request->post('expected_items');
+            $import->replace($account, $channel, $items, $expected === null ? null : $service->quantities($expected, byUnit: true));
         } else {
-            $saved = Db::table('dealer_carts')->where($key)->value('items');
-            $items = $saved === null ? [] : json_decode($saved, true, flags: JSON_THROW_ON_ERROR);
+            $items = $import->cart($account, $storeId, false);
         }
         $lines = $service->orderLines($items);
         if ($request->method() !== 'GET' || $request->get('details') !== '1') {
@@ -533,7 +521,8 @@ final class DealerOrderController extends BaseController
             if (!$order) {
                 throw new BusinessException('订单不存在或无权签收', 403);
             }
-            (new DealerOrderService())->orderChannel($account, $order, 'receipt');
+            $service = new DealerOrderService();
+            $service->orderChannel($account, $order, 'receipt');
             $shipments = Db::table('dealer_shipments')->where(['tenant_id' => $account->tenant_id, 'order_id' => $order->id]);
             $shipment = (clone $shipments)->where('id', (int)$request->post('shipment_id'));
             $batch = (clone $shipment)->first(['replacement_return_id']);
@@ -546,22 +535,8 @@ final class DealerOrderController extends BaseController
                 Db::table('dealer_returns')->where(['tenant_id' => $account->tenant_id, 'order_id' => $order->id,
                     'id' => $batch->replacement_return_id, 'status' => 'RESHIPPED'])
                     ->update(['status' => 'COMPLETED', 'updated_at' => $now]);
-                return ['status' => $order->sales_status_code];
             }
-            if (($order->shipping_status === 'SHIPPED' || $order->sales_status_code === 'DEALER_PARTIAL_CANCELLED')
-                && !(clone $shipments)->whereNull('replacement_return_id')->whereNull('received_at')->exists()) {
-                $order->sales_status_code = 'DEALER_COMPLETED';
-                $order->receipt_status = 'RECEIVED';
-                $exchangeId = $order->dealer_order_snapshot['exchange_return_id'] ?? null;
-                if ($exchangeId !== null) {
-                    Db::table('dealer_returns')->where([
-                        'tenant_id' => $account->tenant_id, 'id' => $exchangeId, 'exchange_order_id' => $order->id,
-                        'status' => DealerReturnService::EXCHANGE_ORDERED,
-                    ])->update(['status' => 'COMPLETED', 'updated_at' => $now]);
-                }
-            } else {
-                $order->receipt_status = 'PARTIAL';
-            }
+            $service->syncReceipt($order);
             $order->save();
             return ['status' => $order->sales_status_code];
         }), '已确认收货');

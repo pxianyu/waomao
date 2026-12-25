@@ -36,10 +36,16 @@
         "子账号仅能访问授权渠道，停用后会话失效。渠道订单、报价、返利、核销和售后按各自主体记录"
       ],
       "counterexamples": [
-        "channel-lifecycle"
+        "channel-lifecycle",
+        "transfer-reorder",
+        "purchase-units",
+        "rebate-confirmation"
       ],
       "checks": [
-        "dealer.trade.channel-lifecycle"
+        "dealer.trade.channel-lifecycle",
+        "dealer.trade.transfer-reorder",
+        "dealer.trade.purchase-units",
+        "dealer.trade.rebate-confirmation"
       ],
       "owner": "project-maintainer"
     }

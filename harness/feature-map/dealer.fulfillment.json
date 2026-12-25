@@ -24,6 +24,9 @@
     "backend/app/dealer/service/sales/DealerFulfillmentService.php",
     "backend/app/dealer/service/sales/DealerOrderService.php",
     "backend/app/merchant/service/sales/DealerReplenishmentService.php",
+    "backend/app/merchant/model/Receivable.php",
+    "backend/app/merchant/controller/api/SalesStoreController.php",
+    "web/art-design-pro/src/views/waimao/dealer/stores/StoreReplenishments.vue",
     "web/art-design-pro/src/views/waimao/dealer/quotes/index.vue",
     "web/art-design-pro/src/views/waimao/dealer/orders/index.vue",
     "web/art-design-pro/src/views/waimao/dealer/stores/index.vue"
@@ -49,6 +52,11 @@
       "id": "dealer.fulfillment.store-replenishment",
       "case": "store-replenishment",
       "test": "Tests\\Harness\\MerchantTradeLawTest::testIndependentReplenishmentKeepsSeparateBooks"
+    },
+    {
+      "id": "dealer.fulfillment.short-receipt",
+      "case": "short-receipt",
+      "test": "Tests\\Harness\\MerchantTradeLawTest::testShortReceiptCreditsOnlyFactoryOverpayment"
     },
     {
       "id": "dealer.fulfillment.cancel-remainder",

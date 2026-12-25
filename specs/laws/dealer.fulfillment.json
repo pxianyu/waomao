@@ -78,10 +78,12 @@
         "供货与采购关联，出库和收货分账记录"
       ],
       "counterexamples": [
-        "store-replenishment"
+        "store-replenishment",
+        "short-receipt"
       ],
       "checks": [
-        "dealer.fulfillment.store-replenishment"
+        "dealer.fulfillment.store-replenishment",
+        "dealer.fulfillment.short-receipt"
       ],
       "owner": "project-maintainer"
     },

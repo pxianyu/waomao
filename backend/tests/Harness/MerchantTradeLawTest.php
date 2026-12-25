@@ -86,6 +86,217 @@ final class MerchantTradeLawTest extends HttpTestCase
         ], $this->merchant)['id'];
     }
 
+    public function testDealerReordersTemporaryTransferAtCurrentDirectPrice(): void
+    {
+        $store = $this->post('stores/save', [
+            'name' => $this->reference, 'mode' => 'SHARED', 'enabled' => 1, 'manager_id' => $this->owner,
+            'product_ids' => [$this->product], 'customer_pricing_enabled' => 0,
+        ], $this->merchant)['id'];
+        $assisted = ['store_id' => $store, 'customer_id' => $this->customer] + $this->basket(3);
+        $preview = $this->post('sales-orders/assisted', $assisted, $this->merchant);
+        self::assertTrue($preview['is_temporary_transfer']);
+        $delivery = ['delivery' => 'PICKUP', 'recipient' => '复购验收', 'phone' => '13800000000'];
+        $original = $this->post('sales-orders/assisted', $assisted + $delivery + [
+            'submit' => true, 'preview_key' => $preview['preview_key'], 'request_id' => $this->reference,
+        ], $this->merchant)['id'];
+        Db::table('products')->where(['tenant_id' => $this->tenant, 'id' => $this->product])->update(['dealer_standard_price' => '85']);
+        $input = $this->basket(3) + ['reorder_id' => $original];
+        $quote = $this->post('dealer/orders/preview', $input, $this->dealer);
+        self::assertSame('255.0000', $quote['total']);
+        $retry = $input + $delivery + ['preview_key' => $quote['preview_key'], 'request_id' => bin2hex(random_bytes(16))];
+        $order = $this->post('dealer/orders/submit', $retry, $this->dealer)['id'];
+        self::assertSame($order, $this->post('dealer/orders/submit', $retry, $this->dealer)['id']);
+        $rows = Db::table('sales_orders')->where(['tenant_id' => $this->tenant, 'customer_id' => $this->customer])->get()->keyBy('id');
+        self::assertCount(2, $rows);
+        self::assertSame($store, (int)$rows[$original]->dealer_store_id);
+        self::assertSame(0, (int)$rows[$order]->dealer_store_id);
+        $snapshot = json_decode($rows[$order]->dealer_order_snapshot, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([$original, 'SELF', false, '255.0000'], [
+            $snapshot['reorder_id'], $snapshot['source'], $snapshot['is_temporary_transfer'], $snapshot['total'],
+        ]);
+        $retry['request_id'] = bin2hex(random_bytes(16));
+        $retry['reorder_id'] = $order + 100000;
+        self::assertSame(403, $this->json('POST', '/api/dealer/orders/submit', $retry, $this->dealer)[1]['code']);
+    }
+
+    public function testPurchaseListKeepsUnitsAndRechecksCart(): void
+    {
+        $product = Db::table('products')->where(['tenant_id' => $this->tenant, 'id' => $this->product]);
+        $box = ['unit_code' => 'BOX', 'factor' => 6, 'price' => '500.0000', 'suggested_retail_price' => null];
+        $product->update(['dealer_order_units' => json_encode([$box], JSON_THROW_ON_ERROR)]);
+        $catalog = '/api/dealer/catalog?store_id=0&include_order_units=1&keyword=' . $this->reference;
+        self::assertSame('BOX', $this->json('GET', $catalog, null, $this->dealer)[1]['data']['records'][0]['order_units'][0]['unit_code']);
+        $plan = $this->basket(2) + ['kind' => 'REGULAR', 'name' => $this->reference];
+        $plan['items'][] = ['product_id' => $this->product, 'quantity' => 1, 'unit_code' => 'BOX'];
+        $id = $this->post('dealer/purchase-lists', $plan, $this->dealer)['id'];
+        $path = '/api/dealer/purchase-lists?store_id=0&id=' . $id;
+        $lines = $this->json('GET', $path, null, $this->dealer)[1]['data']['items'];
+        self::assertSame(['BOX'], array_column($lines, 'unit_code'));
+        $product->update(['dealer_max_quantity' => 7]);
+        $over = $this->json('GET', $path . '&preview=1', null, $this->dealer)[1]['data'];
+        self::assertNull($over['preview_key']);
+        self::assertStringContainsString('最多订购 7', $over['errors'][0]['message']);
+        $this->post('dealer/cart', $this->basket(2), $this->dealer);
+        $boxPlan = $plan;
+        $boxPlan['name'] .= '-box';
+        $boxPlan['items'] = [$plan['items'][1]];
+        $boxId = $this->post('dealer/purchase-lists', $boxPlan, $this->dealer)['id'];
+        $boxPath = '/api/dealer/purchase-lists?store_id=0&preview=1&id=' . $boxId;
+        $over = $this->json('GET', $boxPath, null, $this->dealer)[1]['data'];
+        self::assertNull($over['preview_key']);
+        self::assertSame('BOX', $over['errors'][0]['unit_code']);
+        self::assertSame(409, $this->json('POST', '/api/dealer/cart', $plan, $this->dealer)[1]['code']);
+        $product->update(['dealer_max_quantity' => 8]);
+        $allowed = $this->json('GET', $boxPath, null, $this->dealer)[1]['data'];
+        self::assertNotEmpty($allowed['preview_key']);
+        self::assertSame([], $allowed['shortages']);
+        $product->update(['dealer_max_quantity' => null]);
+        $this->post('dealer/cart', $this->basket(95), $this->dealer);
+        $short = $this->json('GET', $boxPath, null, $this->dealer)[1]['data'];
+        self::assertSame([$this->product], $short['shortages']);
+        $this->post('dealer/cart', ['store_id' => 0, 'items' => []], $this->dealer);
+        $review = $this->json('GET', $path . '&preview=1', null, $this->dealer)[1]['data'];
+        self::assertSame(['PCS' => '200.0000', 'BOX' => '500.0000'], array_column($review['items'], 'amount', 'unit'));
+        $payload = $plan + ['action' => 'import', 'preview_key' => $review['preview_key']];
+        $this->post('dealer/cart', $payload, $this->dealer);
+        self::assertSame(409, $this->json('POST', '/api/dealer/cart', $payload, $this->dealer)[1]['code']);
+        $product->update(['dealer_order_units' => null]);
+        $invalid = $this->json('GET', $path . '&preview=1', null, $this->dealer)[1]['data'];
+        self::assertNull($invalid['preview_key']);
+        self::assertSame('BOX', $invalid['errors'][0]['unit_code']);
+    }
+
+    public function testRebateRequiresConfirmedAmountBeforeRecordingPayoutOrCredit(): void
+    {
+        $order = $this->submit(3);
+        $this->confirm($order);
+        $shipment = $this->ship($order, 3);
+        $this->post('dealer/orders/receive', ['id' => $order, 'shipment_id' => $shipment], $this->dealer);
+        $bill = Db::table('receivables')->where([
+            'tenant_id' => $this->tenant, 'source_type' => 'DEALER_SHIPMENT', 'source_id' => $shipment,
+        ]);
+        $options = $this->json('GET', '/api/dealer/finance/vouchers?store_id=0', null, $this->dealer)[1]['data'];
+        $voucher = $this->post('dealer/finance/vouchers/register', [
+            'store_id' => 0, 'amount' => '240', 'payment_date' => date('Y-m-d'), 'reference' => $this->reference,
+            'receipt_account_key' => $options['receipt_account']['key'] ?? null,
+        ], $this->dealer)['id'];
+        $this->post('dealer-finance/vouchers/review', ['id' => $voucher, 'action' => 'confirm', 'reason' => '到账'], $this->merchant);
+        $this->post('dealer-finance/vouchers/allocate', [
+            'id' => $voucher, 'receivable_id' => $bill->value('id'), 'amount' => '240', 'request_id' => $this->reference,
+        ], $this->merchant);
+        $path = 'dealer-rebates/settle';
+        foreach (['CASH_PAYOUT', 'CREDIT_OFFSET'] as $mode) {
+            $policy = ['name' => $this->reference . $mode, 'start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d'),
+                'minimum_amount' => '1', 'rate' => '10'];
+            $id = $this->post('dealer-rebates/save', $policy, $this->merchant)['id'];
+            $payload = ['mode' => $mode, 'policy_id' => $id, 'customer_id' => $this->customer,
+                'accounting_store_id' => 0, 'payout_reference' => $this->reference];
+            self::assertSame(422, $this->json('POST', '/api/' . $path, $payload, $this->merchant)[1]['code']);
+            $policy['rate'] = '20';
+            $this->post('dealer-rebates/save', ['id' => $id] + $policy, $this->merchant);
+            $measurement = $this->json('GET', '/api/dealer-rebates/calculate?id=' . $id, null, $this->merchant)[1]['data'];
+            self::assertSame('20.0000', $measurement['policy']['rate']);
+            $current = array_column($measurement['records'], 'rebate_amount', 'customer_id');
+            self::assertSame('48.00', $current[$this->customer]);
+            $payload['expected_rebate_amount'] = '24.00';
+            self::assertSame(409, $this->json('POST', '/api/' . $path, $payload, $this->merchant)[1]['code']);
+            self::assertSame('240.0000', $bill->value('received_amount'));
+            self::assertSame(0, Db::table('dealer_rebate_settlements')->where(['tenant_id' => $this->tenant, 'policy_id' => $id])->count());
+            $payload['expected_rebate_amount'] = '48.00';
+            $result = $this->post($path, $payload, $this->merchant);
+            self::assertSame('48.00', $result['settled_amount']);
+            self::assertSame($mode === 'CREDIT_OFFSET' ? '288.0000' : '240.0000', $bill->value('received_amount'));
+            self::assertSame(409, $this->json('POST', '/api/' . $path, $payload, $this->merchant)[1]['code']);
+        }
+    }
+
+    protected function independentStoreWithSupplier(): array
+    {
+        $path = 'stores/replenishments';
+        $store = $this->post('stores/save', [
+            'name' => $this->reference, 'mode' => 'INDEPENDENT', 'enabled' => 1,
+            'manager_id' => $this->owner, 'product_ids' => [$this->product], 'customer_pricing_enabled' => 1,
+            'receipt_account' => ['name' => '验收户', 'bank' => '测试银行', 'number' => '0000008941'],
+        ], $this->merchant)['id'];
+        $supplier = $this->post($path, [
+            'action' => 'create_supplier', 'store_id' => $store, 'name' => $this->reference,
+        ], $this->merchant)['id'];
+        return [$store, $supplier];
+    }
+
+    public function testShortReceiptCreditsOnlyFactoryOverpayment(): void
+    {
+        $path = 'stores/replenishments';
+        [$store, $supplier] = $this->independentStoreWithSupplier();
+        foreach ([240 => 60, 200 => 20, 120 => 0] as $paid => $excess) {
+            $input = ['store_id' => $store, 'items' => $this->basket(4)['items']];
+            $id = $this->post($path, $input + ['action' => 'request', 'request_id' => bin2hex(random_bytes(18))], $this->merchant)['id'];
+            $this->post($path, [
+                'id' => $id, 'action' => 'confirm', 'warehouse_id' => $this->warehouse,
+                'customer_id' => $this->customer, 'supplier_id' => $supplier, 'prices' => [$this->product => '60'],
+            ], $this->merchant);
+            $batch = $this->post($path, $input + ['id' => $id, 'action' => 'ship', 'request_id' => bin2hex(random_bytes(18))], $this->merchant)['id'];
+            $scope = ['tenant_id' => $this->tenant, 'source_type' => 'STORE_REPLENISHMENT'];
+            $bill = Db::table('receivables')->where($scope + ['source_id' => $batch]);
+            $this->post($path, [
+                'id' => $id, 'action' => 'receive_payment', 'receivable_id' => $bill->value('id'), 'amount' => (string)$paid,
+                'reference' => $this->reference . $paid, 'payment_date' => date('Y-m-d'),
+            ], $this->merchant);
+            $movement = ['id' => $id, 'store_id' => $store, 'shipment_id' => $batch];
+            $receipt = $this->post($path, $movement + [
+                'action' => 'receive', 'request_id' => bin2hex(random_bytes(18)), 'items' => $this->basket(3)['items'],
+            ], $this->merchant)['id'];
+            $short = $movement + ['action' => 'short', 'request_id' => bin2hex(random_bytes(18)),
+                'items' => $this->basket(1)['items'], 'reason' => '双方确认短收一件'];
+            $refund = ['amount' => '1', 'date' => date('Y-m-d'), 'reference' => 'refund-' . $this->reference . $paid];
+            self::assertSame(409, $this->json('POST', '/api/' . $path, $short + ['refund' => $refund], $this->merchant)[1]['code']);
+            self::assertSame('240.0000', $bill->value('total_amount'));
+            if ($excess > 0) {
+                self::assertSame(409, $this->json('POST', '/api/' . $path, $short, $this->merchant)[1]['code']);
+                $refund['amount'] = (string)$excess;
+                $short['refund'] = $refund;
+            }
+            $event = $this->post($path, $short, $this->merchant)['id'];
+            self::assertSame($event, $this->post($path, $short, $this->merchant)['id']);
+            if ($excess > 0) {
+                $short['refund']['reference'] = 'other';
+                self::assertSame(409, $this->json('POST', '/api/' . $path, $short, $this->merchant)[1]['code']);
+            }
+            self::assertSame('180.0000', $bill->value('total_amount'));
+            self::assertSame(min($paid, 180) . '.0000', $bill->value('received_amount'));
+            self::assertSame($excess ? 'RECEIVED' : 'PARTIAL', $bill->value('status'));
+            self::assertSame($paid - $excess, (int)Db::table('receivable_payments')->where(['tenant_id' => $this->tenant,
+                'receivable_id' => $bill->value('id')])->sum('amount'));
+            $payable = Db::table('payables')->where($scope + ['source_id' => $receipt]);
+            self::assertSame('180.0000', $payable->value('total_amount'));
+            self::assertSame('COMPLETED', Db::table('dealer_store_replenishments')->where(['tenant_id' => $this->tenant, 'id' => $id])->value('status'));
+            if ($paid === 240) {
+                $this->post($path, [
+                    'id' => $id, 'action' => 'settle', 'payable_id' => $payable->value('id'), 'amount' => '180',
+                    'reference' => 'store-' . $this->reference, 'payment_date' => date('Y-m-d'),
+                ], $this->merchant);
+                $return = [
+                    'id' => $id, 'action' => 'return', 'shipment_id' => $receipt, 'request_id' => bin2hex(random_bytes(18)),
+                    'items' => $this->basket(1)['items'], 'reason' => '门店另退一件', 'refund' => $refund,
+                ];
+                self::assertSame(409, $this->json('POST', '/api/' . $path, $return, $this->merchant)[1]['code']);
+                $return['refund']['reference'] = 'return-' . $this->reference;
+                $returned = $this->post($path, $return, $this->merchant)['id'];
+                self::assertSame($returned, $this->post($path, $return, $this->merchant)['id']);
+                self::assertSame('120.0000', $bill->value('received_amount'));
+                self::assertSame('120.0000', $payable->value('paid_amount'));
+                self::assertSame('120.0000', $bill->value('total_amount'));
+                self::assertSame('120.0000', $payable->value('total_amount'));
+            }
+        }
+        $statement = '/api/' . $path . '?kind=statement&store_id=' . $store;
+        $books = $this->json('GET', $statement, null, $this->merchant)[1]['data']['books'];
+        self::assertSame('140.0000', $books['FACTORY']['refunded']);
+        self::assertSame('60.0000', $books['FACTORY']['closing']);
+        self::assertSame('60.0000', $books['STORE']['refunded']);
+        self::assertSame('360.0000', $books['STORE']['closing']);
+    }
+
     public function testCustomerPriceDoesNotLeakToOtherCustomers(): void
     {
         $this->post('dealer-pricing/prices/save', [
@@ -182,14 +393,7 @@ final class MerchantTradeLawTest extends HttpTestCase
     public function testIndependentReplenishmentKeepsSeparateBooks(): void
     {
         $path = 'stores/replenishments';
-        $store = $this->post('stores/save', [
-            'name' => $this->reference, 'mode' => 'INDEPENDENT', 'enabled' => 1,
-            'manager_id' => $this->owner, 'product_ids' => [$this->product], 'customer_pricing_enabled' => 1,
-            'receipt_account' => ['name' => '验收户', 'bank' => '测试银行', 'number' => '0000008941'],
-        ], $this->merchant)['id'];
-        $supplier = $this->post($path, [
-            'action' => 'create_supplier', 'store_id' => $store, 'name' => $this->reference,
-        ], $this->merchant)['id'];
+        [$store, $supplier] = $this->independentStoreWithSupplier();
         $input = ['store_id' => $store, 'items' => $this->basket(4)['items']];
         $request = $input + ['action' => 'request', 'request_id' => bin2hex(random_bytes(18))];
         $id = $this->post($path, $request, $this->merchant)['id'];

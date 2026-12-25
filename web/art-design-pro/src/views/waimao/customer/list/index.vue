@@ -191,7 +191,10 @@
           <ElButton
             v-if="router.hasRoute('DmsOrders')"
             @click="
-              router.push({ name: 'DmsOrders', query: { handover_owner_id: handover, queue: 'review' } })
+              router.push({
+                name: 'DmsOrders',
+                query: { handover_owner_id: handover, queue: 'review' }
+              })
             "
             >待审核订单</ElButton
           >

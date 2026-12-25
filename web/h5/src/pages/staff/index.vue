@@ -1082,6 +1082,9 @@ onShow(open)
                 </select>
               </label>
               <template v-if="action.kind === 'confirm' && order.mode === 'SHARED' && !order.exchange_return_id && warehouses.length > 1">
+                <view v-if="order.items.length > 1" class="dealer-micro break-all">
+                  {{ order.items[0].name_zh }} 及下方未单独选仓的商品从发货仓库出库
+                </view>
                 <label v-for="line in order.items.slice(1)" :key="line.id" class="dealer-field">
                   {{ line.name_zh }}
                   <select v-model.number="allocations[line.id]" :disabled="saving">

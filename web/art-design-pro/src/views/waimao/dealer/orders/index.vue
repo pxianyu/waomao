@@ -654,7 +654,7 @@
       <ElForm v-if="action" label-width="100px">
         <template v-if="action === 'confirm'">
           <ElFormItem v-if="actionRow?.mode === 'SHARED'" label="发货仓库" required>
-            <ElSelect v-model="warehouse">
+            <ElSelect v-model="warehouse" placeholder="选择发货仓库" :disabled="saving">
               <ElOption
                 v-for="item in warehouses"
                 :key="item.value"
@@ -671,12 +671,17 @@
               actionRow.items.length > 1
             "
           >
-            <ElFormItem
-              v-for="line in actionRow.items.slice(1)"
-              :key="line.id"
-              :label="line.name_zh"
-            >
-              <ElSelect v-model="allocations[line.id]" clearable placeholder="沿用发货仓库">
+            <ElFormItem label="默认发货">
+              <span class="break-all">{{ actionRow.items[0].name_zh }} 及下方未单独选仓的商品</span>
+            </ElFormItem>
+            <ElFormItem v-for="line in actionRow.items.slice(1)" :key="line.id" label="单独选仓">
+              <span class="break-all">{{ line.name_zh }}</span>
+              <ElSelect
+                v-model="allocations[line.id]"
+                clearable
+                placeholder="沿用发货仓库"
+                :disabled="saving"
+              >
                 <ElOption
                   v-for="item in warehouses"
                   :key="item.value"
@@ -1007,6 +1012,7 @@
       if (action.value === 'confirm') {
         await request.post({
           url: '/api/dealer-orders/confirm',
+          headers: { 'Content-Type': 'application/json' },
           data: {
             id,
             warehouse_id: warehouse.value,
@@ -1018,6 +1024,7 @@
       } else {
         await request.post({
           url: '/api/dealer-orders/ship',
+          headers: { 'Content-Type': 'application/json' },
           data: {
             id,
             request_id: requestId.value,

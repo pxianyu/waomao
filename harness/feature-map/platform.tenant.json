@@ -34,7 +34,8 @@
         "pc:full-system.spec.ts::@smoke every public static page renders",
         "pc:full-system.spec.ts::@smoke platform login and readonly navigation",
         "pc:full-system.spec.ts::@full platform, merchant full menu and mobile acceptance",
-        "pc:full-system.spec.ts::merchant schedules next customer review"
+        "pc:full-system.spec.ts::merchant schedules next customer review",
+        "pc:full-system.spec.ts::merchant confirms and ships a split warehouse order"
       ],
       "designReference": "DESIGN.md",
       "visualBaseline": "approved"

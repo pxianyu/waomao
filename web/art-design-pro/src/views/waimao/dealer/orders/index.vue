@@ -164,6 +164,7 @@
             scopedProduct ||
             scopedCustomer ||
             scopedEmployee ||
+            handoverOwner ||
             queryId('id')
           "
           @click="resetFilters"
@@ -662,9 +663,42 @@
               />
             </ElSelect>
           </ElFormItem>
+          <template
+            v-if="
+              actionRow?.mode === 'SHARED' &&
+              !actionRow.exchange_return_id &&
+              warehouses.length > 1 &&
+              actionRow.items.length > 1
+            "
+          >
+            <ElFormItem
+              v-for="line in actionRow.items.slice(1)"
+              :key="line.id"
+              :label="line.name_zh"
+            >
+              <ElSelect v-model="allocations[line.id]" clearable placeholder="沿用发货仓库">
+                <ElOption
+                  v-for="item in warehouses"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </ElSelect>
+            </ElFormItem>
+          </template>
           <ElFormItem label="审核说明"><ElInput v-model="reason" maxlength="500" /></ElFormItem>
         </template>
         <template v-else>
+          <ElFormItem v-if="batchWarehouses[0]" label="本次出库仓">
+            <ElSelect v-model="warehouse" :disabled="saving" @change="resetShipment">
+              <ElOption
+                v-for="id in batchWarehouses"
+                :key="id"
+                :label="(actionRow?.warehouse_names?.[id] ?? '仓库') + ' #' + id"
+                :value="id"
+              />
+            </ElSelect>
+          </ElFormItem>
           <ElTable :data="shipItems" row-key="id" class="mb-4">
             <ElTableColumn prop="name_zh" label="商品" />
             <ElTableColumn prop="remaining" label="待发数量" width="100" />
@@ -712,6 +746,9 @@
 
   defineOptions({ name: 'WaimaoDealerOrders' })
   interface Order {
+    warehouse_id: number
+    warehouses: Record<number, number>
+    warehouse_names: Record<number, string>
     id: number
     dealer_store_id: number
     customer_id: number
@@ -836,6 +873,7 @@
   const scopedProduct = ref(queryId('product_id'))
   const scopedCustomer = ref(queryId('customer_id'))
   const scopedEmployee = ref(queryId('employee_id'))
+  const handoverOwner = ref(queryId('handover_owner_id'))
   const exporting = ref(false)
   const filters = computed(() => ({
     keyword: keyword.value.trim(),
@@ -849,6 +887,7 @@
     product_id: scopedProduct.value,
     customer_id: scopedCustomer.value,
     employee_id: scopedEmployee.value,
+    handover_owner_id: handoverOwner.value,
     from: dates.value?.[0],
     to: dates.value?.[1]
   }))
@@ -914,15 +953,29 @@
   const carrier = ref('')
   const tracking = ref('')
   const requestId = ref('')
-  const shipItems = ref<
-    Array<{ id: number; name_zh: string; remaining: number; quantity: number }>
+  const allocations = ref<Record<number, number>>({})
+  const pendingItems = ref<
+    Array<{ id: number; name_zh: string; remaining: number; quantity: number; warehouse: number }>
   >([])
+  const batchWarehouses = computed(() => [
+    ...new Set(pendingItems.value.map((item) => item.warehouse))
+  ])
+  const shipItems = computed(() =>
+    pendingItems.value.filter((item) => item.warehouse === warehouse.value)
+  )
+
+  function resetShipment() {
+    carrier.value = ''
+    tracking.value = ''
+    requestId.value = crypto.randomUUID()
+  }
 
   async function openAction(row: Order, kind: 'confirm' | 'ship') {
     actionRow.value = row
     if (kind === 'confirm') {
       reason.value = ''
       warehouse.value = 0
+      allocations.value = {}
       if (row.mode === 'SHARED') {
         warehouses.value = (
           await request.get<{ items: typeof warehouses.value }>({
@@ -931,17 +984,17 @@
         ).items
       }
     } else {
-      carrier.value = ''
-      tracking.value = ''
-      requestId.value = crypto.randomUUID()
-      shipItems.value = row.items
+      resetShipment()
+      pendingItems.value = row.items
         .map((item) => ({
           id: item.id,
+          warehouse: row.warehouses?.[item.id] ?? row.warehouse_id ?? 0,
           name_zh: item.name_zh,
           remaining: item.quantity - (item.shipped_quantity ?? 0),
           quantity: 0
         }))
         .filter((item) => item.remaining > 0)
+      warehouse.value = batchWarehouses.value[0] ?? 0
     }
     action.value = kind
   }
@@ -954,7 +1007,12 @@
       if (action.value === 'confirm') {
         await request.post({
           url: '/api/dealer-orders/confirm',
-          data: { id, warehouse_id: warehouse.value, reason: reason.value }
+          data: {
+            id,
+            warehouse_id: warehouse.value,
+            warehouses: allocations.value,
+            reason: reason.value
+          }
         })
         ElMessage.success('已确认订单并预占库存')
       } else {
@@ -990,6 +1048,7 @@
     scopedProduct.value = undefined
     scopedCustomer.value = undefined
     scopedEmployee.value = undefined
+    handoverOwner.value = undefined
     if (queryId('id')) {
       const rest = { ...route.query }
       delete rest.id

@@ -143,7 +143,7 @@ final class SalesStoreController extends BaseController
     {
         $action = (string)$request->post('action');
         $id = (int)$request->post('id');
-        if (in_array($action, ['confirm', 'ship', 'short', 'return', 'receive_payment', 'create_supplier'], true) && !CurrentUserContext::canAny([SalesStore::PAGE . '.manage_all'])) {
+        if (in_array($action, ['confirm', 'ship', 'cancel', 'short', 'return', 'receive_payment', 'create_supplier'], true) && !CurrentUserContext::canAny([SalesStore::PAGE . '.manage_all'])) {
             throw new BusinessException('需要厂家供货权限', 403);
         }
         if ($action === 'create_supplier') {
@@ -198,8 +198,8 @@ final class SalesStoreController extends BaseController
             throw new BusinessException('请填写补货商品数量和请求编号');
         }
         $reason = trim((string)$request->post('reason'));
-        if (in_array($action, ['short', 'return'], true) && ($reason === '' || mb_strlen($reason) > 255)) {
-            throw new BusinessException('请填写经双方确认的差异或退回原因');
+        if (in_array($action, ['short', 'return', 'cancel'], true) && ($reason === '' || mb_strlen($reason) > 255)) {
+            throw new BusinessException('请填写双方确认的操作原因，最多 255 字');
         }
         $refund = null;
         if (in_array($action, ['short', 'return'], true) && $request->post('refund') !== null) {
@@ -224,6 +224,7 @@ final class SalesStoreController extends BaseController
         return $this->success(['id' => match ($action) {
             'request' => $service->request((int)$request->post('store_id'), $quantities, $key),
             'ship' => $service->move($id, 'SHIP', $quantities, $key, 0),
+            'cancel' => $service->move($id, 'CANCEL', $quantities, $key, 0, $reason),
             'receive' => $service->move($id, 'RECEIVE', $quantities, $key, (int)$request->post('shipment_id')),
             'short' => $service->move($id, 'SHORT', $quantities, $key, (int)$request->post('shipment_id'), $reason, $refund),
             'return' => $service->returnStock($id, (int)$request->post('shipment_id'), $quantities, $reason, $key, $refund),

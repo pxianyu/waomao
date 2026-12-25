@@ -51,6 +51,7 @@ export interface WorkbenchTask {
   rwnr: string
   sfwc: string
   sfwc_text: string
+  assign_user_id: number
   user_id: string
 }
 

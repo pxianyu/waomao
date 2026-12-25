@@ -21,6 +21,12 @@ class UserToken extends BaseModel
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public static function revokeUsers(int $tenantId, array $ids, string $now): void
+    {
+        self::query()->where('tenant_id', $tenantId)->whereIn('user_id', $ids)
+            ->whereNull('revoked_at')->update(['revoked_at' => $now]);
+    }
+
     public static function findActiveAccessToken(string $tokenHash, string $now): ?self
     {
         return self::query()

@@ -347,7 +347,9 @@
       return
     }
     const selected = rows.value.find((row) => row.id === selectedIds.value[0])
-    assignUserId.value = userOptions.value.find((user) => user.name === selected?.user_id)?.id
+    assignUserId.value = route.query.handover
+      ? undefined
+      : userOptions.value.find((user) => user.id === selected?.assign_user_id)?.id
     assignDialogVisible.value = true
   }
 

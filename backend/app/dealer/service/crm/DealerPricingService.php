@@ -10,7 +10,6 @@ use app\service\Money;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Expression;
-use app\merchant\model\Customer;
 use app\dealer\model\DealerPriceScheme;
 use app\merchant\model\Product;
 use app\merchant\model\ProductAttribute;
@@ -278,7 +277,7 @@ final class DealerPricingService
                 if ($duplicate->exists()) {
                     throw new BusinessException('该等级名称已存在');
                 }
-                if ($data['status'] === 0 && $this->levelInUse($id, $storeId)) {
+                if ($data['status'] === 0 && DealerPriceScheme::levelInUse($id, $storeId)) {
                     throw new BusinessException('该等级仍被经销商或阶梯价方案使用，不能停用');
                 }
                 $query->update($data);
@@ -307,7 +306,7 @@ final class DealerPricingService
             if (!$query->lockForUpdate()->first(['id'])) {
                 throw new BusinessException('经销商等级不存在');
             }
-            if ($this->levelInUse($id, $storeId) || $prices->exists()) {
+            if (DealerPriceScheme::levelInUse($id, $storeId) || $prices->exists()) {
                 throw new BusinessException('该等级仍被经销商或价格使用，不能删除');
             }
             $query->delete();
@@ -576,22 +575,6 @@ final class DealerPricingService
             }
             return ['saved_count' => $count];
         });
-    }
-
-    /** 检查是否仍有客户或商品价盘引用指定等级。 */
-    private function levelInUse(int $levelId, int $storeId): bool
-    {
-        if (Db::table('dealer_price_schemes')->where([
-            'tenant_id' => TenantScope::currentTenantId(), 'scope' => 'LEVEL', 'target_id' => $levelId,
-        ])->exists() || Product::queryNotDeleted()->where('dealer_sell_scope->customer_scope', 'LEVEL')
-            ->whereJsonContains('dealer_sell_scope->target_ids', $levelId)->exists()) {
-            return true;
-        }
-        return $storeId === 0
-            ? Customer::queryNotDeleted()->where('dealer_price_level_id', $levelId)->exists()
-            : Db::table('sales_store_customers')->where([
-                'tenant_id' => TenantScope::currentTenantId(), 'store_id' => $storeId, 'level_id' => $levelId,
-            ])->exists();
     }
 
     /** 按经销商专属价、等级价、标准价的顺序选择固定价。 */

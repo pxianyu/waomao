@@ -547,7 +547,7 @@ final class DealerOrderService
                 if ($limit !== '' && Money::cmp($amounts['total'], $limit) <= 0
                     && ($snapshot['accounting_store_id'] > 0 || $warehouse > 0)) {
                     try {
-                        (new DealerFulfillmentService())->confirm($order->id, $warehouse, '符合自主订货免审规则', $order);
+                        (new DealerFulfillmentService())->confirm($order->id, $warehouse, '符合自主订货免审规则', [], $order);
                     } catch (BusinessException $exception) {
                         // Order remains pending when the configured fulfillment stock cannot be reserved.
                         $order->refresh();
@@ -665,7 +665,10 @@ final class DealerOrderService
         }
         if ($order->sales_status_code === 'DEALER_CONFIRMED') {
             if ((int)$snapshot['accounting_store_id'] === 0) {
-                StockLedger::lockWarehouseProducts($order->tenant_id, $snapshot['warehouse_id'], array_column($snapshot['items'], 'id'));
+                $items = array_column($snapshot['items'], 'quantity', 'id');
+                foreach (SalesOrder::warehouseBatches($snapshot, $items) as $warehouse => $batch) {
+                    StockLedger::lockWarehouseProducts($order->tenant_id, $warehouse, array_keys($batch), false);
+                }
             } else {
                 Db::table('sales_stores')->where(['tenant_id' => $order->tenant_id, 'id' => $snapshot['accounting_store_id']])
                     ->lockForUpdate()->first(['id']);
